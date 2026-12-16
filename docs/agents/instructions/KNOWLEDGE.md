@@ -17,6 +17,21 @@ description: Project Knowledge Base
 
 - **stac.py Bug (Fixed):** `CATALOG_NAME_LIST` was incorrectly initialized from a string (`frozenset("abc")` -> `{'a', 'b', 'c'}`). Fixed to use a list (`frozenset(["abc"])`).
 
+### Open: `StacSearch` (`stac/core.py`), found 2026-12-16
+
+Reproduced offline with a fake catalog and real `pystac.Item` objects (pystac-client 0.9.0, pystac 1.14.3):
+
+- **Stale ranking after a new search.** `search()` and `search_for_date_ranges()` overwrite `search_results` only. `cloud_cover_sorted_results` and `filtered_results` keep the previous search's items, and `_generate_best_results()` prefers `filtered_results`, so the `download_*` methods can download items from the old search. `AbstractStacWrapper._invalidate_state()` clears only `search_results` and `downloaded_search_assets`. Workaround: one `StacSearch` per search.
+- **Duplicates after a retry in `search_for_date_ranges()`.** `results` is created before the retry loop, and each retry restarts from the first date range without clearing it. An `APIError` on the second of two ranges gives `[A, B, A, B, C, D]`.
+- **Null cloud cover crashes the sort.** `sort_results_by_cloud_coverage()` uses `.get("eo:cloud_cover", float("inf"))`, which covers a missing key but not `"eo:cloud_cover": null`: `TypeError: '<' not supported between instances of 'NoneType' and 'int'`.
+- **`download_best_cloud_cover_result()` ignores its arguments after a sorted download.** If `downloaded_cloud_cover_sorted_assets` is set, it returns that list's first element without checking `bands` or `base_directory`.
+- **Missing nodata property passes `filter_no_data()`.** The default is `0`, so items without the property are kept silently. Check the property name for each collection.
+
+From code reading only, not reproduced:
+
+- **Band names can shift on merge.** `Asset.bands` holds the requested bands, not the downloaded ones, and `raster.merge_raster_bands` names bands by position. A band missing from an item mislabels every later band in the merged file.
+- **Copernicus token fetched per item and unused.** `_download_assets()` requests a token for every item, but the `"s3"` branch of `download_stac_asset()` never passes `headers`; S3 downloads authenticate with the AWS keys from the environment.
+
 ## Makefile
 
 The project uses a makefile. Use 'make targets' to discover the targets.
