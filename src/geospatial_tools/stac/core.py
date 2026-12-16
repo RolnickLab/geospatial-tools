@@ -6,6 +6,7 @@ import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any, Self, overload
+from urllib.parse import urlparse
 
 import pystac
 import pystac_client
@@ -29,12 +30,20 @@ LOGGER = create_logger(__name__)
 # STAC catalog names
 PLANETARY_COMPUTER = "planetary_computer"
 COPERNICUS = "copernicus"
+USGS_LANDSAT = "usgs_landsat"
 
-CATALOG_NAME_LIST = frozenset([PLANETARY_COMPUTER, COPERNICUS])
+CATALOG_NAME_LIST = frozenset([PLANETARY_COMPUTER, COPERNICUS, USGS_LANDSAT])
 
 # STAC catalog API urls
 PLANETARY_COMPUTER_API = "https://planetarycomputer.microsoft.com/api/stac/v1"
 COPERNICUS_API = "https://stac.dataspace.copernicus.eu/v1/"
+USGS_LANDSAT_API = "https://landsatlook.usgs.gov/stac-server"
+
+# Development paused: no USGS M2M credentials to implement and verify asset downloads.
+USGS_LANDSAT_NOT_IMPLEMENTED_WARNING = (
+    "The USGS Landsat catalog is not implemented: development is paused pending USGS M2M credentials. "
+    "Search may work, but asset downloads are unverified and expected to fail."
+)
 
 
 def create_planetary_computer_catalog(
@@ -95,6 +104,35 @@ def create_copernicus_catalog(
     return None
 
 
+def create_usgs_landsat_catalog(
+    max_retries: int = 3, delay: int = 5, logger: logging.Logger = LOGGER
+) -> pystac_client.Client | None:
+    """
+    Creates a CMR UsgsLandsat STAC Catalog Client (USGS_EROS provider).
+
+    Args:
+      max_retries: The maximum number of retries for the API connection. (Default value = 3)
+      delay: The delay between retry attempts in seconds. (Default value = 5)
+      logger: The logger instance to use. (Default value = LOGGER)
+
+    Returns:
+        A pystac_client.Client instance if successful, else None.
+    """
+    for attempt in range(1, max_retries + 1):
+        try:
+            client = pystac_client.Client.open(USGS_LANDSAT_API)
+            logger.debug("Successfully connected to the API.")
+            return client
+        except Exception as e:  # pylint: disable=W0718
+            logger.error(f"Attempt {attempt} failed: {e}")
+            if attempt < max_retries:
+                time.sleep(delay)
+            else:
+                logger.error(e)
+                raise e
+    return None
+
+
 def catalog_generator(catalog_name: str, logger: logging.Logger = LOGGER) -> pystac_client.Client | None:
     """
     Generates a STAC Client for the specified catalog.
@@ -109,6 +147,7 @@ def catalog_generator(catalog_name: str, logger: logging.Logger = LOGGER) -> pys
     catalog_dict = {
         PLANETARY_COMPUTER: create_planetary_computer_catalog,
         COPERNICUS: create_copernicus_catalog,
+        USGS_LANDSAT: create_usgs_landsat_catalog,
     }
     if catalog_name not in catalog_dict:
         logger.error(f"Unsupported catalog name: {catalog_name}")
@@ -382,17 +421,21 @@ def download_stac_asset(
     method: str = "http",
     headers: dict[str, str] | None = None,
     s3_client: Any | None = None,
+    session: Any | None = None,
     logger: logging.Logger = LOGGER,
 ) -> Path | None:
     """
-    Generic dispatcher for downloading STAC assets via HTTP or S3.
+    Generic dispatcher for downloading STAC assets via HTTP, S3 or.
+
+    USGS_LANDSAT.
 
     Args:
         asset_url: URL/HREF of the asset to download.
         destination: Path where the file will be saved.
-        method: Download method ('http' or 's3').
+        method: Download method ('http', 's3', or 'usgs_landsat').
         headers: Headers for HTTP request.
         s3_client: Boto3 S3 client (required for 's3' method).
+        session: Optional Session object (for 'usgs_landsat' method).
         logger: Logger instance.
 
     Returns:
@@ -402,6 +445,9 @@ def download_stac_asset(
         file_path = utils.download_url_s3(
             asset_url=asset_url, destination=destination, s3_client=s3_client, logger=logger
         )
+        return file_path
+    if method == "usgs_landsat":
+        file_path = download_url(url=asset_url, filename=destination, session=session, logger=logger)
         return file_path
     # Default to HTTP
     file_path = download_url(url=asset_url, filename=destination, headers=headers, logger=logger)
@@ -431,6 +477,8 @@ class StacSearch:
         self.s3_client: Any | None = None
         if catalog_name == COPERNICUS:
             self.s3_client = utils.get_s3_client()
+        if catalog_name == USGS_LANDSAT:
+            self.logger.warning(USGS_LANDSAT_NOT_IMPLEMENTED_WARNING)
 
     def search(
         self,
@@ -711,6 +759,7 @@ class StacSearch:
         return filtered_results
 
     def _download_assets(self, item: pystac.Item, bands: list[str], base_directory: Path) -> Asset:
+        # pylint: disable=too-many-locals
         """
         Downloads specific bands for a single STAC item.
 
@@ -727,6 +776,7 @@ class StacSearch:
 
         headers: dict[str, str] | None = None
         method = "http"
+        session = None
         if self.catalog_name == COPERNICUS:
             method = "s3"
             token = get_copernicus_token(self.logger)
@@ -734,6 +784,14 @@ class StacSearch:
                 headers = {"Authorization": f"Bearer {token}"}
             else:
                 self.logger.error("Failed to obtain Copernicus token. Download may fail.")
+        elif self.catalog_name == USGS_LANDSAT:
+            method = "usgs_landsat"
+            try:
+                from geospatial_tools.stac.usgs_landsat.auth import build_usgs_session  # noqa: PLC0415
+
+                session = build_usgs_session(self.logger)
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                self.logger.error(f"Failed to obtain USGS session token. Download may fail: {e}")
 
         for band in bands:
             if band not in item.assets:
@@ -743,7 +801,10 @@ class StacSearch:
             asset = item.assets[band]
             asset_url = asset.href
             self.logger.info(f"Downloading {band} from {asset_url} using method [{method}]")
-            file_name = base_directory / f"{image_id}_{band}.tif"
+
+            parsed_path = Path(urlparse(asset_url).path)
+            suffix = parsed_path.suffix if parsed_path.suffix else ".tif"
+            file_name = base_directory / f"{image_id}_{band}{suffix}"
 
             downloaded_file = download_stac_asset(
                 asset_url=asset_url,
@@ -751,6 +812,7 @@ class StacSearch:
                 method=method,
                 headers=headers,
                 s3_client=self.s3_client,
+                session=session,
                 logger=self.logger,
             )
 
@@ -878,13 +940,14 @@ class AbstractStacWrapper(abc.ABC):
     """
     Abstract base class for STAC search wrappers using a Facade + Proxy pattern.
 
-    This class provides a common interface and shared logic for different STAC collections
-    (e.g., Sentinel-1, Sentinel-2). It delegates actual STAC operations to an underlying
-    `StacSearch` client and exposes results via proxy properties.
+    This class provides a common interface and shared logic for different STAC collections (e.g., Sentinel-1,
+    Sentinel-2). It delegates actual STAC operations to an underlying `StacSearch` client and exposes results via proxy
+    properties.
     """
 
     def __init__(
         self,
+        catalog_name: str,
         collection: str | None = None,
         date_range: DateLike = None,
         bbox: BBoxLike | None = None,
@@ -895,13 +958,14 @@ class AbstractStacWrapper(abc.ABC):
         Initialize the STAC wrapper.
 
         Args:
+            catalog_name: STAC catalog to target (e.g., 'planetary_computer', 'usgs_landsat').
             collection: The STAC collection ID to search.
             date_range: Temporal filter for the search.
             bbox: Spatial bounding box filter.
             intersects: Spatial GeoJSON geometry filter.
             logger: Logger instance.
         """
-        self.client: StacSearch = StacSearch(PLANETARY_COMPUTER)
+        self.client: StacSearch = StacSearch(catalog_name)
         self.collection = collection
         self.date_range = date_range
         self.bbox = bbox

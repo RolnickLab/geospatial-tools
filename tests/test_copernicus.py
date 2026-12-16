@@ -27,6 +27,10 @@ from geospatial_tools.utils import create_logger
 
 LOGGER = create_logger("test_copernicus")
 
+RES_10M_METERS = 10
+RES_20M_METERS = 20
+RES_60M_METERS = 60
+
 
 # --- Enum Tests ---
 
@@ -39,9 +43,9 @@ def test_copernicus_s2_collection() -> None:
 
 def test_copernicus_s2_resolution() -> None:
     """Test CopernicusS2Resolution Enum values and string representation."""
-    assert CopernicusS2Resolution.R10M == 10
-    assert CopernicusS2Resolution.R20M == 20
-    assert CopernicusS2Resolution.R60M == 60
+    assert CopernicusS2Resolution.R10M == RES_10M_METERS
+    assert CopernicusS2Resolution.R20M == RES_20M_METERS
+    assert CopernicusS2Resolution.R60M == RES_60M_METERS
     assert str(CopernicusS2Resolution.R10M) == "10m"
 
 
@@ -97,13 +101,13 @@ def test_copernicus_s2_band_properties() -> None:
     """Test CopernicusS2Band properties (base_name, native_res)."""
     assert CopernicusS2Band.B02.base_name == "B02"
     assert CopernicusS2Band.BLUE.base_name == "B02"
-    assert CopernicusS2Band.B02.native_res == 10
+    assert CopernicusS2Band.B02.native_res == CopernicusS2Resolution.R10M
 
     assert CopernicusS2Band.B01.base_name == "B01"
-    assert CopernicusS2Band.B01.native_res == 60
+    assert CopernicusS2Band.B01.native_res == CopernicusS2Resolution.R60M
 
     assert CopernicusS2Band.B05.base_name == "B05"
-    assert CopernicusS2Band.B05.native_res == 20
+    assert CopernicusS2Band.B05.native_res == CopernicusS2Resolution.R20M
 
 
 # --- Integration Test ---
