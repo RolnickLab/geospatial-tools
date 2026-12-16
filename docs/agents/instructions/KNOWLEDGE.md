@@ -25,11 +25,15 @@ Reproduced offline with a fake catalog and real `pystac.Item` objects (pystac-cl
 - **Duplicates after a retry in `search_for_date_ranges()`.** `results` is created before the retry loop, and each retry restarts from the first date range without clearing it. An `APIError` on the second of two ranges gives `[A, B, A, B, C, D]`.
 - **Null cloud cover crashes the sort.** `sort_results_by_cloud_coverage()` uses `.get("eo:cloud_cover", float("inf"))`, which covers a missing key but not `"eo:cloud_cover": null`: `TypeError: '<' not supported between instances of 'NoneType' and 'int'`.
 - **`download_best_cloud_cover_result()` ignores its arguments after a sorted download.** If `downloaded_cloud_cover_sorted_assets` is set, it returns that list's first element without checking `bands` or `base_directory`.
+- **An empty filter result falls back to the unfiltered list.** `_generate_best_results()` tests `if self.filtered_results:`, which treats `[]` like "never filtered". When every item fails `filter_no_data()`, the `download_*` methods download items that failed the filter, with no warning. `sentinel_2_complete_tile_search()` guards against this by checking the filtered list itself.
+- **One failed HTTP band download aborts the whole batch.** `geospatial_tools.utils.download_url()` re-raises on failure, so the exception escapes `_download_results()`: items already downloaded are not returned and the result slot stays `None`.
 - **Missing nodata property passes `filter_no_data()`.** The default is `0`, so items without the property are kept silently. Check the property name for each collection.
+- **Band names can shift on merge.** `Asset.bands` holds the requested bands, not the downloaded ones, and `raster.merge_raster_bands` names bands by position. A band missing from an item mislabels every later band in the merged file.
 
 From code reading only, not reproduced:
 
-- **Band names can shift on merge.** `Asset.bands` holds the requested bands, not the downloaded ones, and `raster.merge_raster_bands` names bands by position. A band missing from an item mislabels every later band in the merged file.
+- **Failed S3 downloads are silent.** `stac.utils.download_url_s3()` catches every exception and returns `None`, so a missing Copernicus band leaves only a log line, the opposite of the HTTP contract above.
+- **`first_x_num_of_items=0` downloads everything** in `download_sorted_by_cloud_cover_search_results()`, because `0` is falsy.
 - **Copernicus token fetched per item and unused.** `_download_assets()` requests a token for every item, but the `"s3"` branch of `download_stac_asset()` never passes `headers`; S3 downloads authenticate with the AWS keys from the environment.
 
 ## Makefile
