@@ -18,6 +18,9 @@ from geospatial_tools.radar.nimrod import (
     write_cube_to_file,
 )
 
+# 12 nimrod files at 5 min intervals -> 2 half-hour bins (00:00 and 00:30)
+EXPECTED_30MIN_TIME_STEPS = 2
+
 # --- Fixtures ---
 
 
@@ -186,5 +189,4 @@ def test_resample_nimrod_timebox_30min_bins(sample_merged_cube, tmp_path) -> Non
     assert output_resampled.exists()
 
     with xr.open_dataset(output_resampled) as ds:
-        # There are 12 nimrod files, so we expect 2 time steps (00:00 and 00:30)
-        assert len(ds["time"]) == 2
+        assert len(ds["time"]) == EXPECTED_30MIN_TIME_STEPS

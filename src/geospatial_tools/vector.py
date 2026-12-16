@@ -308,8 +308,8 @@ def to_geopackage_chunked(
     """
     Save GeoDataFrame to a Geopackage file using chunks to help with potential memory consumption.
 
-    This function can potentially be slower than `to_geopackage`, especially if `chunk_size` is not adequately defined. Therefore, this
-    function should only be required if `to_geopackage` fails because of memory issues.
+    This function can potentially be slower than `to_geopackage`, especially if `chunk_size` is not adequately defined.
+    Therefore, this function should only be required if `to_geopackage` fails because of memory issues.
 
     Args:
       gdf: The GeoDataFrame to save.

@@ -9,6 +9,9 @@ import boto3
 
 from geospatial_tools.utils import create_logger
 
+# HTTP asset URLs are "/<bucket>/<key...>", so at least bucket + one key segment.
+MIN_HTTP_PATH_PARTS = 2
+
 
 def create_date_range_for_specific_period(
     start_year: int, end_year: int, start_month_range: int, end_month_range: int
@@ -109,7 +112,7 @@ def parse_s3_url(url: str) -> tuple[str, str]:
         # For CDSE eodata endpoint, the path starts with the bucket
         # e.g., /Sentinel-2/MSI/L2A/2023/01/01/...
         path_parts = parsed.path.lstrip("/").split("/")
-        if len(path_parts) < 2:
+        if len(path_parts) < MIN_HTTP_PATH_PARTS:
             raise ValueError(f"URL path does not contain enough parts to determine bucket and key: {url}")
 
         bucket = path_parts[0]

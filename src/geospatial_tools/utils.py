@@ -25,6 +25,9 @@ FHCRC = 0x02
 FEXTRA = 0x04
 FNAME = 0x08
 FCOMMENT = 0x10
+# GZIP header field sizes, in bytes
+GZIP_MTIME_SIZE = 4
+GZIP_XLEN_SIZE = 2
 
 
 def create_logger(logger_name: str) -> logging.Logger:
@@ -306,8 +309,8 @@ def parse_gzip_header(path: str | Path) -> dict[str, Any]:
         flags = flags_b[0]
 
         # MTIME(4), XFL(1), OS(1)
-        mtime_bytes = f.read(4)
-        if len(mtime_bytes) != 4:
+        mtime_bytes = f.read(GZIP_MTIME_SIZE)
+        if len(mtime_bytes) != GZIP_MTIME_SIZE:
             raise ValueError("Truncated header (mtime)")
         mtime = struct.unpack("<I", mtime_bytes)[0]
         xflags = f.read(1)[0]
@@ -315,8 +318,8 @@ def parse_gzip_header(path: str | Path) -> dict[str, Any]:
 
         # Optional fields in order
         if flags & FEXTRA:
-            xlen_bytes = f.read(2)
-            if len(xlen_bytes) != 2:
+            xlen_bytes = f.read(GZIP_XLEN_SIZE)
+            if len(xlen_bytes) != GZIP_XLEN_SIZE:
                 raise ValueError("Truncated FEXTRA length")
             xlen = struct.unpack("<H", xlen_bytes)[0]
             _ = f.read(xlen)  # skip payload

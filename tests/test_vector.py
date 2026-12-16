@@ -5,12 +5,15 @@ from shapely import Polygon
 
 from geospatial_tools.vector import create_vector_grid, spatial_join_within
 
+# 10 x 10 degree bbox split into 1 degree cells
+EXPECTED_GRID_CELLS = 100
+
 
 def test_create_vector_grid_num_of_polygons() -> None:
     bbox = [100, 45, 110, 55]
     grid_size = 1
     grid = create_vector_grid(bounding_box=bbox, grid_size=grid_size, crs="EPSG:4326")
-    assert len(grid) == 100
+    assert len(grid) == EXPECTED_GRID_CELLS
 
 
 def test_create_vector_grid_bounds() -> None:

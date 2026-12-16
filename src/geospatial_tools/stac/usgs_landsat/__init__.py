@@ -18,14 +18,14 @@ from geospatial_tools.stac.usgs_landsat.landsat import (
 
 __all__ = [
     "AbstractLandsat",
+    "Landsat8Search",
+    "Landsat9Search",
     "UsgsLandsatLandsatBand",
     "UsgsLandsatLandsatCollection",
     "UsgsLandsatLandsatPlatform",
     "UsgsLandsatLandsatProperty",
-    "Landsat8Search",
-    "Landsat9Search",
-    "build_usgs_session",
     "build_usgs_landsat_session",
+    "build_usgs_session",
     "get_usgs_credentials",
     "get_usgs_m2m_token",
 ]

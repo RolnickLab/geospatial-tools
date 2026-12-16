@@ -26,7 +26,7 @@ class AbstractLandsat(AbstractStacWrapper):
 
     @property
     @abc.abstractmethod
-    def _platform(self) -> UsgsLandsatLandsatPlatform:  # noqa: N802
+    def _platform(self) -> UsgsLandsatLandsatPlatform:
         """
         Platform constant identifying the Landsat satellite.
 

@@ -15,6 +15,8 @@ from geospatial_tools.stac.core import (
     list_available_catalogs,
 )
 
+MAX_RETRIES = 3
+
 
 @pytest.fixture
 def mock_s3_client():
@@ -131,7 +133,7 @@ def test_catalog_generator_usgs_landsat():
 
 def test_create_usgs_landsat_catalog_retry():
     """Test retry behavior for create_usgs_landsat_catalog."""
-    from geospatial_tools.stac.core import create_usgs_landsat_catalog
+    from geospatial_tools.stac.core import create_usgs_landsat_catalog  # noqa: PLC0415
 
     mock_client = MagicMock()
     call_count = 0
@@ -139,7 +141,7 @@ def test_create_usgs_landsat_catalog_retry():
     def mock_open(*args, **kwargs):
         nonlocal call_count
         call_count += 1
-        if call_count < 3:
+        if call_count < MAX_RETRIES:
             raise Exception("Connection failed")
         return mock_client
 
@@ -147,7 +149,8 @@ def test_create_usgs_landsat_catalog_retry():
         patch("pystac_client.Client.open", side_effect=mock_open),
         patch("time.sleep") as mock_sleep,
     ):
-        client = create_usgs_landsat_catalog(max_retries=3, delay=1)
+        client = create_usgs_landsat_catalog(max_retries=MAX_RETRIES, delay=1)
         assert client == mock_client
-        assert call_count == 3
-        assert mock_sleep.call_count == 2
+        assert call_count == MAX_RETRIES
+        # No sleep after the final, successful attempt.
+        assert mock_sleep.call_count == MAX_RETRIES - 1

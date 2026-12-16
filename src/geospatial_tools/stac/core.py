@@ -779,8 +779,7 @@ class StacSearch:
         elif self.catalog_name == USGS_LANDSAT:
             method = "usgs_landsat"
             try:
-                # pylint: disable=import-outside-toplevel
-                from geospatial_tools.stac.usgs_landsat.auth import build_usgs_session
+                from geospatial_tools.stac.usgs_landsat.auth import build_usgs_session  # noqa: PLC0415
 
                 session = build_usgs_session(self.logger)
             except Exception as e:  # pylint: disable=broad-exception-caught
