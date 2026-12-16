@@ -1,5 +1,7 @@
 # TASK-7: Online Download Verification Gate
 
+> **Status: PAUSED.** Blocked on USGS M2M credentials. See `../add-landsat-plan.md`.
+
 Maps to **Plan Step 7**. Depends on **TASK-6**.
 
 ## Goal

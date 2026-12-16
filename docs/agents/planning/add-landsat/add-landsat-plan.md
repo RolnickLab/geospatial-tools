@@ -1,5 +1,7 @@
 # Formal Design Document — Add Landsat 8 & 9 (NASA CMR STAC, USGS_EROS provider)
 
+> **Status: PAUSED (2026-12-16).** Blocked on USGS M2M credentials (`USGS_USERNAME`, `USGS_TOKEN`). TASK-0 to TASK-6 are committed on `add-landsat-stac-catalog`; TASK-7 (credentialed download gate) is not started. Search works anonymously; downloads are unverified. `StacSearch` logs a "not implemented" warning when the `usgs_landsat` catalog is selected. To resume: obtain credentials, run TASK-7, then remove the warning.
+
 ## 1. 🎯 Scope & Context
 
 Add support for searching and downloading Landsat 8 and 9 **Level-1 Collection 2** imagery (calibrated digital numbers; TOA reflectance is computed downstream from MTL.txt rescaling coefficients and is NOT pre-computed in Level-1 assets).

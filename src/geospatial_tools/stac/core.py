@@ -39,6 +39,12 @@ PLANETARY_COMPUTER_API = "https://planetarycomputer.microsoft.com/api/stac/v1"
 COPERNICUS_API = "https://stac.dataspace.copernicus.eu/v1/"
 USGS_LANDSAT_API = "https://landsatlook.usgs.gov/stac-server"
 
+# Development paused: no USGS M2M credentials to implement and verify asset downloads.
+USGS_LANDSAT_NOT_IMPLEMENTED_WARNING = (
+    "The USGS Landsat catalog is not implemented: development is paused pending USGS M2M credentials. "
+    "Search may work, but asset downloads are unverified and expected to fail."
+)
+
 
 def create_planetary_computer_catalog(
     max_retries: int = 3, delay: int = 5, logger: logging.Logger = LOGGER
@@ -471,6 +477,8 @@ class StacSearch:
         self.s3_client: Any | None = None
         if catalog_name == COPERNICUS:
             self.s3_client = utils.get_s3_client()
+        if catalog_name == USGS_LANDSAT:
+            self.logger.warning(USGS_LANDSAT_NOT_IMPLEMENTED_WARNING)
 
     def search(
         self,

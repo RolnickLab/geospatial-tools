@@ -8,6 +8,7 @@ ______________________________________________________________________
 - Add Copernicus stac catalog
 - Add S3 download protocol for Copernicus Catalog
 - Update Github-CI
+- Add USGS Landsat 8/9 STAC search (paused, downloads not implemented)
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 

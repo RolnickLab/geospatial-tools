@@ -1,12 +1,13 @@
 """Unit tests for AbstractLandsat, Landsat8/9Search, and AbstractStacWrapper catalog_name refactor."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from geospatial_tools.stac.core import (
     PLANETARY_COMPUTER,
     USGS_LANDSAT,
+    USGS_LANDSAT_NOT_IMPLEMENTED_WARNING,
     AbstractStacWrapper,
     StacSearch,
 )
@@ -189,3 +190,22 @@ def test_filter_by_cloud_cover_invalidates_state(_) -> None:
 def test_landsat8_and_landsat9_importable() -> None:
     assert Landsat8Search is not None
     assert Landsat9Search is not None
+
+
+# ---------------------------------------------------------------------------
+# Not-implemented warning (development paused)
+# ---------------------------------------------------------------------------
+
+
+@patch("geospatial_tools.stac.core.catalog_generator", return_value=None)
+def test_usgs_landsat_catalog_logs_not_implemented_warning(_) -> None:
+    mock_logger = MagicMock()
+    StacSearch(catalog_name=USGS_LANDSAT, logger=mock_logger)
+    mock_logger.warning.assert_called_once_with(USGS_LANDSAT_NOT_IMPLEMENTED_WARNING)
+
+
+@patch("geospatial_tools.stac.core.catalog_generator", return_value=None)
+def test_other_catalog_does_not_log_not_implemented_warning(_) -> None:
+    mock_logger = MagicMock()
+    StacSearch(catalog_name=PLANETARY_COMPUTER, logger=mock_logger)
+    mock_logger.warning.assert_not_called()
