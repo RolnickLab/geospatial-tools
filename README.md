@@ -4,7 +4,7 @@ This repository is a collection of tools and scripts for geospatial use cases.
 
 ## 🐍 Python Version
 
-This project uses **Python 3.13** and relies on a `Makefile` for standardized, reproducible commands.
+This project uses **Python 3.14** and supports Python 3.13 to 3.15 and relies on a `Makefile` for standardized, reproducible commands.
 
 You can read more about the makefile [here](.make/README.md).
 
