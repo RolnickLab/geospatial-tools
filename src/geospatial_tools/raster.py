@@ -115,7 +115,7 @@ def _clip_process(
                 dest.write(out_image)
 
             return polygon_id, polygon, output_file
-        except Exception as e:  # pylint: disable=broad-exception-caught
+        except Exception as e:
             if attempt < max_retries:
                 logger.debug(f"Clip process failed for attempt {attempt}, retrying...")
                 time.sleep(delay)

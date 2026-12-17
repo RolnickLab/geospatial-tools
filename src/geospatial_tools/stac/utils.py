@@ -135,6 +135,6 @@ def download_url_s3(
         logger.info(f"Downloading from S3: bucket=[{bucket}], key=[{key}] to [{destination}]")
         s3_client.download_file(bucket, key, str(destination))
         return destination
-    except Exception as e:  # pylint: disable=W0718
+    except Exception as e:
         logger.error(f"S3 download failed for {asset_url}: {e}")
         return None

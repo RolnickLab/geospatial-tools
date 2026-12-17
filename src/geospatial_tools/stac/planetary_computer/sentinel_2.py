@@ -1,4 +1,3 @@
-# pylint: disable=duplicate-code
 import json
 import logging
 import pathlib
@@ -66,7 +65,7 @@ class Sentinel2Search(AbstractStacWrapper):
         self.mgrs_tiles: list[str] | None = None
         self.custom_query_params: dict[str, Any] = {}
 
-    def filter_by_cloud_cover(self, max_cloud_cover: int) -> Self:  # pylint disable=duplicate-code
+    def filter_by_cloud_cover(self, max_cloud_cover: int) -> Self:
         """
         Filter by maximum cloud cover percentage.
 
