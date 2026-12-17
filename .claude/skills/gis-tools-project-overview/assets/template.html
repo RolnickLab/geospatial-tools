@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- SLOT:project --> overview</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #57606a; --border: #d0d7de;
+    --panel: #f6f8fa; --accent: #0969da; --warn: #9a6700; --bad: #cf222e; --ok: #1a7f37;
+    /* Darcula: code blocks, legends and diagrams stay dark in both page themes. */
+    --dc-bg: #2b2b2b; --dc-border: #555555; --dc-fg: #a9b7c6;
+    --dc-file: #f0f3f7; --dc-cls: #6cb6ff; --dc-fn: #ffc66d; --dc-kw: #cc7832;
+    --dc-str: #6a8759; --dc-const: #9876aa; --dc-muted: #808080;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1f22; --fg: #bcbec4; --muted: #868a91; --border: #393b40;
+      --panel: #2b2d30; --accent: #548af7; --warn: #e0a84b; --bad: #ff6b68; --ok: #6aab73;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; grid-template-columns: 15rem minmax(0, 1fr);
+  }
+  nav {
+    position: sticky; top: 0; height: 100vh; padding: 1.5rem 1rem;
+    border-right: 1px solid var(--border); background: var(--panel);
+  }
+  .nav-title {
+    font-size: .78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--muted); margin: 0 0 .75rem;
+  }
+  nav a { display: block; color: var(--fg); text-decoration: none; padding: .3rem 0; font-size: .95rem; }
+  nav a:hover { color: var(--accent); }
+  main { padding: 1.5rem 2.5rem 4rem; max-width: 85rem; }
+  header { border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; padding-bottom: 1rem; }
+  h1 { margin: 0 0 .35rem; font-size: 1.8rem; }
+  h2 { margin-top: 2.5rem; padding-bottom: .3rem; border-bottom: 1px solid var(--border); }
+  h3 { margin-top: 1.5rem; font-size: 1.05rem; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+  .pill {
+    display: inline-block; padding: .15rem .6rem; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--panel);
+  }
+  .pill.info { border-color: var(--accent); color: var(--accent); }
+  .pill.ok { border-color: var(--ok); color: var(--ok); }
+  .pill.warn { border-color: var(--warn); color: var(--warn); }
+  .pill.bad { border-color: var(--bad); color: var(--bad); }
+  .cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: .75rem; margin: 1rem 0 1.25rem;
+  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: .75rem 1rem; }
+  .card .label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 1.25rem; font-weight: 700; margin-top: .15rem; }
+  .card.ok .value { color: var(--ok); }
+  .card.warn .value { color: var(--warn); }
+  .card.bad .value { color: var(--bad); }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--panel);
+    padding: .65rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.bad { border-left-color: var(--bad); }
+  .generated {
+    display: inline-block; margin: .5rem 0 0; padding: .2rem .6rem; font-weight: 600;
+    border: 1px solid var(--warn); border-radius: 6px; color: var(--warn);
+  }
+  .meta { color: var(--muted); font-size: .88rem; margin: .5rem 0 0; }
+  code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { background: var(--panel); padding: .1rem .3rem; border-radius: 4px; }
+  pre {
+    background: var(--dc-bg); color: var(--dc-fg); border: 1px solid var(--dc-border);
+    border-radius: 8px; padding: .85rem 1rem; overflow-x: auto;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  pre.mermaid { text-align: center; padding: 1.25rem 1rem; }
+  /* Syntax roles for Mermaid node labels and the legend; !important beats Mermaid's label styles. */
+  .d-file { color: var(--dc-file) !important; font-weight: 700 !important; }
+  .d-cls { color: var(--dc-cls) !important; font-weight: 600 !important; }
+  .d-fn { color: var(--dc-fn) !important; }
+  .d-kw { color: var(--dc-kw) !important; font-weight: 600 !important; }
+  .d-str { color: var(--dc-str) !important; }
+  .d-const { color: var(--dc-const) !important; }
+  .d-muted { color: var(--dc-muted) !important; font-size: .88em; }
+  .d-left { text-align: left; display: inline-block; line-height: 1.5; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center;
+    background: var(--dc-bg); color: var(--dc-fg); border: 1px solid var(--dc-border);
+    border-radius: 8px; padding: .5rem .9rem; margin: .75rem 0 1rem;
+    font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .swatch {
+    display: inline-block; width: .75rem; height: .75rem; border-radius: 3px;
+    vertical-align: -1px; margin-right: .35rem;
+  }
+  .swatch.data { background: #808080; }
+  .swatch.core { background: #6cb6ff; }
+  .swatch.ok { background: #629755; }
+  .swatch.warn { background: #e0a84b; }
+  .swatch.bad { background: #ff6b68; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; font-size: .92rem; }
+  th, td {
+    border: 1px solid var(--border); padding: .45rem .65rem; text-align: left; vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  th { background: var(--panel); }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag {
+    display: inline-block; font-size: .75rem; font-weight: 600; padding: 0 .4rem;
+    border: 1px solid currentColor; border-radius: 999px; vertical-align: middle;
+    white-space: nowrap; overflow-wrap: normal;
+  }
+  .tag.inferred { color: var(--warn); }
+  .tag.high { color: var(--bad); }
+  .tag.medium { color: var(--warn); }
+  .tag.low { color: var(--muted); }
+  .tag.ok { color: var(--ok); }
+  .tag.info { color: var(--accent); }
+  footer {
+    margin-top: 3rem; color: var(--muted); font-size: .85rem;
+    border-top: 1px solid var(--border); padding-top: 1rem;
+  }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <p class="nav-title">Overview</p>
+  <a href="#glance">At a glance</a>
+  <a href="#structure">Structure &amp; entry points</a>
+  <a href="#flow">Data &amp; control flow</a>
+  <a href="#config">Config &amp; experiments</a>
+  <a href="#health">Health &amp; hot spots</a>
+</nav>
+<main>
+  <header>
+    <h1><!-- SLOT:project --></h1>
+    <p class="generated">Generated on <time><!-- SLOT:date --></time>. Code may have changed since.</p>
+    <div class="badge-row"><!-- SLOT:badges --></div>
+    <p class="meta"><!-- SLOT:meta --></p>
+  </header>
+
+  <section id="glance">
+    <h2>At a glance</h2>
+    <!-- SLOT:glance -->
+  </section>
+
+  <section id="structure">
+    <h2>Structure &amp; entry points</h2>
+    <!-- SLOT:structure -->
+  </section>
+
+  <section id="flow">
+    <h2>Data &amp; control flow</h2>
+    <!-- SLOT:flow -->
+  </section>
+
+  <section id="config">
+    <h2>Config &amp; experiments</h2>
+    <!-- SLOT:config -->
+  </section>
+
+  <section id="health">
+    <h2>Health &amp; hot spots</h2>
+    <!-- SLOT:health -->
+  </section>
+
+  <footer>
+    Generated by the <code>project-overview</code> skill. Names were checked against the commit
+    above; items tagged <span class="tag inferred">inferred</span> were not. Diagrams need network
+    access to render; offline, their Mermaid source is shown instead.
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js"
+        integrity="sha384-HHW54r639fK42Ip0coGF3mz8oSiGn0eEoWNTLs75X7H63pLSDBa0Tqs0RwGmLlXE"
+        crossorigin="anonymous"></script>
+<script>
+  if (window.mermaid) {
+    // Diagrams are always Darcula, matching the dark <pre> boxes in both page themes.
+    // Natural size: wide charts scroll inside their box instead of shrinking to unreadable text.
+    // "strict" still renders the <b>/<span class> labels; keep it, labels carry repo text.
+    mermaid.initialize({
+      startOnLoad: true, securityLevel: "strict", theme: "dark",
+      themeVariables: {
+        darkMode: true, background: "#2b2b2b", primaryColor: "#313335",
+        primaryTextColor: "#a9b7c6", primaryBorderColor: "#555555", lineColor: "#808080",
+        edgeLabelBackground: "#2b2b2b",
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      },
+      flowchart: { useMaxWidth: false, htmlLabels: true },
+    });
+  }
+</script>
+</body>
+</html>
