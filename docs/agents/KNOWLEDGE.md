@@ -1,7 +1,3 @@
----
-name: KNOWLEDGE
-description: Project Knowledge Base
----
 # Project Knowledge Base
 
 ## STAC Catalogs
@@ -11,7 +7,7 @@ description: Project Knowledge Base
     - STAC API: `https://catalogue.dataspace.copernicus.eu/stac`
     - Auth: OIDC Bearer token required for asset downloads.
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
-    - Implementation: `src/geospatial_tools/copernicus/auth.py` and `src/geospatial_tools/copernicus/constants.py`
+    - Implementation: `src/geospatial_tools/stac/copernicus/auth.py` and `src/geospatial_tools/stac/copernicus/constants.py`
 
 ## Known Issues & Fixes
 
@@ -42,30 +38,20 @@ The project uses a makefile. Use 'make targets' to discover the targets.
 
 ## QA
 
-- Use 'make precommit', 'make pylint' and 'make test' to validate code.
+- Use 'make precommit', 'make check-lint', 'make mypy' and 'make test' to validate code.
 
 ## Sentinel-1 (SAR)
 
-- **`sar:polarizations` query operator must be `eq` with an exact array match on Planetary Computer.**
-  The STAC API for Planetary Computer does NOT support the `contains` operator for arrays like `sar:polarizations` (it returns an Internal Server Error). You must use `eq` with the exact array (e.g., `{"sar:polarizations": {"eq": ["VV", "VH"]}}`).
-
-- **Asset keys and property values are different cases — never substitute one for the other.**
-  `PlanetaryComputerS1Band.VV == "vv"` (lowercase) is used as `item.assets["vv"]`.
-  `PlanetaryComputerS1Polarization.VV == "VV"` (uppercase) is used in STAC query property values.
-  Using the wrong one silently returns empty results or causes missing-asset errors.
-
-- **`abc.ABC` alone does NOT prevent direct instantiation — `@abstractmethod` is required.**
-  `AbstractSentinel1` (and `AbstractSentinel2`) must define at least one `@abstractmethod` (e.g.
-  `build_query()`) for `TypeError` to be raised on direct instantiation. An empty ABC subclass is
-  fully instantiable.
-
-- **Planetary Computer S1 collection names.**
-  Standard GRD: `sentinel-1-grd` (`PlanetaryComputerS1Collection.GRD`).
-  RTC (Radiometric Terrain Corrected): `sentinel-1-rtc` — separate collection, not covered by the
-  current S1 client. SLC is not available on Planetary Computer.
-
-## Sentinel-1 (SAR)
-- **`sar:polarizations` query operator must be `contains`, not `eq`.** The STAC property is stored as a list (e.g., `["VV","VH"]`). The `eq` operator matches the whole list; `contains` matches a single element. Use `{"sar:polarizations": {"contains": "VV"}}`.
-- **Asset keys vs. property values are different cases.** `PlanetaryComputerS1Band.VV == "vv"` (lowercase asset key used in `item.assets`). `PlanetaryComputerS1Polarization.VV == "VV"` (uppercase STAC property value used in queries). Using the wrong one silently returns empty results or missing assets.
-- **`AbstractSentinel1` requires `@abstractmethod build_query()`** to enforce non-instantiability. `abc.ABC` alone without any abstract methods does NOT prevent direct instantiation.
-- **S1 IW GRD on Planetary Computer uses collection `sentinel-1-grd`.** RTC variant is `sentinel-1-rtc` (separate collection, out of scope here). SLC is not available on PC.
+- **`sar:polarizations` needs `eq` with the exact array on Planetary Computer.** The PC STAC API does not support
+    `contains` on array properties (it returns an Internal Server Error). `eq` matches only items whose list is exactly the one given:
+    `{"sar:polarizations": {"eq": ["VV", "VH"]}}`. See `Sentinel1Search` in `stac/planetary_computer/sentinel_1.py`.
+- **Asset keys and property values use different cases; never substitute one for the other.**
+    `PlanetaryComputerS1Band.VV == "vv"` (lowercase) is the asset key in `item.assets["vv"]`.
+    `PlanetaryComputerS1Polarization.VV == "VV"` (uppercase) is the STAC property value used in queries.
+    The wrong one silently returns empty results or causes missing-asset errors.
+- **`abc.ABC` alone does not prevent direct instantiation; an `@abstractmethod` is required.** `AbstractStacWrapper`
+    (`stac/core.py`) declares `_build_collection_query()` abstract so that instantiating it raises `TypeError`. An ABC
+    subclass with no abstract method is fully instantiable.
+- **Planetary Computer S1 collections.** Standard GRD is `sentinel-1-grd` (`PlanetaryComputerS1Collection.GRD`).
+    RTC (Radiometric Terrain Corrected) is the separate `sentinel-1-rtc` collection, not covered by the current S1
+    client. SLC is not available on Planetary Computer.

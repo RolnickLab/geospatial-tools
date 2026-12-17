@@ -1,4 +1,3 @@
-# pylint: disable=duplicate-code
 """UsgsLandsat USGS_EROS Landsat Level-1 Collection 2 STAC wrappers."""
 
 from __future__ import annotations

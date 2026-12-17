@@ -1,7 +1,7 @@
 # Project and Private variables and targets import to override variables for local
 # This is to make sure, sometimes the Makefile includes don't work.
 
-## -- UV targets ------------------------------------------------------------------------------------------------ ##
+## -- UV targets ---------------------------------------------------------------------------------------------------- ##
 ENV_TOOL := $(shell command -v uv 2> /dev/null)
 LOCAL_UV_PATH := $(shell echo $$HOME/.local/bin/uv)
 ifeq ($(ENV_TOOL),)
@@ -9,7 +9,7 @@ ifeq ($(ENV_TOOL),)
 endif
 # Do not rename these unless you also rename across all other make files in .make/
 ENV_COMMAND_TOOL := $(ENV_TOOL) run
-ENV_INSTALL_TOOL := $(ENV_TOOL) sync
+ENV_INSTALL_TOOL := $(ENV_TOOL) sync -p $(PYTHON_VERSION)
 
 .PHONY: uv-install-auto
 uv-install-auto:
@@ -33,10 +33,10 @@ uv-install: ## Install uv interactively.
 				if [ $$? != "0" ]; then \
 					pipx_found=1; \
 					echo "pipx not found..."; \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to install pipx and uv? [y/N]: "; \
 				else \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to install uv using pipx? [y/N]: "; \
 				fi; \
 			read ans; \
@@ -44,15 +44,15 @@ uv-install: ## Install uv interactively.
 		case $$ans in \
 			[Yy]*) \
 				if [ $$pipx_found == "1" ]; then \
-					echo""; \
+					echo ""; \
 					echo -e "$(WARNING)The following pip has been found and will be used to install pipx: "; \
 					echo "    -> "$$(which pip); \
-					echo""; \
+					echo ""; \
 					echo "If you do not have write permission to that environment, using it to install pipx will fail."; \
 					echo "If this is the case, you should install pipx using a virtual one."; \
-					echo""; \
+					echo ""; \
 					echo "See documentation for more information."; \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to use the local available pip above, or create virtual environment to install pipx? [local/virtual]: "; \
 					read ans_how; \
 					case $$ans_how in \
@@ -85,7 +85,7 @@ _pipx_install_uv:
 	@pipx install uv
 
 
-PIPX_VENV_PATH := $$HOME/.pipx_venv
+
 .PHONY: uv-install-venv
 uv-install-venv: ## Install standalone uv. Will install pipx in $HOME/.pipx_venv
 	@pipx --version; \
@@ -130,7 +130,7 @@ uv-uninstall: uv-remove-env ## Uninstall pipx-installed uv and the created envir
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed uv? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -157,7 +157,7 @@ uv-uninstall-pipx: uv-remove-env ## Uninstall pipx-installed uv, the created uv 
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed uv and pipx? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -185,7 +185,7 @@ uv-uninstall-venv: uv-remove-env ## Uninstall pipx-installed uv, the created uv 
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed uv and pipx? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -203,7 +203,7 @@ uv-uninstall-venv: uv-remove-env ## Uninstall pipx-installed uv, the created uv 
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to remove the virtual environment located here : [$(PIPX_VENV_PATH)] ? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -217,7 +217,7 @@ uv-uninstall-venv: uv-remove-env ## Uninstall pipx-installed uv, the created uv 
 			;; \
 	esac; \
 
-## -- Install targets (All install targets will install uv if not found using 'make uv-install-auto')---------------- ##
+## -- Specific install targets (All install targets will install uv if the tool is not found using) ----------------- ##
 .PHONY: _remind-env-activate
 _remind-env-activate:
 	@echo ""
@@ -232,22 +232,6 @@ _remind-env-activate:
 	@echo "  $$ uv run <command>"
 	@echo ""
 
-.PHONY: install
-install: install-precommit install-dev ## Install the application package, developer dependencies and pre-commit hook
-
-.PHONY: install-precommit
-install-precommit:  ## Install the pre-commit hooks (need to run one of the install targets first)
-	@if [ -f .git/hooks/pre-commit ]; then \
-		echo "Pre-commit hook found"; \
-	else \
-	  	echo "Pre-commit hook not found, proceeding to configure it"; \
-		$(ENV_COMMAND_TOOL) pre-commit install; \
-	fi;
-
-.PHONY: uninstall-precommit
-uninstall-precommit: ## Uninstall the pre-commit hook
-	@$(ENV_COMMAND_TOOL) pre-commit uninstall
-
 .PHONY: install-dev
 install-dev: uv-install-auto ## Install the application along with developer dependencies
 	@$(ENV_INSTALL_TOOL) --group dev --all-packages
@@ -261,6 +245,11 @@ install-all: uv-install-auto ## Install the application and all it's dependency 
 .PHONY: install-jupyterlab
 install-jupyterlab: uv-install-auto ## Install Jupyter Lab dependencies
 	@$(ENV_INSTALL_TOOL) --extra lab --all-packages
+	@make -s _remind-env-activate
+
+.PHONY: install-ml
+install-ml: uv-install-auto ## Install the application, developer dependencies and the ML extra
+	@$(ENV_INSTALL_TOOL) --group dev --extra ml --all-packages
 	@make -s _remind-env-activate
 
 .PHONY: install-docs

@@ -10,19 +10,19 @@ build-docs: install-docs ## Build the documentation files locally
 
 .PHONY: deploy-docs
 deploy-docs: install-docs ## Publish and deploy the documentation to the live Github page
-	@echo""; \
+	@echo ""; \
 	echo -e "\e[1;39;41m-- WARNING --\e[0m This command will deploy all current changes to the live Github page - Making it publicly available"; \
-	echo""; \
+	echo ""; \
 	echo -n "Would you like to deploys the docs? [Y/n]: "; \
 	read ans; \
 	case $$ans in \
 		[Yy]*) \
-			echo""; \
+			echo ""; \
 			$(ENV_COMMAND_TOOL) properdocs gh-deploy; \
-			echo""; \
+			echo ""; \
 			;; \
 		*) \
-			echo""; \
+			echo ""; \
 			echo "Skipping publication to Github Pages."; \
 			echo " "; \
 			;; \

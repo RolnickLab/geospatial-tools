@@ -36,12 +36,6 @@ def get_paths(session):
 
 
 @nox.session()
-def pylint(session):
-    paths = get_paths(session)
-    session.run("pylint", *paths["module"], external=True)
-
-
-@nox.session()
 def docformatter(session):
     paths = get_paths(session)
     session.run(
@@ -66,7 +60,6 @@ def check(session):
         *paths["all"],
         external=True,
     )
-    session.run("pylint", *paths["module"], external=True)
 
 
 @nox.session()

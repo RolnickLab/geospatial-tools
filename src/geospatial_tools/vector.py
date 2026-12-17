@@ -275,7 +275,7 @@ def select_polygons_by_location(
     filtered_result_gdf = intersecting_polygons.drop(columns=intersecting_polygons.filter(like="_right").columns)
     column_list_to_filter = [item for item in intersected_with.columns if item not in select_features_from.columns]
     conserved_columns = [col for col in filtered_result_gdf.columns if col not in column_list_to_filter]
-    filtered_result_gdf = filtered_result_gdf[conserved_columns]  # pylint: disable=E1136
+    filtered_result_gdf = filtered_result_gdf[conserved_columns]
 
     return filtered_result_gdf
 

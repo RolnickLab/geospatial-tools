@@ -1,5 +1,5 @@
-exclude: "^docs/agents/instructions/|/migrations/|Makefile*"
-default_stages: [ pre-commit ]
+exclude: "^(\\.claude/skills/|\\.make/)|/migrations/|Makefile*"
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -12,6 +12,8 @@ repos:
       - id: debug-statements
       - id: check-builtin-literals
       - id: check-case-conflict
+      - id: check-docstring-first
+        exclude: ^src/geospatial_tools/geotools_types\.py$
       - id: detect-private-key
       - id: check-added-large-files
         args: ["--maxkb=5000"]
@@ -28,19 +30,13 @@ repos:
     rev: v1.7.8
     hooks:
       - id: docformatter
-        args: [ --in-place ]
+        args: [--in-place]
         additional_dependencies: [tomli]
 
   - repo: https://github.com/ikamensh/flynt
     rev: 1.0.6
     hooks:
       - id: flynt
-
-  - repo: https://github.com/tcort/markdown-link-check
-    rev: v3.14.2
-    hooks:
-      - id: markdown-link-check
-        args: ["-q", "--config", ".markdown-link-check.json"]
 
   - repo: https://github.com/hukkin/mdformat
     rev: 1.0.0
@@ -51,9 +47,15 @@ repos:
           - mdformat-gfm-alerts
           - mdformat-mkdocs
 
+  - repo: https://github.com/tcort/markdown-link-check
+    rev: v3.14.2
+    hooks:
+      - id: markdown-link-check
+        args: ["-q", "--config", ".markdown-link-check.json"]
+
 
 # sets up .pre-commit-ci.yaml to ensure pre-commit dependencies stay up to date
 ci:
   autoupdate_schedule: weekly
-  skip: [ ]
+  skip: []
   submodules: false

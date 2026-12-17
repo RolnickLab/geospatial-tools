@@ -25,7 +25,7 @@ CONDA_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/conda.make"
 POETRY_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/poetry.make"
 UV_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/uv.make"
 
-# Overrides for different configurations (now more focused)
+# Overrides for different configurations
 MAKEFILE_CONDA_OVERRIDE="$BASE_MAKEFILE_ARGS $CONDA_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
 MAKEFILE_POETRY_OVERRIDE="$BASE_MAKEFILE_ARGS $CONDA_MAKEFILE_ARGS $POETRY_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
 MAKEFILE_UV_OVERRIDE="$BASE_MAKEFILE_ARGS $UV_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
@@ -115,7 +115,7 @@ base() {
       "bump-major dry"
       "bump-minor dry"
       "bump-patch dry"
-      "conda-clean-env AUTO_INSTALL=true"
+      "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
   )
   run_test_suite \
       "Test version bump targets (Poetry/Conda)" \
@@ -129,7 +129,7 @@ conda() {
       "conda-create-env CONDA_ENVIRONMENT_FILE='$SCRIPT_DIR/test_environment.yml' CONDA_YES_OPTION='-y'"
       "conda-env-info"
       "conda-activate"
-      "conda-clean-env AUTO_INSTALL=true"
+      "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
   )
   run_test_suite \
       "Test core conda environment targets" \
@@ -142,7 +142,7 @@ conda() {
 lint() {
     # Combination 1: Poetry (Default Venv Path)
     local poetry_venv_lint_targets=(
-        "poetry-create-env" "install" "check-lint" "check-pylint" "check-complexity"
+        "poetry-create-env" "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
         "poetry-remove-env AUTO_INSTALL=true" "venv-remove AUTO_INSTALL=true"
     )
@@ -155,9 +155,9 @@ lint() {
     # Combination 2: Poetry (Conda-managed)
     local poetry_conda_lint_targets=(
         "conda-create-env CONDA_ENVIRONMENT_FILE='$SCRIPT_DIR/test_environment.yml' CONDA_YES_OPTION='-y'"
-        "install" "check-lint" "check-pylint" "check-complexity"
+        "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
-        "conda-clean-env AUTO_INSTALL=true"
+        "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
     )
     run_test_suite \
         "Lint targets for Poetry (Conda-managed)" \
@@ -167,7 +167,7 @@ lint() {
 
     # Combination 3: uv (Default Venv Path)
     local uv_lint_targets=(
-        "uv-create-env" "install" "check-lint" "check-pylint" "check-complexity"
+        "uv-create-env" "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
         "uv-remove-env AUTO_INSTALL=true"
     )

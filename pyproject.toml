@@ -1,7 +1,7 @@
 [project]
 name = "geospatial_tools"
 version = "0.2.1"
-description = ""
+description = "A collection of tools and scripts for geospatial use cases."
 authors = [{ name = "f-PLT", email = "fplt.softwaredeveloper@gmail.com" }]
 requires-python = ">=3.12,<3.14"
 readme = "README.md"
@@ -36,20 +36,16 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=7.4.4",
-    "pylint>=3.0.3",
-    "isort>=5.13.2",
     "bump-my-version>=0.16.2",
     "flynt>=1.0.1",
     "pre-commit>=3.7.0",
     "docformatter[tomli]>=1.7.5",
     "nbval>=0.11.0",
-    "black[jupyter]>=25.1.0",
     "nox>=2024.4.15",
     "ruff>=0.11.10",
     "mdformat>=0.7.22",
     "mdformat-gfm>=0.4.1",
     "mdformat-gfm-alerts>=2.0.0",
-    "pyment>=0.3.3",
     "mdformat-mkdocs>=5.1.1",
     "mypy>=1.19.1",
     "autotyping>=24.9.0",

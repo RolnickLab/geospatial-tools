@@ -9,6 +9,13 @@ ______________________________________________________________________
 - Add S3 download protocol for Copernicus Catalog
 - Update Github-CI
 - Add USGS Landsat 8/9 STAC search (paused, downloads not implemented)
+- Update makefile tooling to lab-advanced-template makefile 2.1.0
+- Remove `pylint` from linting tooling
+- Remove unused `isort`, `black` and `pyment` dev dependencies
+- Align pre-commit config with template
+- Replace project agent instructions with a short `AGENTS.md`
+- Update makefile tooling to lab-advanced-template makefile 2.2.1
+- Import lab-starter-skills 1.2.1 as `gis-tools-*` skills, shared with other agents through `.agents/skills`
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
