@@ -111,7 +111,7 @@ After the pass, recommend which parts deserve a review of their own, most critic
 - it is a test suite pinning core behaviour (the single pass is thinnest on test gaps);
 - it was skimmed or skipped but looks risky after the pass.
 
-Each recommendation: part, files, lines, why, what to look at, and the request to run it as its own review, carrying this review's QA so it is not rerun, e.g. `strict-review src/pkg/fusion/ tests/fusion/ against main; QA at a1b2c3d, clean tree: <QA line>`. QA ran on a dirty tree: leave the QA out of the request. Never start one yourself.
+Each recommendation: part, files, lines, why, what to look at, and the request to run it as its own review, carrying this review's QA so it is not rerun, e.g. `gis-tools-strict-review src/pkg/fusion/ tests/fusion/ against main; QA at a1b2c3d, clean tree: <QA line>`. QA ran on a dirty tree: leave the QA out of the request. Never start one yourself.
 
 When the change adds names with a domain meaning in public APIs, configs, data columns or docs, also recommend an `gis-tools-appropriate-terminology` audit of those files.
 

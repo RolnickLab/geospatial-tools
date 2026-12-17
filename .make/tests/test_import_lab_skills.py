@@ -13,7 +13,7 @@ from pathlib import Path
 # The scripts are standalone (not part of the package): put them on the path to import them.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from import_lab_skills import copy_release, validate_skill_prefix
+from import_lab_skills import copy_release, rewrite_skill_references, validate_skill_prefix
 
 PLANNING_SKILL_MD = """---
 name: planning
@@ -30,6 +30,22 @@ description: ML engineering.
 ---
 
 See references/evaluation.md.
+"""
+
+HYPHEN_TEACH_SKILL_MD = """---
+name: teach-me
+description: Teaches a topic in depth. For a map of a repo, use project-overview instead.
+---
+
+## project-overview
+
+See [above](#project-overview), and read references/project-overview.md.
+"""
+
+HYPHEN_OVERVIEW_SKILL_MD = """---
+name: project-overview
+description: Maps a repository. Not for explanations; use teach-me for that.
+---
 """
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n\xff\xfe"
@@ -85,6 +101,47 @@ Store plans in docs/agents/planning/<subject>/PLAN.md. Plain mentions of the ml 
         self.assertEqual(evaluation, "Use the `my-proj-planning` skill first.\n")
         self.assertEqual((ml_dir / "assets" / "logo.png").read_bytes(), PNG_BYTES)
 
+    def test_hyphenated_skills_are_renamed_and_cross_referenced(self) -> None:
+        """The original miss: descriptions naming another hyphenated skill as a plain word."""
+        release = self.release_dir.parent / "hyphen-release"
+        for name, skill_md in [("teach-me", HYPHEN_TEACH_SKILL_MD), ("project-overview", HYPHEN_OVERVIEW_SKILL_MD)]:
+            skill_dir = release / "skills" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(skill_md, encoding="utf-8")
+        expected_teach_me = """---
+name: p-teach-me
+description: Teaches a topic in depth. For a map of a repo, use p-project-overview instead.
+---
+
+## p-project-overview
+
+See [above](#p-project-overview), and read references/project-overview.md.
+"""
+
+        copy_release(release_dir=release, skills_dir=self.skills_dir, prefix="p")
+
+        teach_me = (self.skills_dir / "p-teach-me" / "SKILL.md").read_text(encoding="utf-8")
+        overview = (self.skills_dir / "p-project-overview" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(teach_me, expected_teach_me)
+        self.assertTrue(
+            overview.startswith(
+                "---\nname: p-project-overview\ndescription: Maps a repository. Not for explanations; use p-teach-me"
+            )
+        )
+
+    def test_prefix_that_recreates_another_skill_name_imports_nothing(self) -> None:
+        """Prefix "ml" turns "dev" into "ml-dev": rewriting would prefix that skill's references twice."""
+        release = self.release_dir.parent / "collision-release"
+        for name in ["dev", "ml-dev"]:
+            skill_dir = release / "skills" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(RuntimeError, "another skill's name"):
+            copy_release(release_dir=release, skills_dir=self.skills_dir, prefix="ml")
+
+        self.assertFalse(self.skills_dir.exists())
+
     def test_no_prefix_keeps_upstream_skills_unchanged(self) -> None:
         """Without a prefix, the import is a plain copy."""
         copy_release(release_dir=self.release_dir, skills_dir=self.skills_dir, prefix=None)
@@ -113,6 +170,64 @@ Store plans in docs/agents/planning/<subject>/PLAN.md. Plain mentions of the ml 
             copy_release(release_dir=self.release_dir, skills_dir=self.skills_dir, prefix=prefix)
 
         self.assertFalse(self.skills_dir.exists())
+
+
+class TestRewriteSkillReferences(unittest.TestCase):
+    def test_plain_hyphenated_mentions_are_prefixed(self) -> None:
+        """Hyphenated names are rewritten in prose, code spans, headings and the anchors pointing at them."""
+        skill_names = ["project-overview", "strict-review", "teach-me"]
+        text = (
+            "Use project-overview instead; use teach-me for that. Run `strict-review src/pkg/ against main`.\n"
+            "## teach-me\nSee [above](#teach-me). Ends with teach-me.\n"
+        )
+        expected = (
+            "Use p-project-overview instead; use p-teach-me for that. Run `p-strict-review src/pkg/ against main`.\n"
+            "## p-teach-me\nSee [above](#p-teach-me). Ends with p-teach-me.\n"
+        )
+
+        rewritten = rewrite_skill_references(text=text, skill_names=skill_names, prefix="p")
+
+        self.assertEqual(rewritten, expected)
+
+    def test_hyphenated_name_inside_a_longer_name_or_file_name_is_kept(self) -> None:
+        """Only whole names outside paths are rewritten: no double prefix, no file name, nothing user level."""
+        texts = [
+            "lab-teach-me",
+            "teach-me-more",
+            "x-teach-me",
+            "xteach-me",
+            "teach-mex",
+            "teach-me.md",
+            "a/teach-me.py",
+            "~/.claude/skills/teach-me/SKILL.md",
+            "https://example.org/skills/teach-me",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                rewritten = rewrite_skill_references(text=text, skill_names=["teach-me"], prefix="lab")
+                self.assertEqual(rewritten, text)
+
+    def test_explicit_single_word_forms_are_prefixed(self) -> None:
+        """`name`, /name, name/SKILL.md and name/references/ are the forms upstream uses for single-word names."""
+        text = "Load `ml`, run /ml, read ml/SKILL.md and ml/references/x.md.\n"
+        expected = "Load `p-ml`, run /p-ml, read p-ml/SKILL.md and p-ml/references/x.md.\n"
+
+        rewritten = rewrite_skill_references(text=text, skill_names=["ml"], prefix="p")
+
+        self.assertEqual(rewritten, expected)
+
+    def test_plain_word_names_are_kept_outside_explicit_forms(self) -> None:
+        """Single-word names are common words and commands: only `name`, /name, name/SKILL.md and name/references/."""
+        texts = [
+            "Before planning or implementing, see docs/agents/planning/x/PLAN.md and `planning.md`.",
+            "Run `ml load python/3.12` first.",
+            "```ml\ncode\n```",
+            "`ml models` are big.",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                rewritten = rewrite_skill_references(text=text, skill_names=["planning", "ml"], prefix="p")
+                self.assertEqual(rewritten, text)
 
 
 class TestValidateSkillPrefix(unittest.TestCase):

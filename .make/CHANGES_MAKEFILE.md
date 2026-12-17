@@ -6,6 +6,15 @@ ______________________________________________________________________
 
 <!-- (New changes here in list form) -->
 
+## [2.2.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.2.1) (2026-12-17)
+
+______________________________________________________________________
+
+<!-- (New changes here in list form) -->
+
+- Skills import also prefixes plain mentions of hyphenated skill names
+- Skills import stops if the prefix turns one skill name into another
+
 ## [2.2.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.2.0) (2026-12-17)
 
 ______________________________________________________________________

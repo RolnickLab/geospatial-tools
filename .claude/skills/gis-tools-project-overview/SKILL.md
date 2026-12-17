@@ -1,6 +1,6 @@
 ---
 name: gis-tools-project-overview
-description: Map a repository, or one module, directory or file in it, into a browsable OVERVIEW HTML file at the repo root (structure and entry points, data and control flow, config and experiments, health and hot spots) plus a short terminal summary, so it can be reopened without an agent. Use when asked for an overview, a map or a tour of a project or part of one, to get oriented in an unfamiliar repo (a student's, a partner's, an old one), or "how is this organized?" / "what does this module do?". Not for an in-depth explanation of how or why a piece of code works; use teach-me for that.
+description: Map a repository, or one module, directory or file in it, into a browsable OVERVIEW HTML file at the repo root (structure and entry points, data and control flow, config and experiments, health and hot spots) plus a short terminal summary, so it can be reopened without an agent. Use when asked for an overview, a map or a tour of a project or part of one, to get oriented in an unfamiliar repo (a student's, a partner's, an old one), or "how is this organized?" / "what does this module do?". Not for an in-depth explanation of how or why a piece of code works; use gis-tools-teach-me for that.
 ---
 
 # Project Overview

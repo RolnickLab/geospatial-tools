@@ -1,6 +1,6 @@
 # Task Document: Annotated Template
 
-Use this template verbatim for every task file produced in Phase 3 of the planning skill.
+Use this template verbatim for every task file produced in Phase 3 of the `gis-tools-planning` skill.
 File naming convention: `tasks/TASK-NNN-<slug>.md` (NNN = zero-padded dependency order).
 
 ---
@@ -16,7 +16,7 @@ Good: "Persist user preferences across sessions via a new `preferences` table."
 ## 2. Context & References
 - **Plan section:** Link or quote the relevant excerpt from DESIGN.md / SPEC.md.
 - **Upstream tasks:** `TASK-001, TASK-002` or `none`. Exactly this line, comma-separated IDs
-  only; Execution (planning `SKILL.md`) reads it to build the dependency order.
+  only; Execution (the `gis-tools-planning` skill's `SKILL.md`) reads it to build the dependency order.
   Then one sub-bullet per upstream task inlining the interface/schema excerpt it provides,
   so this task is self-contained.
 - **Key files:** Paths to existing files this task touches or extends.

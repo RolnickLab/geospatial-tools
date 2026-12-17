@@ -79,10 +79,14 @@ def validate_skill_prefix(prefix: str) -> None:
 
 def rewrite_skill_references(text: str, skill_names: list[str], prefix: str) -> str:
     """
-    Prefixes explicit references to the imported skills.
+    Prefixes references to the imported skills.
 
-    Only `name` in backticks, `/name` invocations and `name/references/` style paths are rewritten: plain words like
-    "planning" or "ml" are too common to replace safely.
+    Hyphenated names like "teach-me" are too specific to appear by accident, so every whole-word mention is rewritten,
+    headings and `#teach-me` anchors included, except after a `/` (user-level paths, URLs) and in file names such as
+    `teach-me.md`, which point outside the imported copy. A bare `/teach-me` invocation is rewritten. A longer anchor
+    (`#when-to-use-teach-me`) is not, though its heading is. Names that are plain words like "planning" or "ml" are rewritten only in explicit forms: `name` in
+    backticks, a `/name` invocation, or a `name/SKILL.md` or `name/references/` style path. lab-starter-skills'
+    scripts/check_skills.py flags single-word names written as plain words before "skill".
 
     Args:
         text: Content of a skill file.
@@ -95,10 +99,15 @@ def rewrite_skill_references(text: str, skill_names: list[str], prefix: str) -> 
     for name in skill_names:
         new_name = f"{prefix}-{name}"
         escaped_name = re.escape(name)
+        if "-" in name:
+            # Not after "/": `~/.claude/skills/teach-me` is user level. The /name rule below handles invocations.
+            text = re.sub(pattern=rf"(?<![\w/-]){escaped_name}(?![\w-]|\.\w)", repl=new_name, string=text)
         text = text.replace(f"`{name}`", f"`{new_name}`")
         text = re.sub(pattern=rf"(?<![\w./-])/{escaped_name}(?![\w/-])", repl=f"/{new_name}", string=text)
         text = re.sub(
-            pattern=rf"(?<![\w./-]){escaped_name}/(?=(?:{SKILL_SUBFOLDERS})/)", repl=f"{new_name}/", string=text
+            pattern=rf"(?<![\w./-]){escaped_name}/(?=(?:{SKILL_SUBFOLDERS})/|SKILL\.md)",
+            repl=f"{new_name}/",
+            string=text,
         )
     return text
 
@@ -146,7 +155,8 @@ def copy_release(release_dir: Path, skills_dir: Path, prefix: str | None) -> Non
         prefix: If set, each skill is installed as `<prefix>-<name>` and its references to the others are prefixed.
 
     Raises:
-        RuntimeError: If the prefix makes a skill name longer than the spec allows. Nothing is copied then.
+        RuntimeError: If the prefix makes a skill name longer than the spec allows, or equal to another skill's name.
+            Nothing is copied then.
     """
     skills = [path for path in sorted((release_dir / "skills").iterdir()) if path.is_dir()]
     skill_names = [skill.name for skill in skills]
@@ -158,6 +168,11 @@ def copy_release(release_dir: Path, skills_dir: Path, prefix: str | None) -> Non
             raise RuntimeError(
                 f"Prefix {prefix!r} makes '{prefix}-{longest_name}' longer than {SKILL_NAME_MAX_LENGTH} characters."
             )
+        # A prefixed name equal to another skill's name would be prefixed twice by rewrite_skill_references.
+        for name in skill_names:
+            prefixed_name = f"{prefix}-{name}"
+            if prefixed_name in skill_names:
+                raise RuntimeError(f"Prefix {prefix!r} turns '{name}' into '{prefixed_name}', another skill's name.")
 
     skills_dir.mkdir(parents=True, exist_ok=True)
     for skill in skills:

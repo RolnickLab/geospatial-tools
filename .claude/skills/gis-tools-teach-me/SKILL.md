@@ -1,6 +1,6 @@
 ---
 name: gis-tools-teach-me
-description: Teach a topic in depth, step by step, so the user actually understands it (What, Why, How, a traced worked example, pitfalls), instead of a high-level summary that assumes prior knowledge. Use whenever the user says "teach me", "/gis-tools-teach-me", "explain in depth", "walk me through", "I don't get X", "how does X actually work", "explain like I've never seen it", or asks to understand code in their repo, a tool or library's internals, a concept, a paper or an algorithm in detail. A plain "what does X do?" with no depth signal stays a short answer. For a map or tour of a repo or module (structure, entry points, flows) as a file to browse, use project-overview instead.
+description: Teach a topic in depth, step by step, so the user actually understands it (What, Why, How, a traced worked example, pitfalls), instead of a high-level summary that assumes prior knowledge. Use whenever the user says "teach me", "/gis-tools-teach-me", "explain in depth", "walk me through", "I don't get X", "how does X actually work", "explain like I've never seen it", or asks to understand code in their repo, a tool or library's internals, a concept, a paper or an algorithm in detail. A plain "what does X do?" with no depth signal stays a short answer. For a map or tour of a repo or module (structure, entry points, flows) as a file to browse, use gis-tools-project-overview instead.
 ---
 
 # Teach Me
