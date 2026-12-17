@@ -22,12 +22,6 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-try:
-    from typing import LiteralString
-except ImportError:
-    # Workaround for python<3.11
-    LiteralString = str
-
 # --- Constants ---
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -54,6 +48,7 @@ VALID_BUILD_TOOLS = ["uv", "poetry"]
 PYPROJECT_TOML = PROJECT_ROOT / "pyproject.toml"
 MAKEFILE_VARIABLES = PROJECT_ROOT / "Makefile.variables"
 README_MD = PROJECT_ROOT / "README.md"
+EXPERIMENT_README_MD = PROJECT_ROOT / "configs" / "experiment" / "README.md"
 CHANGES_MD = PROJECT_ROOT / "CHANGES.md"
 MARKDOWN_LINK_CHECK = PROJECT_ROOT / ".markdown-link-check.json"
 INIT_MARKER_FILE = PROJECT_ROOT / ".make" / ".init_completed"
@@ -229,7 +224,7 @@ def update_makefile_variables(
         print(f"Updated {filepath}")
 
 
-def comment_block(match: re.Match[str]) -> LiteralString:
+def comment_block(match: re.Match[str]) -> str:
     """Utility function to help comment out sections of the pyproject.toml file, depending on the build tool
     selected."""
     block = match.group(0)
@@ -245,7 +240,7 @@ def comment_block(match: re.Match[str]) -> LiteralString:
     return "\n".join(new_lines)
 
 
-def uncomment_block(match: re.Match[str]) -> LiteralString:
+def uncomment_block(match: re.Match[str]) -> str:
     """Utility function to help un-comment sections of the pyproject.toml file, depending on the build tool selected."""
     block = match.group(0)
     lines = block.splitlines()
@@ -297,7 +292,10 @@ def update_pyproject_toml(
     # Update name = "core" -> name = "package_name"
     # We look for name = "core" specifically in the [project] section usually at the top
     content = re.sub(
-        pattern=f'name = "{PLACEHOLDER_PACKAGE_NAME}"', repl=f'name = "{package_name}"', string=content, count=1
+        pattern=f'name = "{PLACEHOLDER_PACKAGE_NAME}"',
+        repl=f'name = "{package_name}"',
+        string=content,
+        count=1,
     )
 
     # Update description
@@ -315,18 +313,34 @@ def update_pyproject_toml(
 
     # Update python version
     # requires-python = ">=3.12,<3.13"
-    # We assume the user provides "3.12", we want ">=3.12,<3.13" logic or just update the base
-    # For simplicity, let's try to construct the range if it matches X.Y format
+    # "X.Y" becomes ">=X.Y,<X.(Y+1)"; any other format leaves requires-python unchanged.
     match = re.match(pattern=r"(\d+)\.(\d+)", string=python_version)
     if match:
         major, minor = map(int, match.groups())
         next_minor = minor + 1
         new_requires = f'requires-python = ">={major}.{minor},<{major}.{next_minor}"'
-        content = re.sub(pattern=r'requires-python = ".*"', repl=new_requires, string=content, count=1)
+        content = re.sub(
+            pattern=r'requires-python = ".*"',
+            repl=new_requires,
+            string=content,
+            count=1,
+        )
 
     # Update tool.hatch.build.targets.wheel packages
     # packages = ["src/core"]
-    content = content.replace(f'packages = ["src/{PLACEHOLDER_PACKAGE_NAME}"]', f'packages = ["src/{package_name}"]')
+    content = content.replace(
+        f'packages = ["src/{PLACEHOLDER_PACKAGE_NAME}"]',
+        f'packages = ["src/{package_name}"]',
+    )
+
+    # Update [project.scripts]
+    # run-experiment = "core.cli:app"
+    content = re.sub(
+        pattern=f"{PLACEHOLDER_PACKAGE_NAME}.cli",
+        repl=f"{package_name}.cli",
+        string=content,
+        count=1,
+    )
 
     # Update tool.poetry packages
     # packages = [
@@ -359,20 +373,40 @@ def update_pyproject_toml(
 
     if build_tool == "uv":
         # Enable Hatchling, Disable Poetry
-        content = re.sub(pattern=hatchling_pattern, repl=uncomment_block, string=content, flags=re.MULTILINE)
-        content = re.sub(pattern=poetry_pattern, repl=comment_block, string=content, flags=re.MULTILINE)
+        content = re.sub(
+            pattern=hatchling_pattern,
+            repl=uncomment_block,
+            string=content,
+            flags=re.MULTILINE,
+        )
+        content = re.sub(
+            pattern=poetry_pattern,
+            repl=comment_block,
+            string=content,
+            flags=re.MULTILINE,
+        )
     elif build_tool == "poetry":
         # Disable Hatchling, Enable Poetry
-        content = re.sub(pattern=hatchling_pattern, repl=comment_block, string=content, flags=re.MULTILINE)
-        content = re.sub(pattern=poetry_pattern, repl=uncomment_block, string=content, flags=re.MULTILINE)
+        content = re.sub(
+            pattern=hatchling_pattern,
+            repl=comment_block,
+            string=content,
+            flags=re.MULTILINE,
+        )
+        content = re.sub(
+            pattern=poetry_pattern,
+            repl=uncomment_block,
+            string=content,
+            flags=re.MULTILINE,
+        )
 
     # Update bumpversion files
     if repo_url:
         content = content.replace(PLACEHOLDER_REPO_URL, repo_url)
 
-    # Update black target-version
-    new_target_version = f'target-version = ["py{python_version.replace(".", "")}"]'
-    content = re.sub(pattern=r"target-version = .*", repl=new_target_version, string=content, count=1)
+    # Update mypy target-version
+    new_target_version = f'python_version = "{python_version}"'
+    content = re.sub(pattern=r"python_version = .+", repl=new_target_version, string=content, count=1)
 
     if dry_run:
         print(f"[Dry Run] Would update {filepath} with project metadata.")
@@ -402,9 +436,7 @@ def rename_package_directory(package_name: str, dry_run: bool) -> None:
         shutil.move(src=src_previous, dst=src_new)
         print(f"Renamed {src_previous} to {src_new}")
 
-    # Update imports in all .py files
-    # We need to walk through the project and replace "from my_awesome_project" with "from package_name"
-    # and "import my_awesome_project" with "import package_name"
+    # Rewrite references to the old package name in every .py file.
 
     # Directories to skip
     skip_dirs = {".git", ".venv", "__pycache__", ".nox", ".idea"}
@@ -420,10 +452,19 @@ def rename_package_directory(package_name: str, dry_run: bool) -> None:
 
         content = file_path.read_text(encoding="utf-8")
 
-        # Simple replacements for imports
-        # This is a basic heuristic and might need refinement for complex cases
-        new_content = content.replace(f"from {PLACEHOLDER_IMPORT_NAME}", f"from {package_name}")
-        new_content = new_content.replace(f"import {PLACEHOLDER_IMPORT_NAME}", f"import {package_name}")
+        # Imports, plus dotted paths in strings (monkeypatch targets, logger names) that break just as hard.
+        # Word boundaries keep e.g. `import corelib` untouched.
+        old_name = re.escape(PLACEHOLDER_PACKAGE_NAME)
+        new_content = re.sub(
+            pattern=rf"\b(from|import) {old_name}\b",
+            repl=rf"\1 {package_name}",
+            string=content,
+        )
+        new_content = re.sub(
+            pattern=rf"([\"']){old_name}\.",
+            repl=rf"\g<1>{package_name}.",
+            string=new_content,
+        )
 
         if content != new_content:
             if dry_run:
@@ -481,7 +522,12 @@ def open_close_detail_sections(content: str, install_env: str) -> str:
 
 
 def update_readme(
-    readme_path: Path, project_name: str, description: str, install_env: str, python_version: str, dry_run: bool
+    readme_path: Path,
+    project_name: str,
+    description: str,
+    install_env: str,
+    python_version: str,
+    dry_run: bool,
 ) -> None:
     """
     Updates README.md content.
@@ -501,9 +547,15 @@ def update_readme(
 
     # Replace Title and Description
     content = re.sub(
-        pattern=f"# {re.escape(PLACEHOLDER_README_PROJECT_NAME)}", repl=f"# {project_name}", string=content
+        pattern=f"# {re.escape(PLACEHOLDER_README_PROJECT_NAME)}",
+        repl=f"# {project_name}",
+        string=content,
     )
-    content = re.sub(pattern=re.escape(PLACEHOLDER_DESCRIPTION_README), repl=description, string=content)
+    content = re.sub(
+        pattern=re.escape(PLACEHOLDER_DESCRIPTION_README),
+        repl=description,
+        string=content,
+    )
 
     # Remove Template Initialization Section
     # We look for the section start and end
@@ -574,6 +626,91 @@ def update_link_check(filepath: Path, repo_url: str | None, dry_run: bool) -> No
             print(f"Updated {filepath}")
 
 
+def experiment_config_or_clean(
+    use_experiment_config: str, readme_path: Path, pyproject_path: Path, dry_run: bool
+) -> None:
+    """
+    Removes the experiment layer and everything that only exists for it, if the user declined it.
+
+    Args:
+        use_experiment_config: "no" removes the experiment layer, anything else keeps it.
+        readme_path: Path to README.md.
+        pyproject_path: Path to pyproject.toml.
+        dry_run: If True, prints changes without writing to file.
+    """
+    if use_experiment_config != "no":
+        return
+
+    file_list = [
+        f"src/{PLACEHOLDER_PACKAGE_NAME}/cli.py",
+        f"src/{PLACEHOLDER_PACKAGE_NAME}/experiment.py",
+        f"src/{PLACEHOLDER_PACKAGE_NAME}/experiment_config.py",
+        "tests/test_experiment.py",
+        "tests/test_experiment_config.py",
+        "configs/experiment",
+    ]
+
+    if dry_run:
+        print(
+            "[Dry Run] Would remove the experiment sections from README.md, the 'run-experiment' script, 'typer' "
+            f"and the 'ml' and 'hydra' extras from pyproject.toml, and delete: \n\n{file_list}"
+        )
+        return
+
+    proceed = prompt_user(
+        prompt=(
+            "\nWARNING!!! This will edit 'README.md' and 'pyproject.toml', and remove the following files: "
+            f"\n\n{file_list}\n\nThis deletion cannot be undone through this script. \n\nDo you wish to proceed?"
+        ),
+        choices=["yes", "no"],
+    )
+    if proceed != "yes":
+        return
+
+    for f in file_list:
+        file_path = Path(PROJECT_ROOT / f).resolve()
+        if file_path.is_file():
+            print(f"Removed file: {file_path}")
+            file_path.unlink()
+        if file_path.is_dir():
+            print(f"Removed directory: {file_path}")
+            shutil.rmtree(file_path, ignore_errors=True)
+
+    content = readme_path.read_text(encoding="utf-8")
+    content = re.sub(
+        pattern=r"(?m)^#### Experiment configs\n.*?^### Data",
+        repl="### Data",
+        string=content,
+        flags=re.DOTALL,
+    )
+    # Both point at the deleted experiment layer; the paragraph also links the deleted configs/experiment/README.md.
+    content = re.sub(
+        pattern=r"\*\*Run outputs\.\*\*.*?\n\n",
+        repl="",
+        string=content,
+        flags=re.DOTALL,
+    )
+    content = re.sub(
+        pattern=r"\nTo run the experiment layer .*?`make install-ml` instead\.\n",
+        repl="",
+        string=content,
+    )
+    readme_path.write_text(data=content, encoding="utf-8")
+    print(f"Removed the experiment sections from {readme_path}")
+
+    content = pyproject_path.read_text(encoding="utf-8")
+    for pattern in [
+        r"^run-experiment = .*\n",
+        r'^\s*"typer[^"\n]*",\n',
+        r"^hydra = .*\n",
+        r"^# Install with `make install-ml`.*\n#.*\n",
+        r"^ml = .*\n",
+    ]:
+        content = re.sub(pattern=pattern, repl="", string=content, flags=re.MULTILINE)
+    pyproject_path.write_text(data=content, encoding="utf-8")
+    print(f"Removed the 'run-experiment' script, 'typer' and the 'ml' and 'hydra' extras from {pyproject_path}")
+
+
 def update_self(script_path: Path, replacements: dict[str, str], dry_run: bool) -> None:
     """Updates the script's own constants to match the new project state."""
     if not script_path.exists():
@@ -594,7 +731,12 @@ def update_self(script_path: Path, replacements: dict[str, str], dry_run: bool) 
         # .*$: Match the rest of the line (the value)
 
         new_line = f"{key} = {json.dumps(value)}"
-        content = re.sub(pattern=rf"^{key}\s*=\s*.*$", repl=new_line, string=content, flags=re.MULTILINE)
+        content = re.sub(
+            pattern=rf"^{key}\s*=\s*.*$",
+            repl=new_line,
+            string=content,
+            flags=re.MULTILINE,
+        )
 
     if dry_run:
         print(f"[Dry Run] Would update {script_path} constants.")
@@ -634,26 +776,24 @@ def self_update_for_next_run_of_script(
 def gather_build_and_env_fields(args: Namespace, package_name: str | Any) -> tuple[Any, Any, Any, Any]:
     install_env = args.install_env
     if not install_env:
-        install_env = prompt_user(prompt="Install Environment", default=DEFAULT_INSTALL_ENV, choices=VALID_INSTALL_ENVS)
+        install_env = prompt_user(
+            prompt="Install Environment",
+            default=DEFAULT_INSTALL_ENV,
+            choices=VALID_INSTALL_ENVS,
+        )
 
     # Adjust build tool choices based on install env
     available_build_tools = VALID_BUILD_TOOLS
     if install_env == "conda" and "uv" in available_build_tools:
-        # Logic from plan: If conda is selected remove uv from the choices of build-tools
-        # and add explanation that only poetry is available when using conda
         print(
             "Note: When using Conda for environment management, 'poetry' is the only supported build tool in this "
             "template."
         )
         available_build_tools = ["poetry"]
     if install_env == "uv" and "poetry" in available_build_tools:
-        # Logic from plan: If conda is selected remove uv from the choices of build-tools
-        # and add explanation that only poetry is available when using conda
         print("Note: When using UV for environment management, 'uv' is the only supported build tool in this template.")
         available_build_tools = ["uv"]
     if install_env == "poetry" and "uv" in available_build_tools:
-        # Logic from plan: If conda is selected remove uv from the choices of build-tools
-        # and add explanation that only poetry is available when using conda
         print(
             "Note: When using Poetry for environment management, 'poetry' is the only supported build tool in this "
             "template."
@@ -679,22 +819,42 @@ def gather_build_and_env_fields(args: Namespace, package_name: str | Any) -> tup
     return build_tool, conda_env_name, conda_tool, install_env
 
 
-def gather_metadata_fields(args: Namespace) -> tuple[str | Any, str | Any, str | Any, str | Any, str | Any, str | Any]:
+def gather_metadata_fields(
+    args: Namespace,
+) -> tuple[str | Any, str | Any, str | Any, str | Any, str | Any, str | Any, str | Any]:
     project_name = args.project_name or prompt_user(prompt="Project Name", default=PLACEHOLDER_PROJECT_NAME)
     package_name_args = [
         "Package Name (snake_case)",
         PLACEHOLDER_IMPORT_NAME.lower().replace(" ", "_").replace("-", "_"),
     ]
-    if project_name != PLACEHOLDER_PROJECT_NAME:
-        package_name_args = ["Package Name (snake_case)", project_name.lower().replace(" ", "_").replace("-", "_")]
+    if project_name != PLACEHOLDER_PROJECT_NAME and project_name:
+        package_name_args = [
+            "Package Name (snake_case)",
+            project_name.lower().replace(" ", "_").replace("-", "_"),
+        ]
     package_name = args.package_name or prompt_user(prompt=package_name_args[0], default=package_name_args[1])
     description = args.description or prompt_user(prompt="Project Description", default=PLACEHOLDER_DESCRIPTION_TOML)
     author = args.author or prompt_user(prompt="Author Name", default=PLACEHOLDER_AUTHOR)
     email = args.email or prompt_user(prompt="Author Email", default=PLACEHOLDER_EMAIL)
     python_version = args.python_version or prompt_user(
-        prompt="Python Version", default=DEFAULT_PYTHON_VERSION, choices=VALID_PYTHON_VERSIONS
+        prompt="Python Version",
+        default=DEFAULT_PYTHON_VERSION,
+        choices=VALID_PYTHON_VERSIONS,
     )
-    return author, description, email, package_name, project_name, python_version
+    experiment_config_or_clean_prompt = "Do you want to use the provided experiment config classes and structure?"
+    use_experiment_config = args.use_experiment_config or prompt_user(
+        prompt=experiment_config_or_clean_prompt, default="yes", choices=["yes", "no"]
+    )
+
+    return (
+        author,
+        description,
+        email,
+        package_name,
+        project_name,
+        python_version,
+        use_experiment_config,
+    )
 
 
 def generate_args_and_parser() -> Namespace:
@@ -709,8 +869,23 @@ def generate_args_and_parser() -> Namespace:
 
     # Technical Configuration
     parser.add_argument("--python-version", choices=VALID_PYTHON_VERSIONS, help="Target Python version")
-    parser.add_argument("--install-env", choices=VALID_INSTALL_ENVS, help="Tool for virtual environment management")
-    parser.add_argument("--build-tool", choices=VALID_BUILD_TOOLS, help="Tool for dependency/build management")
+    parser.add_argument(
+        "--install-env",
+        choices=VALID_INSTALL_ENVS,
+        help="Tool for virtual environment management",
+    )
+    parser.add_argument(
+        "--build-tool",
+        choices=VALID_BUILD_TOOLS,
+        help="Tool for dependency/build management",
+    )
+
+    # Experiment Configuration
+    parser.add_argument(
+        "--use-experiment-config",
+        choices=["yes", "no"],
+        help="Use experiment config classes",
+    )
 
     # Conda Specifics
     parser.add_argument("--conda-env-name", help="Name of the conda environment")
@@ -739,7 +914,11 @@ def main() -> None:
         print(f"Marker file exists: {INIT_MARKER_FILE}")
         print("Re-running this script might overwrite your changes or cause unexpected behavior.")
 
-        should_continue = prompt_user(prompt="Do you want to continue anyway?", default="no", choices=["yes", "no"])
+        should_continue = prompt_user(
+            prompt="Do you want to continue anyway?",
+            default="no",
+            choices=["yes", "no"],
+        )
         if should_continue != "yes":
             print("Aborting initialization.")
             return
@@ -747,7 +926,15 @@ def main() -> None:
     print("🚀 Starting Project Initialization...")
 
     # 1. Gather Inputs
-    author, description, email, package_name, project_name, python_version = gather_metadata_fields(args=args)
+    (
+        author,
+        description,
+        email,
+        package_name,
+        project_name,
+        python_version,
+        use_experiment_config,
+    ) = gather_metadata_fields(args=args)
 
     build_tool, conda_env_name, conda_tool, install_env = gather_build_and_env_fields(
         args=args, package_name=package_name
@@ -762,6 +949,14 @@ def main() -> None:
 
     # 3. Execution
     print("\nApplying changes...")
+
+    # Experiment config use
+    experiment_config_or_clean(
+        use_experiment_config=use_experiment_config,
+        readme_path=README_MD,
+        pyproject_path=PYPROJECT_TOML,
+        dry_run=args.dry_run,
+    )
 
     # Update Makefile.variables
     update_makefile_variables(
@@ -791,6 +986,21 @@ def main() -> None:
     # Rename Directory and Update Imports
     if package_name != PLACEHOLDER_PACKAGE_NAME:
         rename_package_directory(package_name=package_name, dry_run=args.dry_run)
+        # The import rewrite only covers *.py files; the docs show the same paths and imports.
+        package_name_replacements = {
+            f"src/{PLACEHOLDER_PACKAGE_NAME}/": f"src/{package_name}/",
+            f"from {PLACEHOLDER_PACKAGE_NAME} import": f"from {package_name} import",
+            f"from {PLACEHOLDER_PACKAGE_NAME}.": f"from {package_name}.",
+            f"`{PLACEHOLDER_PACKAGE_NAME}.": f"`{package_name}.",
+        }
+        for doc_path in (README_MD, EXPERIMENT_README_MD):
+            # configs/experiment/ is gone when experiment configs were declined.
+            if doc_path.exists():
+                replace_in_file(
+                    filepath=doc_path,
+                    replacements=package_name_replacements,
+                    dry_run=args.dry_run,
+                )
 
     # Update README.md
     update_readme(

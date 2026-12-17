@@ -33,9 +33,12 @@ conda-install: ## General target to install conda like tool - Uses 'CONDA_TOOL' 
 		echo "This script provides 2 option:"; \
 		echo ""; \
 		echo "    * You can install 'conda' and 'mamba' through Miniforge3 (https://github.com/conda-forge/miniforge)"; \
+		echo "      which is recommended if you need both 'conda' and 'mamba' - Also strongly recommended if you use"; \
+		echo "      Pycharm, as 'micromamba' sometimes is not properly recognized by Pycharm."; \
 		echo ""; \
 		echo "    * Or you can install 'micromamba' (which will also be available as 'mamba' in your shell)"; \
-		echo "      from the Micromamba project (https://mamba.readthedocs.io/en/latest/index.html)"; \
+		echo "      from the Micromamba project (https://mamba.readthedocs.io/en/latest/index.html)."; \
+		echo "      This is the ultra-lightweight solution."; \
 		echo ""; \
 		echo -n "Would you like to install one of the tools mentioned above? [y/N]: "; \
 		read ans; \
@@ -127,28 +130,28 @@ _installer-mamba:
 
 .PHONY: _slurm-warming
 _slurm-warming:
-	echo ""
-	echo "#"
-	echo "#"
-	echo "#"
-	echo ""
-	echo -e "$(WARNING)SLURM Environment variables have been found!!!"
-	echo ""
-	echo "#"
-	echo "#"
-	echo "#"
-	echo ""
-	echo "This indicates you might be on a compute cluster"
-	echo ""
-	echo "It is NOT advisable to execute this command if you are on a Compute Cluster (ie. Mila/DRAC),"
-	echo "as they either have modules available (Mila), or even prohibit the installation "
-	echo "and use of Conda (DRAC) based environments."
-	echo ""
-	echo "Please do not install Conda or similar tools on one the clusters of the"
-	echo "Digital Research Alliance of Canada"
-	echo ""
-	echo "Only proceed if you know what you are doing!!!"
-	echo ""
+	@echo ""
+	@echo "#"
+	@echo "#"
+	@echo "#"
+	@echo ""
+	@echo -e "$(WARNING)SLURM Environment variables have been found!!!"
+	@echo ""
+	@echo "#"
+	@echo "#"
+	@echo "#"
+	@echo ""
+	@echo "This indicates you might be on a compute cluster"
+	@echo ""
+	@echo "It is NOT advisable to execute this command if you are on a Compute Cluster (ie. Mila/DRAC),"
+	@echo "as they either have modules available (Mila), or even prohibit the installation "
+	@echo "and use of Conda (DRAC) based environments."
+	@echo ""
+	@echo "Please do not install Conda or similar tools on one the clusters of the"
+	@echo "Digital Research Alliance of Canada"
+	@echo ""
+	@echo "Only proceed if you know what you are doing!!!"
+	@echo ""
 
 .PHONY: _miniforge-install
 _miniforge-install:
@@ -174,11 +177,20 @@ _miniforge-install:
 		esac; \
 	else \
 	  echo ""; \
-	  echo "Installing and initializing Miniforge "; \
+	  echo "Installing and initializing Miniforge"; \
 	  echo ""; \
 	  make -s _installer-miniforge; \
-	  $$HOME/.local/bin/conda init; \
 	  $$HOME/.local/bin/mamba shell init --shell bash --root-prefix=$$HOME/.mamba; \
+	  echo ""; \
+	  echo "Installation process is complete."; \
+	  echo ""; \
+	  echo "Only 'mamba' has been initialized. Having 'conda' initialized forces activation the the base environment"; \
+	  echo "and can cause conflicts and/or unpredictable behavior with some environments - especially compute clusters."; \
+	  echo ""; \
+	  echo "To manually initialized, conda use the following command:"; \
+	  echo ""; \
+	  echo "$HOME/.local/bin/conda init"; \
+	  echo ""; \
 	fi; \
 
 .PHONY: _mamba-install
@@ -316,7 +328,7 @@ conda-create-env: conda-install ## Create a local Conda environment based on 'en
 	@if [ ! -f $(CONDA_ENVIRONMENT_FILE) ]; then \
 		$(CONDA_ENV_TOOL) create $(CONDA_YES_OPTION) python=$(PYTHON_VERSION) -c conda-forge -n $(CONDA_ENVIRONMENT); \
 		echo "Generating '$(ENV_FILE)' file..."; \
-		if [ -f $(CONDA_ENVIRONMENT_FILE)l ]; then \
+		if [ -f $(CONDA_ENVIRONMENT_FILE) ]; then \
 			echo "Warning: $(CONDA_ENVIRONMENT_FILE) already exists. Overwriting..."; \
 		fi; \
 		( \

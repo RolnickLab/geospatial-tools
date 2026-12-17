@@ -4,10 +4,43 @@
 
 ______________________________________________________________________
 
+<!-- (New changes here in list form) -->
+
+## [2.1.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.1.0) (2026-12-17)
+
+______________________________________________________________________
+
+- Add `install-ml` target to makefile to keep heavy machine learning dependencies separate
+- Add configuration management tooling
+- Add experiment management tooling
+- Replace `mkdocs` with `properdocs`, the maintained MkDocs 1.x fork, and rename `mkdocs.yml` to `properdocs.yml`
+- Add `import-skills` target to import the lab-starter-skills release into `.claude/skills/`
+- Add `push` target to push the current branch and its annotated tags
+
+## [2.0.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.0.0) (2026-06-18)
+
+______________________________________________________________________
+
+- Refactor to use `ruff` as main linter and formatter
+- Add `.env` and refactor settings management
+
+## [1.3.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-1.3.1) (2026-03-24)
+
+______________________________________________________________________
+
+- Fix issue where the `ENV_COMMAND_TOOL` variable is not what was expected with `conda` environments
+
+## [1.3.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-1.3.0) (2026-02-12)
+
+______________________________________________________________________
+
 - Fix test targets
 - Move `docs` and `lab` dependency groups as optional groups `[extras]`
+- Remove upper bounds of dependencies
 - Add `test-notebooks` target to facilitate running tests using notebooks through the `nbval` library
-- Add configurable `VENV_PATH` to facilitate using virtual environment created outside of the repository
+- Add `self-test` and `self-test-autoinit` targets to Makefile utils
+- Add new test for auto-initialization script
+- Add `mypy` and `autotyping`
 
 ## [1.2.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-1.2.0) (2026-01-21)
 

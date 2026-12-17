@@ -14,28 +14,43 @@ ifeq ($(DEFAULT_INSTALL_ENV),venv)
 POETRY_COMMAND_WITH_PROJECT_ENV := source $(VENV_ACTIVATE) && $(POETRY_COMMAND_WITH_PROJECT_ENV)
 else ifeq ($(DEFAULT_INSTALL_ENV),poetry)
 POETRY_COMMAND_WITH_PROJECT_ENV := $(POETRY_COMMAND_WITH_PROJECT_ENV)
-else ifeq ($(DEFAULT_INSTALL_ENV),conda)
-POETRY_COMMAND_WITH_PROJECT_ENV := $(CONDA_ENV_TOOL) run -n $(CONDA_ENVIRONMENT) $(POETRY_COMMAND_WITH_PROJECT_ENV)
 endif
 
 # Do not rename these unless you also rename across all other make files in .make/
 ENV_COMMAND_TOOL := $(POETRY_COMMAND_WITH_PROJECT_ENV) run
 ENV_INSTALL_TOOL := $(POETRY_COMMAND_WITH_PROJECT_ENV) install
 
+ifeq ($(DEFAULT_INSTALL_ENV),conda)
+ENV_COMMAND_TOOL := $(CONDA_ENV_TOOL) run -n $(CONDA_ENVIRONMENT)
+ENV_INSTALL_TOOL := $(ENV_COMMAND_TOOL) $(POETRY_COMMAND_WITH_PROJECT_ENV) install
+endif
+
 
 ## -- Poetry targets ------------------------------------------------------------------------------------------------ ##
 
 .PHONY: poetry-install-auto
 poetry-install-auto: ## Install Poetry automatically via pipx
-	@$(POETRY_COMMAND_WITH_PROJECT_ENV) --version; \
-    	if [ $$? != "0" ]; then \
-			echo "Poetry not found, proceeding to install Poetry..."; \
-			make AUTO_INSTALL=true -s poetry-install-venv; \
-		fi;
+	@echo "Looking for Poetry version..."; \
+	$(POETRY_COMMAND_WITH_PROJECT_ENV) --version; \
+	if [ $$? != "0" ]; then \
+		echo "Poetry not found, proceeding to install Poetry..."; \
+		make AUTO_INSTALL=true -s poetry-install-venv; \
+	else \
+		echo "$$output"; \
+		version=$$(echo "$$output" | sed -n 's/.*version \([0-9.]*\).*/\1/p'); \
+		if [ -n "$$version" ]; then \
+			is_lower=$$(echo "$$version" | awk -F. '{ if ($$1 < 2 || ($$1 == 2 && $$2 < 2) || ($$1 == 2 && $$2 == 2 && $$3 < 1)) print "yes" }'); \
+			if [ "$$is_lower" = "yes" ]; then \
+				echo ""; \
+				echo -e "$(WARNING)  Poetry version $$version is lower than 2.2.1. Some features might not work as expected."; \
+				echo ""; \
+			fi; \
+		fi; \
+	fi;
 
 .PHONY: _pipx_install_poetry
 _pipx_install_poetry:
-	@output="$$(pip install poetry --dry-run)"; \
+	@output="$$(pip install --disable-pip-version-check poetry --dry-run)"; \
 	if echo "$$output" | grep -q computecanada ; then \
 		echo ""; \
 		echo -e "$(WARNING)Compute Canada (DRAC) environment detected: Installing Poetry < 2.0.0"; \
@@ -68,10 +83,10 @@ poetry-install: ## Install Poetry interactively.
 				if [ $$? != "0" ]; then \
 					pipx_found=1; \
 					echo "pipx not found..."; \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to install pipx and Poetry? [y/N]: "; \
 				else \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to install Poetry using pipx? [y/N]: "; \
 				fi; \
 			read ans; \
@@ -79,15 +94,15 @@ poetry-install: ## Install Poetry interactively.
 		case $$ans in \
 			[Yy]*) \
 				if [ $$pipx_found == "1" ]; then \
-					echo""; \
+					echo ""; \
 					echo -e "$(WARNING)The following pip has been found and will be used to install pipx: "; \
 					echo "    -> "$$(which pip); \
-					echo""; \
+					echo ""; \
 					echo "If you do not have write permission to that environment, using it to install pipx will fail."; \
 					echo "If this is the case, you should install pipx using a virtual one."; \
-					echo""; \
+					echo ""; \
 					echo "See documentation for more information."; \
-					echo""; \
+					echo ""; \
 					echo -n "Would you like to use the local available pip above, or create virtual environment to install pipx? [local/virtual]: "; \
 					read ans_how; \
 					case $$ans_how in \
@@ -115,33 +130,51 @@ poetry-install: ## Install Poetry interactively.
 		esac; \
 	fi;
 
-PIPX_VENV_PATH := $$HOME/.pipx_venv
+
 .PHONY: poetry-install-venv
 poetry-install-venv: ## Install standalone Poetry. Will install pipx in $HOME/.pipx_venv
-	@pipx --version; \
+	@$(POETRY_COMMAND_WITH_PROJECT_ENV) --version; \
 	if [ $$? != "0" ]; then \
-		echo "Creating virtual environment using venv here : [$(PIPX_VENV_PATH)]"; \
-		python3 -m venv $(PIPX_VENV_PATH); \
-		echo "Activating virtual environment [$(PIPX_VENV_PATH)]"; \
-		source $(PIPX_VENV_PATH)/bin/activate; \
-		pip3 install pipx; \
-		pipx ensurepath; \
-		source $(PIPX_VENV_PATH)/bin/activate && make -s _pipx_install_poetry ; \
+		echo "Looking for pipx version..."; \
+		pipx --version; \
+		if [ $$? != "0" ]; then \
+			echo "Looking for previously installed pipx environment..."; \
+			source $(PIPX_VENV_PATH)/bin/activate && pipx --version; \
+				if [ $$? != "0" ]; then \
+					echo "Creating virtual environment using venv here : [$(PIPX_VENV_PATH)]"; \
+					python3 -m venv $(PIPX_VENV_PATH); \
+					echo "Activating virtual environment [$(PIPX_VENV_PATH)]"; \
+					source $(PIPX_VENV_PATH)/bin/activate; \
+					pip3 install pipx; \
+					pipx ensurepath; \
+					source $(PIPX_VENV_PATH)/bin/activate && make -s _pipx_install_poetry ; \
+				else \
+					echo "Pipx found!"; \
+					source $(PIPX_VENV_PATH)/bin/activate && make -s _pipx_install_poetry ; \
+				fi; \
+		else \
+			make -s _pipx_install_poetry ; \
+		fi;\
 	else \
-		make -s _pipx_install_poetry ; \
+		echo "Poetry is already installed - skipping"; \
 	fi;
 
 .PHONY: poetry-install-local
 poetry-install-local: ## Install standalone Poetry. Will install pipx with locally available pip.
-	@pipx --version; \
+	@$(POETRY_COMMAND_WITH_PROJECT_ENV) --version; \
 	if [ $$? != "0" ]; then \
-		echo "pipx not found; installing pipx"; \
-		pip3 install pipx; \
-		pipx ensurepath; \
+		echo "Looking for pipx version..."; \
+		pipx --version; \
+		if [ $$? != "0" ]; then \
+			echo "pipx not found; installing pipx"; \
+			pip3 install pipx; \
+			pipx ensurepath; \
+		fi;\
+		echo "Installing Poetry"; \
+		make -s _pipx_install_poetry; \
+	else \
+		echo "Poetry is already installed - skipping"; \
 	fi;
-	@echo "Installing Poetry"
-	@make -s _pipx_install_poetry
-
 
 .PHONY: poetry-env-info
 poetry-env-info: ## Information about the currently active environment used by Poetry
@@ -159,15 +192,19 @@ poetry-create-env: ## Create a Poetry managed environment for the project (Outsi
 		echo "Python version $(PYTHON_VERSION) not found ..."; \
 		$(POETRY_COMMAND_WITH_PROJECT_ENV) python install "$(PYTHON_VERSION)"; \
 	fi;
-	@echo "Creating Poetry environment using Python $(PYTHON_VERSION)"; \
-	$(POETRY_COMMAND_WITH_PROJECT_ENV) env use $(PYTHON_VERSION); \
-	$(POETRY_COMMAND_WITH_PROJECT_ENV) env info
-	@echo""
-	@echo "This environment can be accessed either by using the <poetry run YOUR COMMAND>"
-	@echo "command, or activated with the <poetry env activate> command."
-	@echo""
-	@echo "Use <poetry --help> and <poetry list> for more information"
-	@echo""
+	@if [ $(DEFAULT_INSTALL_ENV) != "conda" ]; then \
+		echo "Creating Poetry environment using Python $(PYTHON_VERSION)"; \
+		$(POETRY_COMMAND_WITH_PROJECT_ENV) env use $(PYTHON_VERSION); \
+		$(POETRY_COMMAND_WITH_PROJECT_ENV) env info; \
+		echo ""; \
+		echo "This environment can be accessed either by using the <poetry run YOUR COMMAND>"; \
+		echo "command, or activated with the <poetry env activate> command."; \
+		echo ""; \
+		echo "Use <poetry --help> and <poetry list> for more information"; \
+		echo ""; \
+	else \
+		echo "Using project's conda environment"; \
+	fi;
 
 .PHONY: poetry-activate
 poetry-activate: ## Print the shell command to activate the project's poetry env.
@@ -180,24 +217,24 @@ poetry-remove-env: ## Remove current project's Poetry managed environment.
 		env_path=$$($(POETRY_COMMAND_WITH_PROJECT_ENV) env info -p); \
 		env_name=$$(basename $$env_path); \
 	else \
-		echo""; \
+		echo ""; \
 		echo "Looking for poetry environments..."; \
 		env_path=$$($(POETRY_COMMAND_WITH_PROJECT_ENV) env info -p); \
 		if [[ "$$env_path" != "" ]]; then \
 			echo "The following environment has been found for this project: "; \
 			env_name=$$(basename $$env_path); \
-			echo""; \
+			echo ""; \
 			echo "Env name : $$env_name"; \
 			echo "PATH     : $$env_path"; \
-			echo""; \
+			echo ""; \
 			echo "If the active environment listed above is a Conda environment,"; \
 			echo "Choosing to delete it will have no effect; use the target <make conda-clean-env>"; \
-			echo""; \
-			echo""; \
+			echo ""; \
+			echo ""; \
 			echo "If the active environment listed above is a venv environment,"; \
 			echo "Choosing to delete it will have no effect; use the bash command $ rm -rf <PATH_TO_VENV>"; \
 			echo "or 'make venv-remove'"; \
-			echo""; \
+			echo ""; \
 			echo -n "Would you like delete the environment listed above? [y/N]: "; \
 			read ans_env; \
 		else \
@@ -223,7 +260,7 @@ poetry-uninstall: poetry-remove-env ## Uninstall pipx-installed Poetry and the c
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed Poetry? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -250,7 +287,7 @@ poetry-uninstall-pipx: poetry-remove-env ## Uninstall pipx-installed Poetry, the
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed Poetry and pipx? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -278,7 +315,7 @@ poetry-uninstall-venv: poetry-remove-env ## Uninstall pipx-installed Poetry, the
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to uninstall pipx-installed Poetry and pipx? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -296,7 +333,7 @@ poetry-uninstall-venv: poetry-remove-env ## Uninstall pipx-installed Poetry, the
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
-		echo""; \
+		echo ""; \
 		echo -n "Would you like to remove the virtual environment located here : [$(PIPX_VENV_PATH)] ? [y/N]: "; \
 		read ans; \
 	fi; \
@@ -310,7 +347,7 @@ poetry-uninstall-venv: poetry-remove-env ## Uninstall pipx-installed Poetry, the
 			;; \
 	esac; \
 
-## -- Install targets (All install targets will install Poetry if not found using 'make poetry-install-auto')-------- ##
+## -- Specific install targets (All install targets will install Poetry if the tool is not found) --------------------##
 
 .PHONY: _check-env
 _check-env:
@@ -354,29 +391,13 @@ _remind-env-activate:
 	fi;
 	@echo ""
 
-.PHONY: install
-install: install-precommit install-dev ## Install the application package, developer dependencies and pre-commit hook
-
-.PHONY: install-precommit
-install-precommit: ## Install the pre-commit hook (need to run one of the install targets first)
-	@if [ -f .git/hooks/pre-commit ]; then \
-		echo "Pre-commit hook found"; \
-	else \
-	  	echo "Pre-commit hook not found, proceeding to configure it"; \
-		$(ENV_COMMAND_TOOL) pre-commit install; \
-	fi;
-
-.PHONY: uninstall-precommit
-uninstall-precommit: ## Uninstall the pre-commit hook
-	@$(ENV_COMMAND_TOOL) pre-commit uninstall
-
 .PHONY: install-dev
-install-dev: poetry-install-auto _check-env ## Install the application along with developer dependencies
+install-dev: poetry-install-auto _check-env poetry-create-env ## Install the application along with developer dependencies
 	@$(ENV_INSTALL_TOOL) --with dev
 	@make -s _remind-env-activate
 
 .PHONY: install-all
-install-all: poetry-install-auto _check-env ## Install the application and all it's dependency groups
+install-all: poetry-install-auto _check-env poetry-create-env ## Install the application and all it's dependency groups
 	@$(ENV_INSTALL_TOOL) --with dev --all-extras
 	@make -s _remind-env-activate
 
@@ -386,12 +407,17 @@ install-jupyter: poetry-install-auto _check-env ## Install the application and i
 	@make -s _remind-env-activate
 
 
+.PHONY: install-ml
+install-ml: poetry-install-auto _check-env poetry-create-env ## Install the application, developer dependencies and the ML extra
+	@$(ENV_INSTALL_TOOL) --with dev --extras ml
+	@make -s _remind-env-activate
+
 .PHONY: install-docs
-install-docs: poetry-install-auto _check-env ## Install docs related dependencies
+install-docs: poetry-install-auto _check-env poetry-create-env ## Install docs related dependencies
 	@$(ENV_INSTALL_TOOL) --with dev --extras docs
 	@make -s _remind-env-activate
 
 .PHONY: install-package
-install-package: poetry-install-auto _check-env ## Install the application package only
+install-package: poetry-install-auto _check-env poetry-create-env ## Install the application package only
 	@$(ENV_INSTALL_TOOL) --only-root
 	@make -s _remind-env-activate
