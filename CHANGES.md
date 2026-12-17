@@ -11,6 +11,7 @@ ______________________________________________________________________
 - Add USGS Landsat 8/9 STAC search (paused, downloads not implemented)
 - Update makefile tooling to lab-advanced-template makefile 2.1.0
 - Remove `pylint` from linting tooling
+- Remove unused `isort`, `black` and `pyment` dev dependencies
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
