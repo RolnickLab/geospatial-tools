@@ -22,15 +22,15 @@ The following Makefile files are project or user specific and can be modified by
 project users:
 
 - [Makefile.variables](../Makefile.variables) : Shared project variables.
-    - In this file, you can activate or deactivate target groups, and configure
-        settings according to your project's needs.
+  - In this file, you can activate or deactivate target groups, and configure
+    settings according to your project's needs.
 - [Makefile.targets](../Makefile.targets) : Shared project targets.
 - [Makefile.private](../Makefile.private.example) : User specific variables and targets.
-    - This file is ignored by git and should never be committed, as it can also contain
-        secrets. You can override project configurations for local requirements, as
-        well as personal preferences.
-    - You can create your own version locally by copying from
-        [Makefile.private.example](../Makefile.private.example)
+  - This file is ignored by git and should never be committed, as it can also contain
+    secrets. You can override project configurations for local requirements, as
+    well as personal preferences.
+  - You can create your own version locally by copying from
+    [Makefile.private.example](../Makefile.private.example)
 
 ## Basic Information
 

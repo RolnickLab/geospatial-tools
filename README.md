@@ -149,6 +149,11 @@ The configurations can be found in the [noxfile.py](noxfile.py) file.
 
 For more information about how `nox` is used in this project, see
 
+### AI Agents
+
+Agent skills, instructions and the planning workflow are described in
+[docs/agents/README.md](docs/agents/README.md).
+
 ### Contributing
 
 Please read and follow the [Contributing guidelines](CONTRIBUTING.md) for details on submitting code, running tests, and managing dependencies.

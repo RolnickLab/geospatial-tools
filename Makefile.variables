@@ -9,6 +9,10 @@ APP_VERSION := 0.2.1
 # APPLICATION_NAME must be aligned with the name of the folder containing your package
 APPLICATION_NAME := geospatial_tools
 
+# Prefix of the skills imported by 'make import-skills', installed as <prefix>-<skill>.
+# 'none' keeps the upstream skill names. Defaults to APPLICATION_NAME with hyphens.
+SKILLS_PREFIX := gis-tools
+
 PYTHON_VERSION := 3.13
 
 # This is the default install environment for the project.

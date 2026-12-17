@@ -10,7 +10,7 @@
 # files to include.
 ########################################################################################
 PROJECT_PATH := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
-MAKEFILE_VERSION := 2.1.0
+MAKEFILE_VERSION := 2.2.0
 BUMP_TOOL := bump-my-version
 BUMP_CONFIG_FILE := $(PROJECT_PATH).bumpversion.toml
 SHELL := /usr/bin/env bash
@@ -60,7 +60,7 @@ targets: help
 version: ## display current version of makefile
 	@echo "version: $(MAKEFILE_VERSION)"
 
-## -- Makefile versioning targets --------------------------------------------------- ##
+## -- Makefile versioning targets ----------------------------------------------------------------------------------- ##
 
 # Use the "dry" target for a dry-run version bump, ex.
 # make bump-major dry
@@ -92,3 +92,7 @@ self-test: ## Run Makefile tests
 .PHONY: self-test-autoinit
 self-test-autoinit: ## Run Makefile auto init script test
 	@(cd $(PROJECT_PATH)/tests/ && python3 verify_init.py)
+
+.PHONY: self-test-labskills
+self-test-labskills: ## Run Makefile lab-skills import test
+	@(cd $(PROJECT_PATH)/tests/ && python3 test_import_lab_skills.py)

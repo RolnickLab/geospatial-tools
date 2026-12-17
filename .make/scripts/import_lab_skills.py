@@ -2,16 +2,18 @@
 """
 Import the latest lab-starter-skills release into this repository.
 
-Copies the skills to `.claude/skills/`. Existing skill directories are kept as is, so local edits survive re-runs.
+Copies the skills to `.claude/skills/`. Existing skill directories are kept as is, so local edits survive re-runs. With
+`--prefix`, each skill is renamed `<prefix>-<name>` so that a user-level skill with the same name cannot hide it.
 `example_CLAUDE.md` is not copied: it holds user-level preferences, see docs/agents/README.md.
 
-Run it with `make import-skills`.
+Run it with `make import-skills`, which passes the package name as prefix by default (see `SKILLS_PREFIX`).
 
 Only uses the standard library, so it runs before the project environment is installed.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +23,12 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 SKILLS_REPO_URL = "https://github.com/RolnickLab/lab-starter-skills"
 SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
+
+# Agent Skills spec: lowercase letters, digits and single hyphens, at most 64 characters, equal to the directory name.
+SKILL_NAME_MAX_LENGTH = 64
+SKILL_PREFIX_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+# Skill subfolders other skills point into, e.g. `ml/references/evaluation.md`.
+SKILL_SUBFOLDERS = "references|scripts|assets"
 
 # Fail instead of hanging on a credentials prompt when the repository is unreachable.
 GIT_ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
@@ -53,26 +61,120 @@ def get_latest_tag(repo_url: str) -> str:
     return lines[0].split("\t")[1].removeprefix("refs/tags/")
 
 
-def copy_release(release_dir: Path) -> None:
+def validate_skill_prefix(prefix: str) -> None:
+    """
+    Checks that a prefix gives valid skill names.
+
+    Args:
+        prefix: Prefix to put before each skill name, e.g. "my-project".
+
+    Raises:
+        ValueError: If the prefix contains anything but lowercase letters, digits and single hyphens.
+    """
+    if SKILL_PREFIX_PATTERN.fullmatch(prefix) is None:
+        raise ValueError(
+            f"Invalid skill prefix {prefix!r}: use lowercase letters, digits and single hyphens, e.g. 'my-project'."
+        )
+
+
+def rewrite_skill_references(text: str, skill_names: list[str], prefix: str) -> str:
+    """
+    Prefixes explicit references to the imported skills.
+
+    Only `name` in backticks, `/name` invocations and `name/references/` style paths are rewritten: plain words like
+    "planning" or "ml" are too common to replace safely.
+
+    Args:
+        text: Content of a skill file.
+        skill_names: Upstream names of all the imported skills.
+        prefix: Prefix to put before each skill name.
+
+    Returns:
+        The content with the references prefixed.
+    """
+    for name in skill_names:
+        new_name = f"{prefix}-{name}"
+        escaped_name = re.escape(name)
+        text = text.replace(f"`{name}`", f"`{new_name}`")
+        text = re.sub(pattern=rf"(?<![\w./-])/{escaped_name}(?![\w/-])", repl=f"/{new_name}", string=text)
+        text = re.sub(
+            pattern=rf"(?<![\w./-]){escaped_name}/(?=(?:{SKILL_SUBFOLDERS})/)", repl=f"{new_name}/", string=text
+        )
+    return text
+
+
+def prefix_skill(skill_dir: Path, skill_name: str, skill_names: list[str], prefix: str) -> None:
+    """
+    Renames a copied skill in its frontmatter and prefixes its references to the other imported skills.
+
+    Args:
+        skill_dir: The copied skill directory, already named `<prefix>-<skill_name>`.
+        skill_name: Upstream name of this skill.
+        skill_names: Upstream names of all the imported skills.
+        prefix: Prefix to put before each skill name.
+    """
+    skill_md = skill_dir / "SKILL.md"
+    for path in sorted(skill_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            # Binary assets hold no references.
+            continue
+
+        new_text = rewrite_skill_references(text=text, skill_names=skill_names, prefix=prefix)
+        if path == skill_md:
+            new_text = re.sub(
+                pattern=rf"^name:[ \t]*{re.escape(skill_name)}[ \t]*$",
+                repl=f"name: {prefix}-{skill_name}",
+                string=new_text,
+                count=1,
+                flags=re.MULTILINE,
+            )
+        if new_text != text:
+            path.write_text(data=new_text, encoding="utf-8")
+
+
+def copy_release(release_dir: Path, skills_dir: Path, prefix: str | None) -> None:
     """
     Copies the skills of a release checkout into the project, skipping existing ones.
 
     Args:
         release_dir: Root of the lab-starter-skills checkout.
+        skills_dir: Directory to copy the skills into.
+        prefix: If set, each skill is installed as `<prefix>-<name>` and its references to the others are prefixed.
+
+    Raises:
+        RuntimeError: If the prefix makes a skill name longer than the spec allows. Nothing is copied then.
     """
-    SKILLS_DIR.mkdir(parents=True, exist_ok=True)
-    for skill in sorted((release_dir / "skills").iterdir()):
-        if not skill.is_dir():
-            continue
-        target = SKILLS_DIR / skill.name
+    skills = [path for path in sorted((release_dir / "skills").iterdir()) if path.is_dir()]
+    skill_names = [skill.name for skill in skills]
+
+    if prefix is not None and skill_names:
+        longest_name = max(skill_names, key=len)
+        prefixed_length = len(prefix) + 1 + len(longest_name)
+        if prefixed_length > SKILL_NAME_MAX_LENGTH:
+            raise RuntimeError(
+                f"Prefix {prefix!r} makes '{prefix}-{longest_name}' longer than {SKILL_NAME_MAX_LENGTH} characters."
+            )
+
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    for skill in skills:
+        target_name = skill.name
+        if prefix is not None:
+            target_name = f"{prefix}-{skill.name}"
+        target = skills_dir / target_name
         if target.exists():
             print(f"Warning: {target} already exists, skipped.")
             continue
         shutil.copytree(src=skill, dst=target)
-        print(f"Imported skill: {skill.name}")
+        if prefix is not None:
+            prefix_skill(skill_dir=target, skill_name=skill.name, skill_names=skill_names, prefix=prefix)
+        print(f"Imported skill: {target_name}")
 
 
-def import_lab_skills(dry_run: bool) -> bool:
+def import_lab_skills(dry_run: bool, prefix: str | None = None) -> bool:
     """
     Imports the latest lab-starter-skills release into the project.
 
@@ -80,14 +182,23 @@ def import_lab_skills(dry_run: bool) -> bool:
 
     Args:
         dry_run: If True, prints the planned actions without network access or writes.
+        prefix: If set, each skill is installed as `<prefix>-<name>`. None keeps the upstream names.
 
     Returns:
         True if the release was imported (even if some files were skipped), False otherwise.
+
+    Raises:
+        ValueError: If the prefix is invalid, see `validate_skill_prefix`.
     """
+    naming = "keeping the upstream skill names"
+    if prefix is not None:
+        validate_skill_prefix(prefix=prefix)
+        naming = f"naming them '{prefix}-<name>'"
+
     if dry_run:
         print(
             f"[Dry Run] Would import the skills of the latest release of {SKILLS_REPO_URL} into {SKILLS_DIR}, "
-            "keeping existing ones."
+            f"{naming} and keeping existing ones."
         )
         return True
 
@@ -103,7 +214,7 @@ def import_lab_skills(dry_run: bool) -> bool:
                 text=True,
                 env=GIT_ENV,
             )
-            copy_release(release_dir=release_dir)
+            copy_release(release_dir=release_dir, skills_dir=SKILLS_DIR, prefix=prefix)
     except subprocess.CalledProcessError as e:
         print(f"Warning: git failed, lab-starter-skills not imported: {e.stderr.strip()}")
     except (OSError, RuntimeError) as e:
@@ -120,10 +231,19 @@ def import_lab_skills(dry_run: bool) -> bool:
 def main() -> None:
     """Parses arguments and runs the import."""
     parser = argparse.ArgumentParser(description=f"Import the latest release of {SKILLS_REPO_URL}.")
-    parser.add_argument("--dry-run", action="store_true", help="Preview changes without network access or writes")
+    parser.add_argument(
+        "--dry", dest="dry_run", action="store_true", help="Preview changes without network access or writes"
+    )
+    parser.add_argument("--prefix", help="Install each skill as <prefix>-<name>, e.g. the package name with hyphens")
     args = parser.parse_args()
 
-    if not import_lab_skills(dry_run=args.dry_run):
+    if args.prefix is not None:
+        try:
+            validate_skill_prefix(prefix=args.prefix)
+        except ValueError as e:
+            parser.error(str(e))
+
+    if not import_lab_skills(dry_run=args.dry_run, prefix=args.prefix):
         sys.exit(1)
 
 

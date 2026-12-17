@@ -18,7 +18,7 @@ PROJECT_PATH := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
 MAKEFILE_NAME := $(word $(words $(MAKEFILE_LIST)),$(MAKEFILE_LIST))
 SHELL := /usr/bin/env bash
 BUMP_TOOL := bump-my-version
-MAKEFILE_VERSION := 2.1.0
+MAKEFILE_VERSION := 2.2.0
 DOCKER_COMPOSE ?= docker compose
 AUTO_INSTALL ?=
 
@@ -102,13 +102,21 @@ $(call check_files,IS_MAKEFILE_VARIABLES_MISSING,The configuration file 'Makefil
 project-init: ## Initialize the project from the template - Only run once!
 	@python3 $(PROJECT_PATH).make/scripts/auto_init_script.py
 
-.PHONY: project-init-dry-run
+.PHONY: project-init-dry
 project-init-dry: ## Test run: no changes will be made - Initialize the project from the template
 	@python3 $(PROJECT_PATH).make/scripts/auto_init_script.py --dry
 
+# Skill name prefix, set in Makefile.variables; this fallback covers older ones. 'none' keeps the upstream names.
+SKILLS_PREFIX ?= $(subst _,-,$(APPLICATION_NAME))
+IMPORT_SKILLS_ARGS = $(if $(filter-out none,$(SKILLS_PREFIX)),--prefix '$(SKILLS_PREFIX)')
+
 .PHONY: import-skills
-import-skills: ## Import the latest lab-starter-skills release into .claude/skills/ - Keeps existing skills
-	@python3 $(PROJECT_PATH).make/scripts/import_lab_skills.py
+import-skills: ## Import lab-starter-skills as <package>-<skill>. 'make import-skills SKILLS_PREFIX=<prefix>' for other.
+	@python3 $(PROJECT_PATH).make/scripts/import_lab_skills.py $(IMPORT_SKILLS_ARGS)
+
+.PHONY: import-skills-dry
+import-skills-dry: ## Test run: no changes will be made - Import the latest lab-starter-skills release
+	@python3 $(PROJECT_PATH).make/scripts/import_lab_skills.py --dry $(IMPORT_SKILLS_ARGS)
 
 
 ## -- Informative targets ------------------------------------------------------------------------------------------- ##
@@ -243,7 +251,7 @@ push: ## Push the current branch and its annotated tags
 
 
 
-## -- General Install Targets ---------------------------------------------------------------------------------------- ##
+## -- General Install Targets --------------------------------------------------------------------------------------- ##
 
 .PHONY: install
 install: install-dev install-precommit ## Install the application package, developer dependencies and pre-commit hook

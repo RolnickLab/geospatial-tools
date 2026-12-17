@@ -6,6 +6,15 @@ ______________________________________________________________________
 
 <!-- (New changes here in list form) -->
 
+## [2.2.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.2.0) (2026-12-17)
+
+______________________________________________________________________
+
+- Prefix imported skill names with the package name by default; `SKILLS_PREFIX` overrides it, `none` disables it
+- Add `import-skills-dry` target to preview the skills import
+- Add optional lab-starter-skills import, with a skill name prefix, to `project-init`
+- Save the skill name prefix as `SKILLS_PREFIX` in `Makefile.variables`
+
 ## [2.1.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.1.0) (2026-12-17)
 
 ______________________________________________________________________
@@ -62,12 +71,12 @@ ______________________________________________________________________
 ______________________________________________________________________
 
 - BREAKING CHANGE - Make default version of project use `uv`
-    - Consists of a rework of the `pyproject.toml` file that no longer works with `poetry<2.0.0`
+  - Consists of a rework of the `pyproject.toml` file that no longer works with `poetry<2.0.0`
 - Added `poetry python install` functionality to the makefike
 - Refactored `conda` installation to use miniforge and micromamba instead of miniconda
 - Improve determination of build tool and environment by makefile to make experience simpler
 - Refactor target group enablement via `Makefile.variables` file instead of commenting
-    out lines in `Makefile`
+  out lines in `Makefile`
 - Add link checker to `pre-commit`
 - Refactor tests to reduce duplication
 - Remove target that installed `poetry` inside conda environment

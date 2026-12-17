@@ -1,7 +1,7 @@
 # Project and Private variables and targets import to override variables for local
 # This is to make sure, sometimes the Makefile includes don't work.
 
-## -- UV targets ------------------------------------------------------------------------------------------------ ##
+## -- UV targets ---------------------------------------------------------------------------------------------------- ##
 ENV_TOOL := $(shell command -v uv 2> /dev/null)
 LOCAL_UV_PATH := $(shell echo $$HOME/.local/bin/uv)
 ifeq ($(ENV_TOOL),)

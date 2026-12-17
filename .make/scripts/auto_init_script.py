@@ -11,6 +11,7 @@ It handles:
 - Configuration updates in Makefile.variables.
 - README customization.
 - Link check configuration.
+- Optional import of the lab agent skills, optionally prefixed with the package name.
 """
 
 import argparse
@@ -19,8 +20,12 @@ import re
 import shutil
 import subprocess
 from argparse import Namespace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+# Resolved from this script's directory, which Python puts on sys.path when the script is run directly.
+from import_lab_skills import SKILLS_REPO_URL, import_lab_skills, validate_skill_prefix
 
 # --- Constants ---
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -43,6 +48,11 @@ DEFAULT_INSTALL_ENV = "uv"
 DEFAULT_BUILD_TOOL = "uv"
 VALID_INSTALL_ENVS = ["uv", "poetry", "conda", "venv"]
 VALID_BUILD_TOOLS = ["uv", "poetry"]
+
+# Answer to the skill prefix question that keeps the upstream skill names.
+NO_SKILLS_PREFIX = "none"
+# Default SKILLS_PREFIX in Makefile.variables: the package name with hyphens.
+MAKEFILE_DEFAULT_SKILLS_PREFIX = "$(subst _,-,$(APPLICATION_NAME))"
 
 # Files to modify
 PYPROJECT_TOML = PROJECT_ROOT / "pyproject.toml"
@@ -104,7 +114,7 @@ def get_git_remote_url() -> str | None:
     return url
 
 
-def prompt_user(prompt: str, default: str | None = None, choices: list[str] | None = None) -> str | None:
+def prompt_user(prompt: str, default: str | None = None, choices: list[str] | None = None) -> str:
     """
     Prompts the user for input, with optional default and validation.
 
@@ -175,6 +185,7 @@ def update_makefile_variables(
     app_name: str,
     conda_env: str | None,
     conda_tool: str | None,
+    skills_prefix: str | None,
     dry_run: bool,
 ) -> None:
     """
@@ -188,6 +199,7 @@ def update_makefile_variables(
         app_name: The application name.
         conda_env: The conda environment name (optional).
         conda_tool: The conda tool name (optional).
+        skills_prefix: Skill name prefix to save for 'make import-skills', or None to leave it as is.
         dry_run: If True, prints changes without writing to file.
     """
     if not filepath.exists():
@@ -206,6 +218,12 @@ def update_makefile_variables(
     updates["CONDA_ENVIRONMENT :="] = conda_env
     if conda_tool:
         updates["CONDA_TOOL :="] = conda_tool
+    if skills_prefix is not None:
+        makefile_skills_prefix = skills_prefix
+        # Make derives the same value from APPLICATION_NAME: keep the reference, as in the template.
+        if skills_prefix == app_name.replace("_", "-"):
+            makefile_skills_prefix = MAKEFILE_DEFAULT_SKILLS_PREFIX
+        updates["SKILLS_PREFIX :="] = makefile_skills_prefix
 
     lines = filepath.read_text(encoding="utf-8").splitlines(keepends=True)
 
@@ -438,16 +456,13 @@ def rename_package_directory(package_name: str, dry_run: bool) -> None:
 
     # Rewrite references to the old package name in every .py file.
 
-    # Directories to skip
-    skip_dirs = {".git", ".venv", "__pycache__", ".nox", ".idea"}
+    # Directories to skip. .make/ never imports the package, and its tests (and this script) hold the placeholder
+    # name on purpose.
+    skip_dirs = {".git", ".venv", "__pycache__", ".nox", ".idea", ".make"}
 
     for file_path in PROJECT_ROOT.rglob("*.py"):
         # Check if any part of the path is in skip_dirs
         if any(part in skip_dirs for part in file_path.parts):
-            continue
-
-        # Skip this script itself to avoid self-modification during this step
-        if file_path.resolve() == Path(__file__).resolve():
             continue
 
         content = file_path.read_text(encoding="utf-8")
@@ -711,6 +726,39 @@ def experiment_config_or_clean(
     print(f"Removed the 'run-experiment' script, 'typer' and the 'ml' and 'hydra' extras from {pyproject_path}")
 
 
+def get_skills_prefix(cli_value: str | None, package_name: str) -> str:
+    """
+    Returns the prefix for the imported skill names, asking until the answer is valid.
+
+    Args:
+        cli_value: Value of --skills-prefix, already validated, or None to ask.
+        package_name: The package name; its hyphenated form is the default prefix.
+
+    Returns:
+        The prefix, or NO_SKILLS_PREFIX to keep the upstream skill names.
+    """
+    if cli_value is not None:
+        return cli_value
+
+    default = package_name.lower().replace("_", "-")
+    while True:
+        answer = prompt_user(
+            prompt=(
+                "Prefix for the skill names, so that user-level skills with the same name cannot hide them "
+                f"('{NO_SKILLS_PREFIX}' keeps the upstream names)"
+            ),
+            default=default,
+        )
+        if answer == NO_SKILLS_PREFIX:
+            return answer
+        try:
+            validate_skill_prefix(prefix=answer)
+        except ValueError as e:
+            print(e)
+            continue
+        return answer
+
+
 def update_self(script_path: Path, replacements: dict[str, str], dry_run: bool) -> None:
     """Updates the script's own constants to match the new project state."""
     if not script_path.exists():
@@ -819,9 +867,22 @@ def gather_build_and_env_fields(args: Namespace, package_name: str | Any) -> tup
     return build_tool, conda_env_name, conda_tool, install_env
 
 
-def gather_metadata_fields(
-    args: Namespace,
-) -> tuple[str | Any, str | Any, str | Any, str | Any, str | Any, str | Any, str | Any]:
+@dataclass(frozen=True)
+class ProjectMetadata:
+    """Project answers, from the command line or the prompts."""
+
+    project_name: str
+    package_name: str
+    description: str
+    author: str
+    email: str
+    python_version: str
+    use_experiment_config: str
+    # None when the skills are not imported; NO_SKILLS_PREFIX keeps the upstream names.
+    skills_prefix: str | None
+
+
+def gather_metadata_fields(args: Namespace) -> ProjectMetadata:
     project_name = args.project_name or prompt_user(prompt="Project Name", default=PLACEHOLDER_PROJECT_NAME)
     package_name_args = [
         "Package Name (snake_case)",
@@ -845,16 +906,31 @@ def gather_metadata_fields(
     use_experiment_config = args.use_experiment_config or prompt_user(
         prompt=experiment_config_or_clean_prompt, default="yes", choices=["yes", "no"]
     )
-
-    return (
-        author,
-        description,
-        email,
-        package_name,
-        project_name,
-        python_version,
-        use_experiment_config,
+    import_skills_prompt = (
+        f"Import the lab agent skills (.claude/skills/) from {SKILLS_REPO_URL}? "
+        "This can also be done later with 'make import-skills'"
     )
+    import_skills = args.import_skills
+    # --skills-prefix alone says the skills are wanted.
+    if import_skills is None and args.skills_prefix is not None:
+        import_skills = "yes"
+    if import_skills is None:
+        import_skills = prompt_user(prompt=import_skills_prompt, default="no", choices=["yes", "no"])
+    skills_prefix = None
+    if import_skills == "yes":
+        skills_prefix = get_skills_prefix(cli_value=args.skills_prefix, package_name=package_name)
+
+    metadata = ProjectMetadata(
+        project_name=project_name,
+        package_name=package_name,
+        description=description,
+        author=author,
+        email=email,
+        python_version=python_version,
+        use_experiment_config=use_experiment_config,
+        skills_prefix=skills_prefix,
+    )
+    return metadata
 
 
 def generate_args_and_parser() -> Namespace:
@@ -891,10 +967,28 @@ def generate_args_and_parser() -> Namespace:
     parser.add_argument("--conda-env-name", help="Name of the conda environment")
     parser.add_argument("--conda-tool", choices=["mamba", "conda"], help="Tool to use (mamba or conda)")
 
+    # Agent Configuration
+    parser.add_argument("--import-skills", choices=["yes", "no"], help=f"Import agent skills from {SKILLS_REPO_URL}")
+    parser.add_argument(
+        "--skills-prefix",
+        help=(
+            f"Install the imported skills as <prefix>-<name>; '{NO_SKILLS_PREFIX}' keeps the upstream names. "
+            "Implies --import-skills yes"
+        ),
+    )
+
     # Flags
-    parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing to disk")
+    parser.add_argument("--dry", dest="dry_run", action="store_true", help="Preview changes without writing to disk")
 
     args = parser.parse_args()
+
+    if args.import_skills == "no" and args.skills_prefix is not None:
+        parser.error("--skills-prefix imports the skills: drop --import-skills no, or drop --skills-prefix.")
+    if args.skills_prefix not in (None, NO_SKILLS_PREFIX):
+        try:
+            validate_skill_prefix(prefix=args.skills_prefix)
+        except ValueError as e:
+            parser.error(str(e))
     return args
 
 
@@ -926,18 +1020,10 @@ def main() -> None:
     print("🚀 Starting Project Initialization...")
 
     # 1. Gather Inputs
-    (
-        author,
-        description,
-        email,
-        package_name,
-        project_name,
-        python_version,
-        use_experiment_config,
-    ) = gather_metadata_fields(args=args)
+    metadata = gather_metadata_fields(args=args)
 
     build_tool, conda_env_name, conda_tool, install_env = gather_build_and_env_fields(
-        args=args, package_name=package_name
+        args=args, package_name=metadata.package_name
     )
 
     # 2. Automatic Repo Detection
@@ -952,7 +1038,7 @@ def main() -> None:
 
     # Experiment config use
     experiment_config_or_clean(
-        use_experiment_config=use_experiment_config,
+        use_experiment_config=metadata.use_experiment_config,
         readme_path=README_MD,
         pyproject_path=PYPROJECT_TOML,
         dry_run=args.dry_run,
@@ -963,35 +1049,36 @@ def main() -> None:
         filepath=MAKEFILE_VARIABLES,
         install_env=install_env,
         build_tool=build_tool,
-        python_version=python_version,
-        app_name=package_name,
+        python_version=metadata.python_version,
+        app_name=metadata.package_name,
         conda_env=conda_env_name,
         conda_tool=conda_tool,
+        skills_prefix=metadata.skills_prefix,
         dry_run=args.dry_run,
     )
 
     # Update pyproject.toml
     update_pyproject_toml(
         filepath=PYPROJECT_TOML,
-        package_name=package_name,
-        description=description,
-        author=author,
-        email=email,
-        python_version=python_version,
+        package_name=metadata.package_name,
+        description=metadata.description,
+        author=metadata.author,
+        email=metadata.email,
+        python_version=metadata.python_version,
         repo_url=repo_url,
         build_tool=build_tool,
         dry_run=args.dry_run,
     )
 
     # Rename Directory and Update Imports
-    if package_name != PLACEHOLDER_PACKAGE_NAME:
-        rename_package_directory(package_name=package_name, dry_run=args.dry_run)
+    if metadata.package_name != PLACEHOLDER_PACKAGE_NAME:
+        rename_package_directory(package_name=metadata.package_name, dry_run=args.dry_run)
         # The import rewrite only covers *.py files; the docs show the same paths and imports.
         package_name_replacements = {
-            f"src/{PLACEHOLDER_PACKAGE_NAME}/": f"src/{package_name}/",
-            f"from {PLACEHOLDER_PACKAGE_NAME} import": f"from {package_name} import",
-            f"from {PLACEHOLDER_PACKAGE_NAME}.": f"from {package_name}.",
-            f"`{PLACEHOLDER_PACKAGE_NAME}.": f"`{package_name}.",
+            f"src/{PLACEHOLDER_PACKAGE_NAME}/": f"src/{metadata.package_name}/",
+            f"from {PLACEHOLDER_PACKAGE_NAME} import": f"from {metadata.package_name} import",
+            f"from {PLACEHOLDER_PACKAGE_NAME}.": f"from {metadata.package_name}.",
+            f"`{PLACEHOLDER_PACKAGE_NAME}.": f"`{metadata.package_name}.",
         }
         for doc_path in (README_MD, EXPERIMENT_README_MD):
             # configs/experiment/ is gone when experiment configs were declined.
@@ -1005,10 +1092,10 @@ def main() -> None:
     # Update README.md
     update_readme(
         readme_path=README_MD,
-        project_name=project_name,
-        description=description,
+        project_name=metadata.project_name,
+        description=metadata.description,
         install_env=install_env,
-        python_version=python_version,
+        python_version=metadata.python_version,
         dry_run=args.dry_run,
     )
 
@@ -1016,9 +1103,9 @@ def main() -> None:
     replace_in_file(
         filepath=CHANGES_MD,
         replacements={
-            PLACEHOLDER_PROJECT_NAME: project_name,
-            PLACEHOLDER_README_PROJECT_NAME: project_name,
-            PLACEHOLDER_AUTHOR: author,
+            PLACEHOLDER_PROJECT_NAME: metadata.project_name,
+            PLACEHOLDER_README_PROJECT_NAME: metadata.project_name,
+            PLACEHOLDER_AUTHOR: metadata.author,
             PLACEHOLDER_REPO_URL: repo_url if repo_url else PLACEHOLDER_REPO_URL,
         },
         dry_run=args.dry_run,
@@ -1027,15 +1114,22 @@ def main() -> None:
     # Update .markdown-link-check.json
     update_link_check(filepath=MARKDOWN_LINK_CHECK, repo_url=repo_url, dry_run=args.dry_run)
 
+    # Failures only print a warning: the project is usable without the skills.
+    if metadata.skills_prefix is not None:
+        import_prefix: str | None = metadata.skills_prefix
+        if metadata.skills_prefix == NO_SKILLS_PREFIX:
+            import_prefix = None
+        import_lab_skills(dry_run=args.dry_run, prefix=import_prefix)
+
     # 4. Update self (the script itself) to prepare for next run
     self_update_for_next_run_of_script(
         args=args,
-        author=author,
-        description=description,
-        email=email,
-        package_name=package_name,
-        project_name=project_name,
-        python_version=python_version,
+        author=metadata.author,
+        description=metadata.description,
+        email=metadata.email,
+        package_name=metadata.package_name,
+        project_name=metadata.project_name,
+        python_version=metadata.python_version,
         repo_url=repo_url,
     )
 
