@@ -1,4 +1,4 @@
-exclude: "^(\\.claude/skills/|\\.make/|docs/agents/instructions/)|/migrations/|Makefile*"
+exclude: "^(\\.claude/skills/|\\.make/)|/migrations/|Makefile*"
 default_stages: [pre-commit]
 
 repos:

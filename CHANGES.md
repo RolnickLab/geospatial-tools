@@ -13,6 +13,7 @@ ______________________________________________________________________
 - Remove `pylint` from linting tooling
 - Remove unused `isort`, `black` and `pyment` dev dependencies
 - Align pre-commit config with template
+- Replace project agent instructions with a short `AGENTS.md`
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 

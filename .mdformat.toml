@@ -1,3 +1,3 @@
 number = true
 extensions = ["gfm", "gfm_alerts", "mkdocs"]
-exclude = [".venv/**", ".nox/**", ".make/**", "docs/agents/instructions/**"]
+exclude = [".venv/**", ".nox/**", ".make/**"]
