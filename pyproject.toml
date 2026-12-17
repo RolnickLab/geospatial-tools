@@ -1,7 +1,7 @@
 [project]
 name = "geospatial_tools"
 version = "0.2.1"
-description = ""
+description = "A collection of tools and scripts for geospatial use cases."
 authors = [{ name = "f-PLT", email = "fplt.softwaredeveloper@gmail.com" }]
 requires-python = ">=3.12,<3.14"
 readme = "README.md"
