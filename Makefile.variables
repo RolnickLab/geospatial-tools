@@ -9,6 +9,10 @@ APP_VERSION := 0.2.1
 # APPLICATION_NAME must be aligned with the name of the folder containing your package
 APPLICATION_NAME := geospatial_tools
 
+# Prefix of the skills imported by 'make import-skills', installed as <prefix>-<skill>.
+# 'none' keeps the upstream skill names. Defaults to APPLICATION_NAME with hyphens.
+SKILLS_PREFIX := gis-tools
+
 PYTHON_VERSION := 3.13
 
 # This is the default install environment for the project.
@@ -16,7 +20,7 @@ PYTHON_VERSION := 3.13
 #
 # venv creates a standard virtual environment via the available 'virtualenv'
 # uv creates a virtual environment via 'uv venv -p $(PYTHON_VERSION)'
-# poetry creates a virtual environment via 'poetry env use $(PYTHON_VERSION)
+# poetry creates a virtual environment via 'poetry env use $(PYTHON_VERSION)'
 # conda create a virtual environment via '$(CONDA_TOOL) env create -f environment.yml'
 #
 # The default environment is uv. The choices are as follows: [venv, uv, poetry, conda]
@@ -30,8 +34,8 @@ DEFAULT_INSTALL_ENV := uv
 DEFAULT_BUILD_TOOL := uv
 
 # Makefile target groups
-# Below, you can chose what target groups are available. Full list: [lint,test]
-TARGET_GROUPS := lint,test, docs
+# Below, you can chose what target groups are available. Full list: [lint,test,docs]
+TARGET_GROUPS := lint,test,docs
 
 #
 # Conda related variables

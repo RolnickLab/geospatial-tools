@@ -1,51 +1,96 @@
 # Agents
 
-This folder is for everything concerning AI agents (such as Claude, Codex, Gemini, etc.) and related documentation.
+This folder holds agent-related project files (Claude Code, Codex, Gemini, etc.).
 
-These instructions are meant to be a first step into agent-based development. They are deliberately structured to help the user acquire deeper knowledge while still benefiting from agent assisted programming. Once you feel comfortable with these, please feel free to modify and extend them for your own projects and skill levels.
+- [KNOWLEDGE.md](KNOWLEDGE.md): project-specific tribal knowledge (library quirks, architectural decisions). Agents consult and extend it.
+- [planning](planning/): plans, specs and task documents produced by agents. Create one sub folder per PR and/or task.
 
-Yes, these instructions are more prescriptive than *current* best practices, but they are also configured to work better with lower end models that **do** require more guidance.
+## Agent instructions and skills
 
-- [agent_instructions.md](agent_instructions.md): File containing strictly model-agnostic context (usable by Claude, Codex, Gemini, etc.) relating to the project. Reference this file as your primary context when using any AI agent with this repository.
-- [planning](planning/): Folder that contains the planning and task tracking documents produced by agents. Create sub folders by PR and/or task.
-- [instructions](instructions/): Folder to contain specific agent skills and reference document that are referenced by the `agent_instructions.md`.
+The recommended setup for this template is [lab-starter-skills](https://github.com/RolnickLab/lab-starter-skills), the lab's shared agent instructions and skills. It has two parts, installed at different levels:
 
-## Available Agent Skills
+| Part                | Content                                                                                                                                           | Installed in                                                                    |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| Skills              | `planning`, `software-dev`, `strict-review`, `root-cause-analysis`, `project-overview`, `teach-me`, `appropriate-terminology`, `ml`, `geospatial` | this project, `.claude/skills/`, [prefixed](#prefix-the-skill-names) by default |
+| `example_CLAUDE.md` | Personal preferences: communication style, workflow and approval gates, Python conventions                                                        | your user, `~/.claude/CLAUDE.md`                                                |
 
-The `instructions/` folder contains specific skill files that guide the agent's behavior for particular tasks. Here is a summary of each skill, its purpose, and when to use it:
+Skills load automatically when a task matches their description. They can also be invoked explicitly, e.g. `/planning`, or `/my-project-planning` with the prefix `my-project`.
 
-| Skill                    | Description                                                                      | When to Use & Why                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `analytics.md`           | Extracts truth from experimental data with statistical rigor.                    | Use for Exploratory Data Analysis (EDA) and visualization to ensure reproducibility and prevent misleading claims.                         |
-| `formal_planning.md`     | Enforces a structured planning protocol via a Formal Design Document.            | Use when explicitly asked for a plan, architecture, or proposal to map out scope, trade-offs, and steps before coding.                     |
-| `infrastructure.md`      | Manages reproducible and resilient environments/pipelines as code.               | Use for containerization (Docker), HPC/SLURM cluster setup, or CI/CD tasks to ensure fault tolerance and exact dependency pinning.         |
-| `KNOWLEDGE.md`           | A centralized repository for project-specific tribal knowledge.                  | Use to document or consult specific findings, library quirks, or architectural decisions to avoid repeating past mistakes.                 |
-| `ml.md`                  | Builds state-of-the-art, reproducible, and reliable machine learning pipelines.  | Use for ML model training, evaluation, and experiment management to guarantee strict data isolation and deterministic execution.           |
-| `orchestrator.md`        | Focuses on horizontal integration and strategic decomposition of goals.          | Use for multi-component tasks to define explicit contracts between modules and ensure end-to-end flows work correctly.                     |
-| `plan_to_tasks.md`       | Decomposes high-level plans into modular, atomic, and verifiable tasks.          | Use when transitioning from planning to execution to ensure each step has clear context, acceptance criteria, and testing protocols.       |
-| `python.md`              | Elevates Python scripts into robust, maintainable, and type-safe software.       | Use for all Python development and QA to enforce strict typing, SOLID principles, vectorization, and automated workflows.                  |
-| `root_cause_analysis.md` | Systematically diagnoses and permanently fixes software failures.                | Use when presented with a bug, traceback, or unexpected result to isolate the failure (MRE) and target the actual root cause.              |
-| `security.md`            | Identifies vulnerabilities, enforces defense-in-depth, and ensures data privacy. | Use for tasks involving authentication, untrusted input, or infrastructure to prevent injection attacks and hardcoded secrets.             |
-| `specdrivendev.md`       | Implements lightweight Spec-Driven Development to define contracts first.        | Use when starting a new feature to define data structures, signatures, and docstrings before writing logic, preventing LLM hallucinations. |
-| `systemdesign.md`        | Designs systems that are maintainable, evolvable, and robust.                    | Use for architectural decisions to enforce separation of concerns, configuration-first design, and proper dependency injection.            |
+The instructions are personal, so they belong at the user level: Claude Code loads every `CLAUDE.md` it finds (user, parent directories and project) and none overrides another, so a copy in each project would duplicate them and drift. Keep the project `CLAUDE.md` for project facts (stack, commands, paths); `/init` in Claude Code drafts one.
 
-## How to use them
+### Install the user-level instructions (once per machine)
 
-This template comes with CLAUDE.md and GEMINI.md files that essentially point to [agent_instructions.md](agent_instructions.md) and should, in theory, automatically take them into account.
+Do this on each machine you work on (laptop, Mila, DRAC):
 
-In practice... it's not always the case. It is probably better to manually feed the instructions directly to the agent/tool as context in your prompt just to make sure:
-
-```text
-Using @docs/agents/agent_instructions.md, @docs/agents/instructions/python.md, and @docs/agents/instructions/systemdesign.md and @docs/agents/instructions/formal_planning.md, create a plan for a new class that will ...
+```bash
+mkdir -p ~/.claude
+curl -fsSL https://raw.githubusercontent.com/RolnickLab/lab-starter-skills/main/example_CLAUDE.md -o /tmp/example_CLAUDE.md
+cp -n /tmp/example_CLAUDE.md ~/.claude/CLAUDE.md  # -n: never overwrites an existing file
 ```
 
-When using models with smaller context windows, it will also be important to clear the context once in a while to ensure better results.
+If `~/.claude/CLAUDE.md` already exists, the copy is skipped: merge `/tmp/example_CLAUDE.md` into it by hand, following [Merging With an Existing Setup](https://github.com/RolnickLab/lab-starter-skills#merging-with-an-existing-setup).
 
-For example:
+### Check whether the skills are installed
 
-- Create plan
-    - Manually revise plan document
-- Clear context
-- Ask agent to implement first step of the plan
-- Clear context
-- Repeat
+If `.claude/skills/` exists at the root of the repository, the skills were imported when the project was initialized, and you can skip to the [workflow example](#workflow-example). If not, import them as described below.
+
+### Import the skills later
+
+From the root of the repository, run:
+
+```bash
+make import-skills-dry  # preview
+make import-skills
+```
+
+The script imports the skills of the latest lab-starter-skills release, named `<package-name>-<skill>` (see [Prefix the skill names](#prefix-the-skill-names)), and prints its version. It never overwrites: a skill directory that already exists is skipped with a warning. Review and commit the result like any other change.
+
+### Prefix the skill names
+
+Skills in your user-level `~/.claude/skills/` take precedence over project skills with the same name: a user-level `planning` silently hides the project's `planning`. A prefix keeps the project skills reachable, so they can diverge from your user-level ones to fit the project.
+
+The prefix is `SKILLS_PREFIX` in `Makefile.variables`. Its default is the package name (`APPLICATION_NAME`) with hyphens: `my_project` gives `my-project`. The init script asks for it and saves the answer there; `none` keeps the upstream names. To override it for one import:
+
+```bash
+make import-skills SKILLS_PREFIX=other-prefix
+make import-skills SKILLS_PREFIX=none
+```
+
+Each skill is installed as `<prefix>-<name>`: its directory, its `name:` in `SKILL.md`, and explicit references between skills (`` `ml` ``, `/planning`, `ml/references/...`) are renamed. Plain-text mentions such as "the ml skill" are not: check `git diff` after the import.
+
+If the same skills are also installed at user level, both copies load and the agent may pick either: invoke the project one explicitly.
+
+### Update the skills
+
+Delete the skill directories to update, then run `make import-skills` again. Use `git diff` to review what changed.
+
+Prefixed skills are meant to diverge from upstream, and a re-import discards local edits. To keep them, ask an agent to merge the upstream changes you want into your project skills instead.
+
+### Notes
+
+- Imported files belong to this project: edit them to fit it. `.claude/skills/` is excluded from pre-commit so the skills stay identical to upstream until you change them.
+- Skills with the same name in your user-level `~/.claude/skills/` take precedence over the project ones; see [Prefix the skill names](#prefix-the-skill-names).
+- Codex and Antigravity read skills from `.agents/skills/` instead. To share the same files, run `mkdir -p .agents && ln -s ../.claude/skills .agents/skills`.
+
+## Workflow example
+
+First, define **what** you want to do, **how** and **why**, in as much detail as you can. Let's call this your *preliminary design document*. A chat interface with an LLM is useful here to brainstorm, investigate starting points and compare libraries or tools.
+
+Then:
+
+- Use the `planning` skill
+    - **Create PLAN** from your *preliminary design document*, then revise it manually
+    - **Create SPEC** from the plan, then revise it manually
+    - **Create TASKS** from the plan and specification, then revise them manually
+    - **_CLEAR CONTEXT_**
+- Use the `strict-review` skill
+    - Ask the agent to review your planning documents
+    - **_CLEAR CONTEXT_**
+- Use the `software-dev` skill
+    - Ask the agent to implement the first task of the plan
+    - Review manually
+    - Commit work to git
+    - **_COMPRESS CONTEXT_**
+    - Repeat for subsequent tasks
+
+With a prefix, use the prefixed names, e.g. `my-project-planning`. Without lab-starter-skills, the same workflow applies with your own instructions in place of the skills.

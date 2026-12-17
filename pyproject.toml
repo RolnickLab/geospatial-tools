@@ -1,16 +1,14 @@
 [project]
 name = "geospatial_tools"
 version = "0.2.1"
-description = ""
+description = "A collection of tools and scripts for geospatial use cases."
 authors = [{ name = "f-PLT", email = "fplt.softwaredeveloper@gmail.com" }]
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.14"
 readme = "README.md"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "leafmap>=0.31.9",
@@ -32,32 +30,31 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "boto3>=1.34.0",
     "localtileserver>=0.11.0",
+    "requests>=2.32.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=7.4.4",
-    "pylint>=3.0.3",
-    "isort>=5.13.2",
     "bump-my-version>=0.16.2",
     "flynt>=1.0.1",
-    "flake8>=7.0.0",
     "pre-commit>=3.7.0",
-    "flake8-pyproject>=1.2.3",
     "docformatter[tomli]>=1.7.5",
     "nbval>=0.11.0",
-    "black[jupyter]>=25.1.0",
     "nox>=2024.4.15",
-    "autoflake>=2.3.1",
-    "autopep8>=2.3.2",
     "ruff>=0.11.10",
     "mdformat>=0.7.22",
     "mdformat-gfm>=0.4.1",
     "mdformat-gfm-alerts>=2.0.0",
-    "pyment>=0.3.3",
     "mdformat-mkdocs>=5.1.1",
     "mypy>=1.19.1",
     "autotyping>=24.9.0",
+]
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: marks tests that hit live STAC search endpoints (no asset bytes downloaded)",
+    "online: marks tests that require credentials and download asset bytes",
 ]
 [project.optional-dependencies]
 docs =[
@@ -69,8 +66,8 @@ docs =[
     "properdocs>=1.6.7",
 ]
 lab = [
-    "jupyterlab>=4.0.10",
-    "notebook>=7.0.6",
+    "jupyterlab>=4.5.7",
+    "notebook>=7.5.6",
     "jupyterlab-lsp>=5.0.1",
 ]
 
@@ -122,47 +119,6 @@ filename = "Makefile.variables"
 search = "APP_VERSION := {current_version}"
 replace = "APP_VERSION := {new_version}"
 
-[tool.pylint]
-disable = "C0114,C0115,C0116,R0903,R1710,W1203"
-max-line-length = 120
-max-locals = 20
-max-args = 16
-max-attributes = 20
-max-positional-arguments = 16
-
-[tool.flake8]
-max-line-length = 120
-ignore = ["E203", "E704", "E266", "E501", "W503"]
-docstring-convention = "google"
-max-complexity = 18
-per-file-ignores = []
-exclude = [
-    ".git",
-    "migrations",
-    "__pycache__"
-]
-
-[tool.autoflake]
-remove-all-unused-imports = true
-in-place = true
-ignore-init-module-imports = true
-remove-unused-variables = true
-recursive = true
-
-[tool.autopep8]
-max_line_length = 120
-in-place = true
-aggressive = 2
-ignore = ["W503", "E203", "E501"]
-recursive = true
-
-[tool.black]
-line-length = 120
-target-version = ["py313"]
-
-[tool.isort]
-profile = "black"
-
 [tool.mypy]
 python_version = "3.13"
 check_untyped_defs = false
@@ -194,61 +150,24 @@ recursive = true
 
 [tool.ruff]
 line-length = 120
-
-target-version = "py313"
-
-exclude = [
-  ".git",
-  "migrations",
-  "__pycache__",
+lint.select = ["E","W", "F","C90", "I", "B", "UP", "RUF", "PL"]
+lint.ignore = [
+    "E203",  # whitespace before ':'
+    "E266",  # too many leading '#' for block comment
+    "E501",  # line too long
 ]
+lint.extend-safe-fixes = ["F841", "E711", "E712"]
 
-[tool.ruff.lint]
-select = [
-    "A",   # Flake8 Built ins
-    "E",   # Error (Flake8)
-    "F",   # Pyflakes (Flake8)
-    "W",   # Warning (Flake8)
-    "I",   # isort (import sorting)
-    "N",   # Naming conventions (Pylint, etc.)
-    "C90", # mccabe complexity (replaces flake8 --max-complexity and mccabe)
-    "B",   # Bugbear (common linting issues)
-    "UP",  # pyupgrade (suggests modern Python syntax)
-    "PLR", # Pylint refactor
-    "PLE", # Pylint error (specific Pylint error rules)
-    "PLW", # Pylint warning (specific Pylint warning rules)
-    "PLC", # Pylint convention (specific Pylint convention rules)
-    "R",   # Refactor (Pylint refactoring suggestions)
-    "TID", # TO DO comments
-    "FAST",# FastAPI
-    "C4",  # List and dict comprehensions
-    "DJ",  # Django
-    "PIE", # Returns and unnecessary returns
-    "Q",   # Double quotes
-    "RET", # Fix return statements
-    "PTH", # Enforce pathlib
-    "ARG", # Unused argument
-    "FLY", # Flynt
-    "NPY", # Numpy specific
-    "PD",  # Pandas specific
-    "RUF", # Ruff specific
-]
-
-ignore = [
-  "E203",  # whitespace before ':', Black already handles this
-  "E266",  # too many leading '#' for comments
-  "E501",  # line too long (we enforce via line-length instead)
-  "RET504",
-  "RUF013",
-  "PTH123"
-]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
+[tool.ruff.lint.mccabe]
+max-complexity = 20
 
 [tool.ruff.lint.pylint]
 max-args = 16
+max-positional-args = 16
+max-locals = 20
 
-[tool.ruff.lint.mccabe]
-# cyclomatic complexity
-max-complexity = 18
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"noxfile.py" = ["B026"]
+"geotools_types.py" = ["UP007"]
+

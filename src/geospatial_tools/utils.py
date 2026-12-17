@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import calendar
-import datetime
 import json
 import logging
 import os
@@ -27,6 +25,9 @@ FHCRC = 0x02
 FEXTRA = 0x04
 FNAME = 0x08
 FCOMMENT = 0x10
+# GZIP header field sizes, in bytes
+GZIP_MTIME_SIZE = 4
+GZIP_XLEN_SIZE = 2
 
 
 def create_logger(logger_name: str) -> logging.Logger:
@@ -177,7 +178,12 @@ def create_crs(dataset_crs: str | int, logger=LOGGER):
 
 
 def download_url(
-    url: str, filename: str | Path, overwrite: bool = False, headers: dict | None = None, logger=LOGGER
+    url: str,
+    filename: str | Path,
+    overwrite: bool = False,
+    headers: dict | None = None,
+    session: requests.Session | None = None,
+    logger=LOGGER,
 ) -> Path | None:
     """
     This function downloads a file from a given URL.
@@ -187,27 +193,47 @@ def download_url(
       filename: Filename (or full path) to save the downloaded file
       overwrite: If True, overwrite existing file
       headers: Optional headers to include in the request (e.g., Authorization)
+      session: Optional requests.Session to use for the download
       logger: Logger instance
 
     Returns:
         Path to downloaded file
     """
-    if isinstance(filename, str):
-        filename = Path(filename)
+    filename = Path(filename)
 
     if filename.exists() and not overwrite:
         logger.info(f"File [{filename}] already exists. Skipping download.")
         return filename
 
-    response = requests.get(url, headers=headers, timeout=None)
-    if response.status_code == 200:
-        with open(filename, "wb") as f:
-            f.write(response.content)
+    partial_path = filename.with_suffix(f"{filename.suffix}.partial")
+
+    try:
+        if session is not None:
+            response = session.get(url, headers=headers, stream=True, timeout=60, allow_redirects=True)
+        else:
+            response = requests.get(url, headers=headers, stream=True, timeout=60, allow_redirects=True)
+
+        response.raise_for_status()
+
+        content_type = response.headers.get("Content-Type", "")
+        if content_type.startswith("text/html"):
+            logger.error(f"Failed to download asset: response from {url} is HTML.")
+            raise ValueError(f"Rejection: Content-Type is text/html for URL: {url}")
+
+        partial_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(partial_path, "wb") as f:
+            for chunk in response.iter_content(chunk_size=8 * 1024 * 1024):
+                if chunk:
+                    f.write(chunk)
+
+        partial_path.rename(filename)
         logger.info(f"Downloaded {filename} successfully.")
         return filename
-
-    logger.error(f"Failed to download the asset. Status code: {response.status_code}")
-    return None
+    except Exception as e:
+        logger.error(f"Failed to download the asset from {url}. Error: {e}")
+        partial_path.unlink(missing_ok=True)
+        raise
 
 
 def unzip_file(zip_path: str | Path, extract_to: str | Path, logger: logging.Logger = LOGGER) -> list[str | Path]:
@@ -233,41 +259,6 @@ def unzip_file(zip_path: str | Path, extract_to: str | Path, logger: logging.Log
             logger.info(f"Extracted: [{member.filename}]")
             extracted_files.append(f"{extract_to}/{member.filename}")
     return extracted_files
-
-
-def create_date_range_for_specific_period(
-    start_year: int, end_year: int, start_month_range: int, end_month_range: int
-) -> list[str]:
-    """
-    This function create a list of date ranges.
-
-    For example, I want to create date ranges for 2020 and 2021, but only for the months from March to May.
-    I therefore expect to have 2 ranges: [2020-03-01 to 2020-05-30, 2021-03-01 to 2021-05-30].
-
-    Handles the automatic definition of the last day for the end month, as well as periods that cross over years
-
-    For example, I want to create date ranges for 2020 and 2022, but only for the months from November to January.
-    I therefore expect to have 2 ranges: [2020-11-01 to 2021-01-31, 2021-11-01 to 2022-01-31].
-
-    Args:
-      start_year: Start year for ranges
-      end_year: End year for ranges
-      start_month_range: Starting month for each period
-      end_month_range: End month for each period (inclusively)
-
-    Returns:
-    """
-    date_ranges = []
-    year_bump = 0
-    if start_month_range > end_month_range:
-        year_bump = 1
-    range_end_year = end_year + 1 - year_bump
-    for year in range(start_year, range_end_year):
-        start_date = datetime.datetime(year, start_month_range, 1)
-        last_day = calendar.monthrange(year + year_bump, end_month_range)[1]
-        end_date = datetime.datetime(year + year_bump, end_month_range, last_day, 23, 59, 59)
-        date_ranges.append(f"{start_date.isoformat()}Z/{end_date.isoformat()}Z")
-    return date_ranges
 
 
 def _read_cstring(f) -> bytes:
@@ -318,8 +309,8 @@ def parse_gzip_header(path: str | Path) -> dict[str, Any]:
         flags = flags_b[0]
 
         # MTIME(4), XFL(1), OS(1)
-        mtime_bytes = f.read(4)
-        if len(mtime_bytes) != 4:
+        mtime_bytes = f.read(GZIP_MTIME_SIZE)
+        if len(mtime_bytes) != GZIP_MTIME_SIZE:
             raise ValueError("Truncated header (mtime)")
         mtime = struct.unpack("<I", mtime_bytes)[0]
         xflags = f.read(1)[0]
@@ -327,8 +318,8 @@ def parse_gzip_header(path: str | Path) -> dict[str, Any]:
 
         # Optional fields in order
         if flags & FEXTRA:
-            xlen_bytes = f.read(2)
-            if len(xlen_bytes) != 2:
+            xlen_bytes = f.read(GZIP_XLEN_SIZE)
+            if len(xlen_bytes) != GZIP_XLEN_SIZE:
                 raise ValueError("Truncated FEXTRA length")
             xlen = struct.unpack("<H", xlen_bytes)[0]
             _ = f.read(xlen)  # skip payload
