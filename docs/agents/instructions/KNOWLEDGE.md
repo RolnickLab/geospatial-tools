@@ -42,7 +42,7 @@ The project uses a makefile. Use 'make targets' to discover the targets.
 
 ## QA
 
-- Use 'make precommit', 'make pylint' and 'make test' to validate code.
+- Use 'make precommit', 'make check-lint', 'make mypy' and 'make test' to validate code.
 
 ## Sentinel-1 (SAR)
 

@@ -49,7 +49,7 @@
 - `StacSearch._download_assets` UsgsLandsat branch downloads a sample band as a real GeoTIFF. Refuses to write if response `Content-Type` is `text/html`. Atomic chunked writes via `.partial` and `pathlib.Path`.
 - Refactored `download_url` no longer loads full body to memory and rejects HTML responses.
 - `pyproject.toml` declares `integration` and `online` pytest markers.
-- `make precommit`, `make pylint`, `make test`, and `make mypy` run clean.
+- `make precommit`, `make check-lint`, `make test`, and `make mypy` run clean.
 
 ## 5. Dependencies
 

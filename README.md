@@ -122,13 +122,13 @@ This pre-commit uses a tool called [markdown-link-check](https://github.com/tcor
 
 ## Other useful development targets
 
-To run linting checks with `flake8`, `pylint`, `black`, `isort` and `docformatter`:
+To run linting checks with `ruff`, `flynt`, `mypy` and `docformatter`:
 
 ```bash
 make check-lint
 ```
 
-To fix linting with `autoflake`,`autopep8`,`black`, `isort`, `flynt` and `docformatter`:
+To fix linting with `ruff`, `flynt` and `docformatter`:
 
 ```bash
 make fix-lint

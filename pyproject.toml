@@ -36,7 +36,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=7.4.4",
-    "pylint>=3.0.3",
     "isort>=5.13.2",
     "bump-my-version>=0.16.2",
     "flynt>=1.0.1",
