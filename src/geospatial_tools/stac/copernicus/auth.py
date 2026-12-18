@@ -41,7 +41,8 @@ def get_copernicus_credentials(logger: logging.Logger = LOGGER) -> tuple[str, st
         logger.warning("COPERNICUS_USERNAME environment variable not set.")
         try:
             username = input("Enter your Copernicus username: ")
-        except EOFError:
+        # No usable stdin: EOFError in scripts, StdinNotImplementedError (a NotImplementedError) in notebooks
+        except (EOFError, NotImplementedError):
             logger.error("Could not read username from prompt.")
             return None
 
@@ -49,7 +50,7 @@ def get_copernicus_credentials(logger: logging.Logger = LOGGER) -> tuple[str, st
         logger.warning("COPERNICUS_PASSWORD environment variable not set.")
         try:
             password = getpass.getpass("Enter your Copernicus password: ")
-        except EOFError:
+        except (EOFError, NotImplementedError):
             logger.error("Could not read password from prompt.")
             return None
 

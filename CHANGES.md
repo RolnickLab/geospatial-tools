@@ -24,6 +24,7 @@ ______________________________________________________________________
 - Publish gh-pages on version tags instead of every push to `main`
 - Replace mypy with ty for type checking
 - Fix STAC search ignoring `0` limits and some Sentinel-2 product search settings
+- Copernicus credentials prompt logs an error instead of crashing in notebooks
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 

@@ -146,6 +146,16 @@ To run tests:
 make test
 ```
 
+To run the notebooks in `tests/test_notebooks/` and compare their outputs (slow: they search live STAC catalogs and
+download assets):
+
+```bash
+make test-notebooks
+```
+
+The Copernicus notebook needs `COPERNICUS_USERNAME` and `COPERNICUS_PASSWORD` in `.env` (see
+[Copernicus Data Space Ecosystem](#copernicus-data-space-ecosystem)); without them its download cells fail.
+
 ### Nox
 
 Behind the scenes, the targets in this section make use of the
