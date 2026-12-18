@@ -65,3 +65,16 @@ def test_find_best_complete_products_thresholds(init_values, call_values, expect
 
     search_kwargs = mock_search.call_args.kwargs
     assert (search_kwargs["max_cloud_cover"], search_kwargs["max_no_data_value"]) == expected
+
+
+def test_tile_list_reads_configured_tiling_grid_column():
+    tiling_grid = gpd.GeoDataFrame({"tile_name": ["18TXR", "18TXS"]})
+
+    best_products = BestProductsForFeatures(
+        sentinel2_tiling_grid=tiling_grid,
+        sentinel2_tiling_grid_column="tile_name",
+        vector_features=gpd.GeoDataFrame(),
+        vector_features_column="s2_tiles",
+    )
+
+    assert best_products.sentinel2_tile_list == ["18TXR", "18TXS"]

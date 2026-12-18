@@ -191,7 +191,7 @@ class BestProductsForFeatures:
 
         self.sentinel2_tiling_grid = sentinel2_tiling_grid
         self.sentinel2_tiling_grid_column = sentinel2_tiling_grid_column
-        self.sentinel2_tile_list = sentinel2_tiling_grid["name"].to_list()
+        self.sentinel2_tile_list = sentinel2_tiling_grid[sentinel2_tiling_grid_column].to_list()
         self.vector_features = vector_features
         self.vector_features_column = vector_features_column
         self.vector_features_best_product_column = "best_s2_product_id"
