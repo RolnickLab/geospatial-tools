@@ -84,6 +84,21 @@ To get started and to learn more about testing in Python:
 Docstring format should follow the Google standard and type hinting should be used
 as per the PEP8 standard : https://docs.python.org/3/library/typing.html
 
+### Type checking on other Python versions
+
+`make mypy` checks the code against the Python version of the project environment
+(`PYTHON_VERSION` in `Makefile.variables`). CI runs it on every supported version, each with
+its own locked dependencies.
+
+To reproduce a check for another version, run mypy in a separate environment:
+
+```bash
+UV_PROJECT_ENVIRONMENT=.venv-3.15 uv run --locked --python 3.15 mypy .
+```
+
+`uv` downloads the interpreter if it is missing. Do not run `uv run --python 3.15` without
+`UV_PROJECT_ENVIRONMENT`: it rebuilds `.venv` with that version.
+
 ## Version management and Changelogs
 
 Changes to this repository should be tracked in the [CHANGES.md](CHANGES.md) file.
