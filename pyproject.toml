@@ -50,6 +50,7 @@ dev = [
     "mdformat-mkdocs>=5.1.1",
     "mypy>=1.19.1",
     "autotyping>=24.9.0",
+    "ty>=1.5,<1.6",
 ]
 
 [tool.pytest.ini_options]
@@ -133,6 +134,25 @@ no_implicit_optional = true
 show_error_codes = true
 pretty = true
 exclude = ["noxfile.py"]
+
+[tool.ty.src]
+include = ["src", "tests", "scripts"]
+exclude = ["tests/test_notebooks/"]
+
+[tool.ty.analysis]
+# A bare "# type: ignore" would hide every rule; suppressions must be "# ty: ignore[<rule>]".
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+possibly-unresolved-reference = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+division-by-zero = "error"
+missing-type-argument = "error"
 
 [tool.flynt]
 line-length = 120

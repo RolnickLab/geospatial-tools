@@ -79,4 +79,6 @@ None.
 - 2026-12-18: notebooks excluded from ty; `make check-lint` runs neither mypy nor ty; `make ty` replaces `make mypy`
 - 2026-12-18: CI is one job, one install, ty run with `--python-version` 3.13, 3.14 and 3.15
 - 2026-12-18: `noxfile.py` is edited here; template changes are ported later to `lab-advanced-template` and `lab-uv-template`
+- 2026-12-18: the `rasterio.crs` import and `vector.py:298` are fixed in code (`from rasterio import CRS`, `Path(filename)`) instead of suppressed; only the two abstract-class tests carry `# ty: ignore`
+- 2026-12-18: the nox `ty` session passes `--python sys.prefix`: nox activates an empty venv that ty would otherwise pick; `make ty TY_ARGS="--python-version 3.15"` checks another version
 - 2026-12-18: `respect-type-ignore-comments = false` surfaced 2 findings hidden by mypy's bare ignores (`utils.py:50`, `test_planetary_computer_sentinel3.py:30`)

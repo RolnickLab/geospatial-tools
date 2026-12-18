@@ -28,7 +28,8 @@ class Sentinel1Mock(Sentinel1Search):
 
 def test_abstract_class_cannot_be_instantiated():
     with pytest.raises(TypeError):
-        AbstractStacWrapper()
+        # Instantiating the abstract class is the point of this test.
+        AbstractStacWrapper()  # ty: ignore[abstract-class-instantiation, missing-argument]
 
 
 def test_abstract_sentinel1_initialization():

@@ -301,7 +301,7 @@ def to_geopackage(gdf: GeoDataFrame | pd.DataFrame, filename: str | Path, logger
     logger.info("Starting writing process")
     if isinstance(gdf, pd.DataFrame):
         gdf = GeoDataFrame(gdf)
-    gdf.to_file(filename, driver=GEOPACKAGE_DRIVER, mode="w")
+    gdf.to_file(Path(filename), driver=GEOPACKAGE_DRIVER, mode="w")
     stop = time.time()
     logger.info(f"File [{filename}] took {stop - start} seconds to write.")
 
