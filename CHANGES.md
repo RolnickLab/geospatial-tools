@@ -25,6 +25,7 @@ ______________________________________________________________________
 - `download_sorted_by_cloud_cover_search_results` with `first_x_num_of_items=0` downloads nothing
 - `find_best_complete_products` uses the instance no-data threshold by default and accepts 0 for both thresholds
 - `BestProductsForFeatures` reads tile names from `sentinel2_tiling_grid_column`
+- Publish gh-pages on version tags instead of every push to `main`
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
