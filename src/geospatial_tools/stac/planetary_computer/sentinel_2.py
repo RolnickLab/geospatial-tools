@@ -232,27 +232,29 @@ class BestProductsForFeatures:
         return self._max_cloud_cover
 
     def find_best_complete_products(
-        self, max_cloud_cover: int | None = None, max_no_data_value: int = 5
+        self, max_cloud_cover: int | None = None, max_no_data_value: int | None = None
     ) -> dict[str, dict[str, Any]]:
         """
-        Finds the best complete products for each Sentinel 2 tiles. This function will filter out all products that have
-        more than 5% of nodata values.
+        Finds the best complete products for each Sentinel 2 tiles.
+
+        This function will filter out all products that have more than `max_no_data_value` % of nodata values.
 
         Filtered out tiles will be stored in `self.incomplete` and tiles for which
         the search has found no results will be stored in `self.error_list`
 
         Args:
-          max_cloud_cover: Max percentage of cloud cover allowed used for the search  (Default value = None)
-          max_no_data_value: Max percentage of no-data coverage by individual Sentinel 2 product  (Default value = 5)
+          max_cloud_cover: Max percentage of cloud cover allowed for the search. Defaults to the instance value.
+          max_no_data_value: Max percentage of no-data coverage by individual Sentinel 2 product. Defaults to the
+            instance value.
 
         Returns:
             Dictionary of product IDs and their corresponding Sentinel 2 tile names.
         """
         cloud_cover = self.max_cloud_cover
-        if max_cloud_cover:
+        if max_cloud_cover is not None:
             cloud_cover = max_cloud_cover
         no_data_value = self.max_no_data_value
-        if max_no_data_value:
+        if max_no_data_value is not None:
             no_data_value = max_no_data_value
         if not self.date_ranges:
             raise ValueError("date_ranges must be set before searching")

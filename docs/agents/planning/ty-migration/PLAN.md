@@ -36,8 +36,8 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 
 ## 5. Stages
 
-- 01 `fix-findings` (active): fix the real ty findings and `missing-type-argument` with mypy still in place, checking with `uvx ty` and the section 7 config. Also one manual pass over the 7 `truthiness-test-of-none-union` hits on `int | None` (e.g. `raster.py:156` ignores `num_of_workers=0`). Done when ty only reports the accepted list in section 6.
-- 02 `swap-tooling` (later): add ty (dev dependency, section 7 config, nox `ty` session, `ty` target in `Makefile.targets` calling `nox -s ty`, `ty.yml` workflow looping over the three versions) and remove mypy. Done when the criteria in section 2 hold.
+- 01 `fix-findings` (done): fix the real ty findings and `missing-type-argument` with mypy still in place, checking with `uvx ty` and the section 7 config. Also one manual pass over the 7 `truthiness-test-of-none-union` hits on `int | None` (e.g. `raster.py:156` ignores `num_of_workers=0`). Done when ty only reports the accepted list in section 6.
+- 02 `swap-tooling` (active): add ty (dev dependency, section 7 config, nox `ty` session, `ty` target in `Makefile.targets` calling `nox -s ty`, `ty.yml` workflow looping over the three versions) and remove mypy. Done when the criteria in section 2 hold.
 
 ## 6. Stage Contracts
 

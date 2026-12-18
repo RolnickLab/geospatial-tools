@@ -893,7 +893,7 @@ class StacSearch:
         results = self._generate_best_results()
         if not results:
             return []
-        if first_x_num_of_items:
+        if first_x_num_of_items is not None:
             results = results[:first_x_num_of_items]
         downloaded_search_results = self._download_results(results=results, bands=bands, base_directory=base_directory)
         self.downloaded_cloud_cover_sorted_assets = downloaded_search_results

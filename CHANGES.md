@@ -22,6 +22,8 @@ ______________________________________________________________________
 - Add Dependabot config for weekly `uv` and GitHub Actions updates
 - Run mypy in CI on Python 3.13, 3.14 and 3.15
 - `to_geopackage` accepts a plain `DataFrame`
+- `download_sorted_by_cloud_cover_search_results` with `first_x_num_of_items=0` downloads nothing
+- `find_best_complete_products` uses the instance no-data threshold by default and accepts 0 for both thresholds
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
