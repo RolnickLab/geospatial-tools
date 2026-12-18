@@ -6,11 +6,36 @@ ______________________________________________________________________
 
 <!-- (New changes here in list form) -->
 
-## [2.2.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.2.1) (2026-12-17)
+## [2.4.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.4.1) (2026-12-18)
 
 ______________________________________________________________________
 
-<!-- (New changes here in list form) -->
+- `preview-docs` serves on `127.0.0.1` instead of all network interfaces
+
+## [2.4.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.4.0) (2026-12-18)
+
+______________________________________________________________________
+
+- Replace the `mypy` target with `ty`
+
+## [2.3.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.3.1) (2026-12-17)
+
+______________________________________________________________________
+
+- `install-precommit` reinstalls the hook every time instead of skipping when one exists
+
+## [2.3.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.3.0) (2026-12-17)
+
+______________________________________________________________________
+
+- Default Python version is now 3.14; supported versions are 3.13 to 3.15
+- Init script keeps the template's supported Python range and mypy target
+- uv is installed with its standalone installer instead of pipx
+- Removed `uv-install-venv`, `uv-install-local`, `uv-uninstall-pipx` and `uv-uninstall-venv`; remove a pipx-installed uv with `pipx uninstall uv`
+
+## [2.2.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.2.1) (2026-12-17)
+
+______________________________________________________________________
 
 - Skills import also prefixes plain mentions of hyphenated skill names
 - Skills import stops if the prefix turns one skill name into another

@@ -26,7 +26,7 @@ CRS_PROJECTION = 5070
 LOGGER = create_logger(__name__)
 
 
-def _handle_product_list(product_list: str) -> list:
+def _handle_product_list(product_list: str) -> list[str]:
     parsed_product_list = []
     if product_list.endswith(".txt") and pathlib.Path(product_list).exists():
         with open(product_list, encoding="utf-8") as f:

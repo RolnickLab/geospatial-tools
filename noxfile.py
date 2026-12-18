@@ -1,4 +1,5 @@
 import re
+import sys
 from pathlib import Path
 
 import nox
@@ -52,7 +53,6 @@ def check(session):
     paths = get_paths(session)
     session.run("ruff", "check", *paths["all"], external=True)
     session.run("flynt", *paths["all"], external=True)
-    session.run("mypy", *paths["root"], external=True)
     session.run(
         "docformatter",
         "--config",
@@ -91,9 +91,12 @@ def flynt(session):
 
 
 @nox.session()
-def mypy(session):
-    paths = get_paths(session)
-    (session.run("mypy", *paths["root"], external=True))
+def ty(session):
+    for a in session.posargs:
+        if not ARG_RE.match(a):
+            session.error(f"unsafe ty argument detected: {a!r}")
+    # nox activates its own empty venv; point ty at the project env nox runs from.
+    session.run("ty", "check", "--python", sys.prefix, *session.posargs, external=True)
 
 
 @nox.session()

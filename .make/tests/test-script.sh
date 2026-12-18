@@ -17,6 +17,7 @@ PROJECT_DIR="$(dirname "$MAKE_DIR")"
 TEST_CONDA_ENV="lab-advanced-template-testing"
 TEST_VENV_PATH="$PROJECT_DIR/.testvenv"
 PIPX_TEST_ENV="$PROJECT_DIR/.testvenvpipx"
+UV_TEST_BIN="$PROJECT_DIR/.testuvbin"
 
 # Reusable Makefile argument strings
 BASE_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/base.make"
@@ -86,7 +87,7 @@ run_test_suite() {
 
 test_cleanup() {
   print_header "Cleaning potential test environments"
-  rm -rf "$PROJECT_DIR/.venv" "$TEST_VENV_PATH" "$PIPX_TEST_ENV" "$PROJECT_DIR/poetry.lock" "$PROJECT_DIR/uv.lock"
+  rm -rf "$PROJECT_DIR/.venv" "$TEST_VENV_PATH" "$PIPX_TEST_ENV" "$UV_TEST_BIN" "$PROJECT_DIR/poetry.lock" "$PROJECT_DIR/uv.lock"
 }
 
 # --- 5. Specific Test Functions ---
@@ -228,16 +229,17 @@ uv(){
         "${uv_targets[@]}"
 }
 
-uv-pipx(){
-  local uv_pipx_targets=(
-        "uv-install-venv PIPX_VENV_PATH='$PIPX_TEST_ENV'"
-        "uv-uninstall-venv PIPX_VENV_PATH='$PIPX_TEST_ENV' AUTO_INSTALL=true"
+uv-standalone(){
+  # Installs in a test folder, without touching the shell profile, so a real ~/.local/bin/uv is left alone
+  local uv_standalone_targets=(
+        "_uv-install-standalone LOCAL_UV_DIR='$UV_TEST_BIN' UV_NO_MODIFY_PATH=1"
+        "uv-uninstall LOCAL_UV_DIR='$UV_TEST_BIN' AUTO_INSTALL=true"
   )
   run_test_suite \
-        "Test pipx uv targets" \
+        "Test standalone uv targets" \
         "$MAKEFILE_UV_OVERRIDE" \
         "$UV_ARGS" \
-        "${uv_pipx_targets[@]}"
+        "${uv_standalone_targets[@]}"
 }
 
 # --- 6. Execution Control Functions ---
@@ -264,12 +266,12 @@ list () {
     echo "    - poetry      : Test 'poetry' targets (venv/Conda matrix)"
     echo "    - poetry-pipx : Test 'poetry' targets related to pipx"
     echo "    - uv          : Test 'uv' targets"
-    echo "    - uv-pipx     : Test 'uv' targets related to pipx"
+    echo "    - uv-standalone : Test the standalone uv install and uninstall targets"
 
     echo
     echo " Full test suite"
     echo
-    echo "    - all         : Run most tests, except '*-pipx'"
+    echo "    - all         : Run most tests, except '*-pipx' and 'uv-standalone'"
     echo
 
 }
@@ -321,8 +323,8 @@ do
         "uv")
             uv
             ;;
-        "uv-pipx")
-            uv-pipx
+        "uv-standalone")
+            uv-standalone
             ;;
         "all")
             all

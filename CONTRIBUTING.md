@@ -86,18 +86,12 @@ as per the PEP8 standard : https://docs.python.org/3/library/typing.html
 
 ### Type checking on other Python versions
 
-`make mypy` checks the code against the Python version of the project environment
-(`PYTHON_VERSION` in `Makefile.variables`). CI runs it on every supported version, each with
-its own locked dependencies.
-
-To reproduce a check for another version, run mypy in a separate environment:
+`make ty` checks the code against the lowest supported Python version (`requires-python` in
+`pyproject.toml`). CI also checks every other supported version. To check another version locally:
 
 ```bash
-UV_PROJECT_ENVIRONMENT=.venv-3.15 uv run --locked --python 3.15 mypy .
+make ty TY_ARGS="--python-version 3.15"
 ```
-
-`uv` downloads the interpreter if it is missing. Do not run `uv run --python 3.15` without
-`UV_PROJECT_ENVIRONMENT`: it rebuilds `.venv` with that version.
 
 ## Version management and Changelogs
 

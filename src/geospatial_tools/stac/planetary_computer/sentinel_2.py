@@ -191,7 +191,7 @@ class BestProductsForFeatures:
 
         self.sentinel2_tiling_grid = sentinel2_tiling_grid
         self.sentinel2_tiling_grid_column = sentinel2_tiling_grid_column
-        self.sentinel2_tile_list = sentinel2_tiling_grid["name"].to_list()
+        self.sentinel2_tile_list = sentinel2_tiling_grid[sentinel2_tiling_grid_column].to_list()
         self.vector_features = vector_features
         self.vector_features_column = vector_features_column
         self.vector_features_best_product_column = "best_s2_product_id"
@@ -231,26 +231,30 @@ class BestProductsForFeatures:
         """Max % of cloud cover used for Sentinel 2 product search."""
         return self._max_cloud_cover
 
-    def find_best_complete_products(self, max_cloud_cover: int | None = None, max_no_data_value: int = 5) -> dict:
+    def find_best_complete_products(
+        self, max_cloud_cover: int | None = None, max_no_data_value: int | None = None
+    ) -> dict[str, dict[str, Any]]:
         """
-        Finds the best complete products for each Sentinel 2 tiles. This function will filter out all products that have
-        more than 5% of nodata values.
+        Finds the best complete products for each Sentinel 2 tiles.
+
+        This function will filter out all products that have more than `max_no_data_value` % of nodata values.
 
         Filtered out tiles will be stored in `self.incomplete` and tiles for which
         the search has found no results will be stored in `self.error_list`
 
         Args:
-          max_cloud_cover: Max percentage of cloud cover allowed used for the search  (Default value = None)
-          max_no_data_value: Max percentage of no-data coverage by individual Sentinel 2 product  (Default value = 5)
+          max_cloud_cover: Max percentage of cloud cover allowed for the search. Defaults to the instance value.
+          max_no_data_value: Max percentage of no-data coverage by individual Sentinel 2 product. Defaults to the
+            instance value.
 
         Returns:
             Dictionary of product IDs and their corresponding Sentinel 2 tile names.
         """
         cloud_cover = self.max_cloud_cover
-        if max_cloud_cover:
+        if max_cloud_cover is not None:
             cloud_cover = max_cloud_cover
         no_data_value = self.max_no_data_value
-        if max_no_data_value:
+        if max_no_data_value is not None:
             no_data_value = max_no_data_value
         if not self.date_ranges:
             raise ValueError("date_ranges must be set before searching")
@@ -313,12 +317,12 @@ class BestProductsForFeatures:
 
 
 def sentinel_2_complete_tile_search(
-    tile_id: int,
+    tile_id: str,
     collection: str,
     date_ranges: list[str],
     max_cloud_cover: int,
     max_no_data_value: int = 5,
-) -> tuple[int, str, float | None, float | None] | None:
+) -> tuple[str, str, float | None, float | None] | None:
     """
 
     Args:
@@ -372,7 +376,7 @@ def find_best_product_per_s2_tile(
     collection: str,
     date_ranges: list[str],
     max_cloud_cover: int,
-    s2_tile_grid_list: list,
+    s2_tile_grid_list: list[str],
     max_no_data_value: int = 5,
     num_of_workers: int = 4,
 ):
@@ -429,7 +433,7 @@ def find_best_product_per_s2_tile(
 
 
 def _get_best_product_id_for_each_grid_tile(
-    s2_tile_search_results: dict, feature_s2_tiles: GeoDataFrame, logger: logging.Logger = LOGGER
+    s2_tile_search_results: dict[str, dict[str, Any]], feature_s2_tiles: list[str], logger: logging.Logger = LOGGER
 ) -> str | None:
     """
 
@@ -467,7 +471,7 @@ def _get_best_product_id_for_each_grid_tile(
 
 def write_best_product_ids_to_dataframe(
     spatial_join_results: GeoDataFrame,
-    tile_dictionary: dict,
+    tile_dictionary: dict[str, dict[str, Any]],
     best_product_column: str = "best_s2_product_id",
     s2_tiles_column: str = "s2_tiles",
     logger: logging.Logger = LOGGER,
@@ -493,12 +497,12 @@ def write_best_product_ids_to_dataframe(
 
 def write_results_to_file(
     cloud_cover: int,
-    successful_results: dict,
-    incomplete_results: list | None = None,
-    error_results: list | None = None,
+    successful_results: dict[str, dict[str, Any]],
+    incomplete_results: list[str] | None = None,
+    error_results: list[str] | None = None,
     output_dir: str | pathlib.Path = DATA_DIR,
     logger: logging.Logger = LOGGER,
-) -> dict:
+) -> dict[str, pathlib.Path | None]:
     """
 
     Args:

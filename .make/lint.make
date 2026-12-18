@@ -16,9 +16,9 @@ fix-lint: ## Fix code linting (ruff, flynt, docformatter)
 autotyping: ## Add basic types using autotyping
 	@$(ENV_COMMAND_TOOL) nox -s autotyping
 
-.PHONY: mypy
-mypy: ## Check code with mypy
-	@$(ENV_COMMAND_TOOL) nox -s mypy
+.PHONY: ty
+ty: ## Check types with ty (other Python version: TY_ARGS="--python-version 3.15")
+	@$(ENV_COMMAND_TOOL) nox -s ty -- $(TY_ARGS)
 
 .PHONY: markdown-lint
 markdown-lint: ## Fix markdown linting using mdformat
