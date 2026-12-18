@@ -3,7 +3,9 @@
 
 ## -- UV targets ---------------------------------------------------------------------------------------------------- ##
 ENV_TOOL := $(shell command -v uv 2> /dev/null)
-LOCAL_UV_PATH := $(shell echo $$HOME/.local/bin/uv)
+# Where the standalone installer puts uv and uvx
+LOCAL_UV_DIR := $(shell echo $$HOME/.local/bin)
+LOCAL_UV_PATH := $(LOCAL_UV_DIR)/uv
 ifeq ($(ENV_TOOL),)
 	ENV_TOOL := $(LOCAL_UV_PATH)
 endif
@@ -15,11 +17,11 @@ ENV_INSTALL_TOOL := $(ENV_TOOL) sync -p $(PYTHON_VERSION)
 uv-install-auto:
 	@$(ENV_TOOL) --version; \
 	if [ $$? != "0" ]; then \
-		make -s uv-install-venv; \
+		make -s _uv-install-standalone; \
 	fi;
 
 .PHONY: uv-install
-uv-install: ## Install uv interactively.
+uv-install: ## Install uv interactively, with the standalone installer.
 	@echo "Looking for uv version...";\
 	$(ENV_TOOL) --version; \
 	if [ $$? != "0" ]; then \
@@ -27,51 +29,13 @@ uv-install: ## Install uv interactively.
 			ans="y";\
 		else \
 			echo "uv not found..."; \
-			echo "Looking for pipx version...";\
-			pipx_found=0; \
-			pipx --version; \
-				if [ $$? != "0" ]; then \
-					pipx_found=1; \
-					echo "pipx not found..."; \
-					echo ""; \
-					echo -n "Would you like to install pipx and uv? [y/N]: "; \
-				else \
-					echo ""; \
-					echo -n "Would you like to install uv using pipx? [y/N]: "; \
-				fi; \
+			echo ""; \
+			echo -n "Would you like to install uv in [$(LOCAL_UV_DIR)] with the standalone installer? [y/N]: "; \
 			read ans; \
 		fi; \
 		case $$ans in \
 			[Yy]*) \
-				if [ $$pipx_found == "1" ]; then \
-					echo ""; \
-					echo -e "$(WARNING)The following pip has been found and will be used to install pipx: "; \
-					echo "    -> "$$(which pip); \
-					echo ""; \
-					echo "If you do not have write permission to that environment, using it to install pipx will fail."; \
-					echo "If this is the case, you should install pipx using a virtual one."; \
-					echo ""; \
-					echo "See documentation for more information."; \
-					echo ""; \
-					echo -n "Would you like to use the local available pip above, or create virtual environment to install pipx? [local/virtual]: "; \
-					read ans_how; \
-					case $$ans_how in \
-						"LOCAL" | "Local" |"local") \
-							make -s uv-install-local; \
-							;; \
-						"VIRTUAL" | "Virtual" | "virtual") \
-							make -s uv-install-venv; \
-							;; \
-						*) \
-							echo ""; \
-							echo -e "$(WARNING)Option $$ans_how not found, exiting process."; \
-							echo ""; \
-							exit 1; \
-					esac; \
-				else \
-					echo "Installing uv"; \
-					make -s _pipx_install_uv; \
-				fi; \
+				make -s _uv-install-standalone; \
 				;; \
 			*) \
 				echo "Skipping installation."; \
@@ -80,37 +44,12 @@ uv-install: ## Install uv interactively.
 		esac; \
 	fi;
 
-.PHONY: _pipx_install_uv
-_pipx_install_uv:
-	@pipx install uv
-
-
-
-.PHONY: uv-install-venv
-uv-install-venv: ## Install standalone uv. Will install pipx in $HOME/.pipx_venv
-	@pipx --version; \
-	if [ $$? != "0" ]; then \
-		echo "Creating virtual environment using venv here : [$(PIPX_VENV_PATH)]"; \
-		virtualenv $(PIPX_VENV_PATH); \
-		echo "Activating virtual environment [$(PIPX_VENV_PATH)]"; \
-		source $(PIPX_VENV_PATH)/bin/activate; \
-		pip3 install pipx; \
-		pipx ensurepath; \
-		source $(PIPX_VENV_PATH)/bin/activate && make -s _pipx_install_uv; \
-	else \
-		make -s _pipx_install_uv; \
-	fi;
-
-.PHONY: uv-install-local
-uv-install-local: ## Install standalone uv. Will install pipx with locally available pip.
-	@pipx --version; \
-	if [ $$? != "0" ]; then \
-		echo "pipx not found; installing pipx"; \
-		pip3 install pipx; \
-		pipx ensurepath; \
-	fi;
-	@echo "Installing UV"
-	@make -s _pipx_install_uv
+# See https://docs.astral.sh/uv/getting-started/installation/#standalone-installer
+.PHONY: _uv-install-standalone
+_uv-install-standalone:
+	@echo "Installing uv in [$(LOCAL_UV_DIR)]"
+	@set -o pipefail; \
+	curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=$(LOCAL_UV_DIR) sh
 
 .PHONY: uv-create-env
 uv-create-env: ## Create a virtual environment for uv, using the project's python version.
@@ -126,94 +65,22 @@ uv-remove-env: ## Remove current project's uv managed environment.
 	@make -s venv-remove
 
 .PHONY: uv-uninstall
-uv-uninstall: uv-remove-env ## Uninstall pipx-installed uv and the created environment
+uv-uninstall: uv-remove-env ## Uninstall the standalone uv and the created environment
 	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
 		ans="y";\
 	else \
 		echo ""; \
-		echo -n "Would you like to uninstall pipx-installed uv? [y/N]: "; \
+		echo -n "Would you like to uninstall the standalone uv from [$(LOCAL_UV_DIR)]? [y/N]: "; \
 		read ans; \
 	fi; \
 	case $$ans in \
 		[Yy]*) \
-			pipx --version ; \
-			if [ $$? != "0" ]; then \
-				echo "" ; \
-				echo "Pipx not found globally, trying with $(PIPX_VENV_PATH) env" ;\
-				echo "" ; \
-				source $(PIPX_VENV_PATH)/bin/activate && pipx uninstall uv ; \
-			else \
-				pipx uninstall uv ; \
-				fi; \
+			rm -f $(LOCAL_UV_DIR)/uv $(LOCAL_UV_DIR)/uvx; \
+			echo "uv's cache, Python installs and tools are kept: see 'uv cache dir', 'uv python dir' and 'uv tool dir'."; \
 			;; \
 		*) \
 			echo "Skipping uninstallation."; \
 			echo " "; \
-			;; \
-	esac; \
-
-.PHONY: uv-uninstall-pipx
-uv-uninstall-pipx: uv-remove-env ## Uninstall pipx-installed uv, the created uv environment and pipx
-	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
-		ans="y";\
-	else \
-		echo ""; \
-		echo -n "Would you like to uninstall pipx-installed uv and pipx? [y/N]: "; \
-		read ans; \
-	fi; \
-	case $$ans in \
-		[Yy]*) \
-			pipx --version ; \
-			if [ $$? != "0" ]; then \
-				echo "" ; \
-				echo "Pipx not found globally, trying with $(PIPX_VENV_PATH) env" ;\
-				echo "" ; \
-				source $(PIPX_VENV_PATH)/bin/activate && pipx uninstall uv && pip uninstall -y pipx; \
-			else \
-				pipx uninstall uv ; \
-				pip uninstall -y pipx ;\
-				fi; \
-			;; \
-		*) \
-			echo "Skipping uninstallation."; \
-			echo " "; \
-			;; \
-	esac; \
-
-.PHONY: uv-uninstall-venv
-uv-uninstall-venv: uv-remove-env ## Uninstall pipx-installed uv, the created uv environment, pipx and $HOME/.pipx_venv
-	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
-		ans="y";\
-	else \
-		echo ""; \
-		echo -n "Would you like to uninstall pipx-installed uv and pipx? [y/N]: "; \
-		read ans; \
-	fi; \
-	case $$ans in \
-		[Yy]*) \
-			(source $(PIPX_VENV_PATH)/bin/activate && pipx uninstall uv); \
-			(source $(PIPX_VENV_PATH)/bin/activate && pip uninstall -y pipx); \
-			;; \
-		*) \
-			echo "Skipping uninstallation."; \
-			echo " "; \
-			;; \
-	esac; \
-
-	@if [ "$(AUTO_INSTALL)" = "true" ]; then \
-		ans="y";\
-	else \
-		echo ""; \
-		echo -n "Would you like to remove the virtual environment located here : [$(PIPX_VENV_PATH)] ? [y/N]: "; \
-		read ans; \
-	fi; \
-	case $$ans in \
-		[Yy]*) \
-			rm -r $(PIPX_VENV_PATH); \
-			;; \
-		*) \
-			echo "Skipping [$(PIPX_VENV_PATH)] virtual environment removal."; \
-			echo ""; \
 			;; \
 	esac; \
 

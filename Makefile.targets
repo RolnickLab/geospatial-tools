@@ -2,7 +2,3 @@
 # They are meant to be share by the whole project team.
 
 ## -- Project targets ----------------------------------------------------------------------------------------------- ##
-
-.PHONY: ty
-ty: ## Check types with ty (pass a Python version with TY_ARGS="--python-version 3.15")
-	@$(ENV_COMMAND_TOOL) nox -s ty -- $(TY_ARGS)

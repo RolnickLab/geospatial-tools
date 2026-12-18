@@ -25,7 +25,7 @@ jobs:
 
       - name: Install UV
         run: |
-          make uv-install-venv
+          make uv-install-auto
 
       - name: Cache UV virtualenv and dependencies
         uses: actions/cache@v6

@@ -188,7 +188,6 @@ class TestAutoInit(unittest.TestCase):
         self,
         build_tool,
         install_env: str,
-        python_version,
         temp_root: Path,
         test_package_name: str,
     ):
@@ -204,14 +203,8 @@ class TestAutoInit(unittest.TestCase):
             self.assertRegex(pyproject, r'(?m)^build-backend = "poetry\.core\.masonry\.api"')
             self.assertNotRegex(pyproject, r'(?m)^build-backend = "hatchling\.build"')
 
-        # Python Version Assertion
-        major, minor = python_version.split(".")
-        next_minor = int(minor) + 1
-        expected_requires = f'requires-python = ">={major}.{minor},<{major}.{next_minor}"'
-        self.assertIn(expected_requires, pyproject)
-
-        expected_python_version = f'python_version = "{major}.{minor}"'
-        self.assertIn(expected_python_version, pyproject)
+        # The chosen version only picks the venv's Python: the supported range, which ty checks against, stays
+        self.assertIn('requires-python = ">=3.13,<3.16"', pyproject)
 
     def _verify_directory_structure(self, temp_root: Path, test_package_name: str):
         expected_src = temp_root / "src" / test_package_name
@@ -268,7 +261,6 @@ class TestAutoInit(unittest.TestCase):
         skills_prefix=None,
     ):
         """Runs a single initialization scenario in a fresh temporary directory."""
-
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_root = self._setup_test_env(temp_dir)
             script_path = temp_root / SCRIPT_REL_PATH
@@ -345,7 +337,7 @@ class TestAutoInit(unittest.TestCase):
             self._verify_directory_structure(temp_root, test_package_name)
 
             # 2. Check pyproject.toml
-            self._verify_pyprojecttoml(build_tool, install_env, python_version, temp_root, test_package_name)
+            self._verify_pyprojecttoml(build_tool, install_env, temp_root, test_package_name)
 
             # 3. Check Makefile.variables
             self._verify_makefile_variables(build_tool, install_env, python_version, temp_root)
@@ -380,10 +372,10 @@ class TestAutoInit(unittest.TestCase):
     def test_matrix(self):
         """Iterate through all valid combinations."""
         combinations = [
-            ("uv", "uv", "3.12"),
+            ("uv", "uv", "3.14"),
             ("poetry", "poetry", "3.13"),
-            ("conda", "poetry", "3.12"),
-            ("venv", "uv", "3.12"),
+            ("conda", "poetry", "3.14"),
+            ("venv", "uv", "3.14"),
         ]
         print("")  # Spacing
         for install_env, build_tool, py_ver in combinations:
@@ -399,25 +391,25 @@ class TestAutoInit(unittest.TestCase):
     def test_without_experiment_config(self):
         """Declining experiment configs removes the experiment layer and everything that only exists for it."""
         print("Testing without experiment config ...", end="", flush=True)
-        self.run_init_scenario("uv", "uv", "3.12", use_experiment_config="no")
+        self.run_init_scenario("uv", "uv", "3.14", use_experiment_config="no")
         print(" OK")
 
     def test_dry_run(self):
         """Tests that dry-run does not modify files."""
         print("Testing Dry Run ...", end="", flush=True)
-        self.run_init_scenario("uv", "uv", "3.12", dry_run=True)
+        self.run_init_scenario("uv", "uv", "3.14", dry_run=True)
         print(" OK")
 
     def test_dry_run_with_skills(self):
         """The skills answers reach import_lab_skills, which writes nothing in a dry run."""
         print("Testing Dry Run with skills ...", end="", flush=True)
-        self.run_init_scenario("uv", "uv", "3.12", dry_run=True, import_skills="yes", skills_prefix="my-proj")
+        self.run_init_scenario("uv", "uv", "3.14", dry_run=True, import_skills="yes", skills_prefix="my-proj")
         print(" OK")
 
     def test_skills_prefix_alone_imports_and_saves_it(self):
         """--skills-prefix without --import-skills imports, and the prefix lands in Makefile.variables."""
         print("Testing skills prefix ...", end="", flush=True)
-        self.run_init_scenario("uv", "uv", "3.12", import_skills=None, skills_prefix="my-proj")
+        self.run_init_scenario("uv", "uv", "3.14", import_skills=None, skills_prefix="my-proj")
         print(" OK")
 
     def test_skills_prefix_with_import_skills_no_is_rejected(self):
@@ -447,7 +439,7 @@ class TestUpdateMakefileVariablesSkillsPrefix(unittest.TestCase):
                     filepath=filepath,
                     install_env="uv",
                     build_tool="uv",
-                    python_version="3.12",
+                    python_version="3.14",
                     app_name="my_proj",
                     conda_env=None,
                     conda_tool=None,
