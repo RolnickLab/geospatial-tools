@@ -121,7 +121,6 @@ search = "APP_VERSION := {current_version}"
 replace = "APP_VERSION := {new_version}"
 
 [tool.mypy]
-python_version = "3.13"
 check_untyped_defs = false
 disallow_untyped_defs = false
 disallow_incomplete_defs = false

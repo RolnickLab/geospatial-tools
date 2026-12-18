@@ -20,6 +20,7 @@ ______________________________________________________________________
 - Run CI tests on Python 3.13, 3.14 and 3.15
 - Upgrade locked dependencies that lacked Python 3.15 wheels (including pandas 3, numpy 2.5, pillow 13)
 - Add Dependabot config for weekly `uv` and GitHub Actions updates
+- Run mypy in CI on Python 3.13, 3.14 and 3.15
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
