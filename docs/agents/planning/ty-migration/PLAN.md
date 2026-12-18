@@ -7,7 +7,7 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 ## 2. Outcome & Success Criteria
 
 - [x] `make ty` passes locally with the section 7 config
-- [ ] One `ty` CI job installs once and runs ty three times, with `--python-version` 3.13, 3.14 and 3.15
+- [x] One `ty` CI job installs once and runs ty three times, with `--python-version` 3.13, 3.14 and 3.15
 - [x] `make check-lint` (nox `check` session) no longer runs mypy and does not run ty
 - [x] Real findings fixed: `raster.py:311`, `stac/utils.py:54`, `stac/core.py:246,249`, `utils.py:50`, `tests/test_planetary_computer_sentinel3.py:30`
 - [x] `scripts/sentinel_2_search_and_process/product_search.py:142` triaged: `to_geopackage` already converts a `DataFrame`, so its signature now accepts one
@@ -37,7 +37,7 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 ## 5. Stages
 
 - 01 `fix-findings` (done): fix the real ty findings and `missing-type-argument` with mypy still in place, checking with `uvx ty` and the section 7 config. Also one manual pass over the 7 `truthiness-test-of-none-union` hits on `int | None` (e.g. `raster.py:156` ignores `num_of_workers=0`). Done when ty only reports the accepted list in section 6.
-- 02 `swap-tooling` (active): add ty (dev dependency, section 7 config, nox `ty` session, `ty` target in `Makefile.targets` calling `nox -s ty`, `ty.yml` workflow looping over the three versions) and remove mypy. Done when the criteria in section 2 hold.
+- 02 `swap-tooling` (done): add ty (dev dependency, section 7 config, nox `ty` session, `ty` target in `Makefile.targets` calling `nox -s ty`, `ty.yml` workflow looping over the three versions) and remove mypy. Done when the criteria in section 2 hold.
 
 ## 6. Stage Contracts
 
