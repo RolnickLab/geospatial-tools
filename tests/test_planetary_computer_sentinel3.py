@@ -1,7 +1,8 @@
 """Unit tests for Planetary Computer Sentinel-3 wrapper."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+import pystac
 import pytest
 
 from geospatial_tools.stac.planetary_computer.constants import (
@@ -27,7 +28,7 @@ def test_initialization_with_collection() -> None:
 
 def test_filter_by_orbit_state_single() -> None:
     search = Sentinel3Search()
-    search.client.search_results = ["dummy"]  # type: ignore
+    search.client.search_results = [MagicMock(spec=pystac.Item)]
 
     result = search.filter_by_orbit_state(PlanetaryComputerS3OrbitState.ASCENDING)
 

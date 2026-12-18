@@ -48,8 +48,8 @@ dev = [
     "mdformat-gfm>=0.4.1",
     "mdformat-gfm-alerts>=2.0.0",
     "mdformat-mkdocs>=5.1.1",
-    "mypy>=1.19.1",
     "autotyping>=24.9.0",
+    "ty>=1.5,<1.6",
 ]
 
 [tool.pytest.ini_options]
@@ -120,19 +120,24 @@ filename = "Makefile.variables"
 search = "APP_VERSION := {current_version}"
 replace = "APP_VERSION := {new_version}"
 
-[tool.mypy]
-check_untyped_defs = false
-disallow_untyped_defs = false
-disallow_incomplete_defs = false
-ignore_missing_imports = true
-follow_imports = "silent"
-disable_error_code = ["attr-defined", "union-attr", "import-untyped", "no-any-return"]
-warn_redundant_casts = true
-warn_unused_ignores = true
-no_implicit_optional = true
-show_error_codes = true
-pretty = true
-exclude = ["noxfile.py"]
+[tool.ty.src]
+include = ["src", "tests", "scripts"]
+exclude = ["tests/test_notebooks/"]
+
+[tool.ty.analysis]
+# A bare "# type: ignore" would hide every rule; suppressions must be "# ty: ignore[<rule>]".
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+possibly-unresolved-reference = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+division-by-zero = "error"
+missing-type-argument = "error"
 
 [tool.flynt]
 line-length = 120

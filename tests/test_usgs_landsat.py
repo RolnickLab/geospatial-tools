@@ -43,7 +43,8 @@ class _Landsat9Stub(AbstractLandsat):
 
 def test_abstract_landsat_cannot_be_instantiated() -> None:
     with pytest.raises(TypeError):
-        AbstractLandsat()  # type: ignore[abstract]
+        # Instantiating the abstract class is the point of this test.
+        AbstractLandsat()  # ty: ignore[abstract-class-instantiation]
 
 
 # ---------------------------------------------------------------------------

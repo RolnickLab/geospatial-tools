@@ -18,7 +18,7 @@ PROJECT_PATH := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
 MAKEFILE_NAME := $(word $(words $(MAKEFILE_LIST)),$(MAKEFILE_LIST))
 SHELL := /usr/bin/env bash
 BUMP_TOOL := bump-my-version
-MAKEFILE_VERSION := 2.2.1
+MAKEFILE_VERSION := 2.4.1
 DOCKER_COMPOSE ?= docker compose
 AUTO_INSTALL ?=
 
@@ -34,7 +34,7 @@ PIPX_VENV_PATH := $$HOME/.pipx_venv
 # Default variables (if Makefile.variables is missing)
 APP_VERSION := 0.0.0
 APPLICATION_NAME := core
-PYTHON_VERSION := 3.12
+PYTHON_VERSION := 3.14
 DEFAULT_INSTALL_ENV := uv
 DEFAULT_BUILD_TOOL := uv
 TARGET_GROUPS := lint,test
@@ -258,12 +258,7 @@ install: install-dev install-precommit ## Install the application package, devel
 
 .PHONY: install-precommit
 install-precommit: ## Install the pre-commit hook (need to run one of the install targets first)
-	@if [ -f .git/hooks/pre-commit ]; then \
-		echo "Pre-commit hook found"; \
-	else \
-	  	echo "Pre-commit hook not found, proceeding to configure it"; \
-		$(ENV_COMMAND_TOOL) pre-commit install; \
-	fi;
+	@$(ENV_COMMAND_TOOL) pre-commit install
 
 .PHONY: uninstall-precommit
 uninstall-precommit: ## Uninstall the pre-commit hook

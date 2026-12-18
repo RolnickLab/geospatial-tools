@@ -154,3 +154,20 @@ def test_create_usgs_landsat_catalog_retry():
         assert call_count == MAX_RETRIES
         # No sleep after the final, successful attempt.
         assert mock_sleep.call_count == MAX_RETRIES - 1
+
+
+def test_download_sorted_results_with_zero_items_downloads_nothing(tmp_path):
+    """`first_x_num_of_items=0` means no download, not every result."""
+    with (
+        patch("geospatial_tools.stac.core.catalog_generator"),
+        patch("geospatial_tools.stac.core.download_stac_asset") as mock_download,
+    ):
+        searcher = StacSearch(catalog_name="planetary_computer")
+        searcher.filtered_results = [MagicMock()]
+
+        assets = searcher.download_sorted_by_cloud_cover_search_results(
+            bands=["B03"], base_directory=tmp_path, first_x_num_of_items=0
+        )
+
+    assert assets == []
+    mock_download.assert_not_called()

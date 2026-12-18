@@ -122,7 +122,7 @@ This pre-commit uses a tool called [markdown-link-check](https://github.com/tcor
 
 ## Other useful development targets
 
-To run linting checks with `ruff`, `flynt`, `mypy` and `docformatter`:
+To run linting checks with `ruff`, `flynt` and `docformatter`:
 
 ```bash
 make check-lint
@@ -132,6 +132,12 @@ To fix linting with `ruff`, `flynt` and `docformatter`:
 
 ```bash
 make fix-lint
+```
+
+To check types with `ty`:
+
+```bash
+make ty
 ```
 
 To run tests:

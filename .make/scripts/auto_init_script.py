@@ -37,13 +37,13 @@ PLACEHOLDER_PROJECT_NAME = "My Awesome Project"
 PLACEHOLDER_README_PROJECT_NAME = "\\<YOUR_PROJECT_NAME_HERE>"
 PLACEHOLDER_DESCRIPTION_TOML = ""
 PLACEHOLDER_DESCRIPTION_README = "[Provide a brief, one-sentence description of your project here.]"
-PLACEHOLDER_PYTHON_VERSION = "3.12"
+PLACEHOLDER_PYTHON_VERSION = "3.14"
 PLACEHOLDER_REPO_URL = "REPOSITORY_URL"
 PLACEHOLDER_AUTHOR = "Author"
 PLACEHOLDER_EMAIL = "author@example.com"
 
-DEFAULT_PYTHON_VERSION = "3.12"
-VALID_PYTHON_VERSIONS = ["3.11", "3.12", "3.13", "3.14"]
+DEFAULT_PYTHON_VERSION = "3.14"
+VALID_PYTHON_VERSIONS = ["3.13", "3.14", "3.15"]
 DEFAULT_INSTALL_ENV = "uv"
 DEFAULT_BUILD_TOOL = "uv"
 VALID_INSTALL_ENVS = ["uv", "poetry", "conda", "venv"]
@@ -279,7 +279,6 @@ def update_pyproject_toml(
     description: str,
     author: str,
     email: str,
-    python_version: str,
     repo_url: str | None,
     build_tool: str,
     dry_run: bool,
@@ -293,7 +292,6 @@ def update_pyproject_toml(
         description: Project description.
         author: Author name.
         email: Author email.
-        python_version: Python version string.
         repo_url: Repository URL.
         build_tool: The build tool to use ('uv' or 'poetry').
         dry_run: If True, prints changes without writing to file.
@@ -328,21 +326,6 @@ def update_pyproject_toml(
     # authors = [{ name = "Francis Pelletier", email = "fplt.softwaredeveloper@gmail.com" }]
     new_authors = f'authors = [{{ name = "{author}", email = "{email}" }}]'
     content = re.sub(pattern=r"authors = \[.*]", repl=new_authors, string=content, count=1)
-
-    # Update python version
-    # requires-python = ">=3.12,<3.13"
-    # "X.Y" becomes ">=X.Y,<X.(Y+1)"; any other format leaves requires-python unchanged.
-    match = re.match(pattern=r"(\d+)\.(\d+)", string=python_version)
-    if match:
-        major, minor = map(int, match.groups())
-        next_minor = minor + 1
-        new_requires = f'requires-python = ">={major}.{minor},<{major}.{next_minor}"'
-        content = re.sub(
-            pattern=r'requires-python = ".*"',
-            repl=new_requires,
-            string=content,
-            count=1,
-        )
 
     # Update tool.hatch.build.targets.wheel packages
     # packages = ["src/core"]
@@ -421,10 +404,6 @@ def update_pyproject_toml(
     # Update bumpversion files
     if repo_url:
         content = content.replace(PLACEHOLDER_REPO_URL, repo_url)
-
-    # Update mypy target-version
-    new_target_version = f'python_version = "{python_version}"'
-    content = re.sub(pattern=r"python_version = .+", repl=new_target_version, string=content, count=1)
 
     if dry_run:
         print(f"[Dry Run] Would update {filepath} with project metadata.")
@@ -1064,7 +1043,6 @@ def main() -> None:
         description=metadata.description,
         author=metadata.author,
         email=metadata.email,
-        python_version=metadata.python_version,
         repo_url=repo_url,
         build_tool=build_tool,
         dry_run=args.dry_run,
