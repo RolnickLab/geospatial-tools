@@ -22,6 +22,7 @@ ______________________________________________________________________
 - Add Dependabot config for weekly `uv` and GitHub Actions updates
 - Run mypy in CI on Python 3.13, 3.14 and 3.15
 - Publish gh-pages on version tags instead of every push to `main`
+- Copernicus credentials prompt logs an error instead of crashing in notebooks
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
