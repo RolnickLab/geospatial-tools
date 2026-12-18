@@ -20,12 +20,9 @@ ______________________________________________________________________
 - Run CI tests on Python 3.13, 3.14 and 3.15
 - Upgrade locked dependencies that lacked Python 3.15 wheels (including pandas 3, numpy 2.5, pillow 13)
 - Add Dependabot config for weekly `uv` and GitHub Actions updates
-- Replace mypy with ty for type checking, run in CI on Python 3.13, 3.14 and 3.15
-- `to_geopackage` accepts a plain `DataFrame`
-- `download_sorted_by_cloud_cover_search_results` with `first_x_num_of_items=0` downloads nothing
-- `find_best_complete_products` uses the instance no-data threshold by default and accepts 0 for both thresholds
-- `BestProductsForFeatures` reads tile names from `sentinel2_tiling_grid_column`
 - Publish gh-pages on version tags instead of every push to `main`
+- Replace mypy with ty for type checking
+- Fix STAC search ignoring `0` limits and some Sentinel-2 product search settings
 
 ## [0.2.1](https://github.com/RolnickLab/geospatial-tools/tree/0.2.1) (2025-09-17)
 
