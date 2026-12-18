@@ -6,6 +6,12 @@ ______________________________________________________________________
 
 <!-- (New changes here in list form) -->
 
+## [2.4.1](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.4.1) (2026-12-18)
+
+______________________________________________________________________
+
+- `preview-docs` serves on `127.0.0.1` instead of all network interfaces
+
 ## [2.4.0](https://github.com/RolnickLab/lab-advanced-template/tree/makefile-2.4.0) (2026-12-18)
 
 ______________________________________________________________________
