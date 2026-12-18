@@ -6,6 +6,7 @@ import os
 from urllib.parse import urlparse
 
 import boto3
+from botocore.client import BaseClient
 
 from geospatial_tools.utils import create_logger
 
@@ -51,7 +52,7 @@ def create_date_range_for_specific_period(
 LOGGER = create_logger(__name__)
 
 
-def get_s3_client(endpoint_url: str | None = None) -> boto3.client:
+def get_s3_client(endpoint_url: str | None = None) -> BaseClient:
     """
     Creates and returns a boto3 S3 client.
 

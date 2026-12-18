@@ -9,8 +9,8 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 - [ ] `make ty` passes locally with the section 7 config
 - [ ] One `ty` CI job installs once and runs ty three times, with `--python-version` 3.13, 3.14 and 3.15
 - [ ] `make check-lint` (nox `check` session) no longer runs mypy and does not run ty
-- [ ] Real findings fixed: `raster.py:311`, `stac/utils.py:54`, `stac/core.py:246,249`, `utils.py:50`, `tests/test_planetary_computer_sentinel3.py:30`
-- [ ] `scripts/sentinel_2_search_and_process/product_search.py:142` triaged: fixed, or listed as a false positive
+- [x] Real findings fixed: `raster.py:311`, `stac/utils.py:54`, `stac/core.py:246,249`, `utils.py:50`, `tests/test_planetary_computer_sentinel3.py:30`
+- [x] `scripts/sentinel_2_search_and_process/product_search.py:142` triaged: `to_geopackage` already converts a `DataFrame`, so its signature now accepts one
 - [ ] `missing-type-argument` findings fixed (20, mechanical)
 - [ ] Every remaining suppression is `# ty: ignore[<rule>]` with a reason; no bare `# type: ignore` left
 - [ ] mypy removed: dependency, `[tool.mypy]`, nox `mypy` session and its call in `check`, `mypy.yml`, docs (`AGENTS.md` QA line, `README.md`, `CONTRIBUTING.md` per-version section, which becomes `ty check --python-version`)
@@ -41,7 +41,7 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 
 ## 6. Stage Contracts
 
-- 01 → 02: 01 leaves the code passing ty with the section 7 config apart from this accepted list: `tests/conftest.py:5` (`rasterio.crs` import), `vector.py:298` (geopandas stub), abstract class instantiation in `tests/test_planetary_computer_sentinel1.py:31` and `tests/test_usgs_landsat.py:46` (deliberate `pytest.raises(TypeError)` tests), notebooks. 02 suppresses or excludes exactly those. Suppressions wait for 02 because mypy still reads the `# type: ignore` comments in 01.
+- 01 → 02: 01 leaves the code passing ty with the section 7 config apart from this accepted list: `tests/conftest.py:5` (`rasterio.crs` import), `vector.py:298` (geopandas stub), abstract class instantiation (plus `missing-argument`) in `tests/test_planetary_computer_sentinel1.py:31` and `tests/test_usgs_landsat.py:46` (deliberate `pytest.raises(TypeError)` tests), notebooks. 02 suppresses or excludes exactly those. Suppressions wait for 02 because mypy still reads the `# type: ignore` comments in 01.
 
 ## 7. Target ty Configuration
 

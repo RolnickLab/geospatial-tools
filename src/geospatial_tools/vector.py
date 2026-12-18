@@ -280,12 +280,12 @@ def select_polygons_by_location(
     return filtered_result_gdf
 
 
-def to_geopackage(gdf: GeoDataFrame, filename: str | Path, logger=LOGGER) -> str | Path:
+def to_geopackage(gdf: GeoDataFrame | pd.DataFrame, filename: str | Path, logger=LOGGER) -> str | Path:
     """
     Save GeoDataFrame to a Geopackage file.
 
     Args:
-      gdf: The GeoDataFrame to save.
+      gdf: The GeoDataFrame to save; a plain DataFrame is converted first.
       filename: The filename to save to.
       logger: Logger instance (Default value = LOGGER)
 

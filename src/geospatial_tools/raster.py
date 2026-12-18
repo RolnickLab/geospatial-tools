@@ -308,12 +308,10 @@ def merge_raster_bands(
                     merged_image_index += 1
                 band_names_index += 1
 
-    if not merged_filename.exists():
+    merged_path = pathlib.Path(merged_filename)
+    if not merged_path.exists():
         return None
-
-    if isinstance(merged_filename, str):
-        return pathlib.Path(merged_filename)
-    return merged_filename
+    return merged_path
 
 
 def _handle_band_metadata(

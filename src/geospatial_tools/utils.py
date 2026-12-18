@@ -39,15 +39,16 @@ def create_logger(logger_name: str) -> logging.Logger:
 
     Returns:
     """
-    logging_level = logging.INFO
+    logging_level: int | str = logging.INFO
     app_config_path = CONFIGS / "geospatial_tools_ini.yaml"
     if app_config_path.exists():
         with app_config_path.open("r", encoding="UTF-8") as config_file:
             application_params = yaml.safe_load(config_file)
             logger_params = application_params["logging"]
             logging_level = logger_params["logging_level"].upper()
-    if os.getenv("GEO_LOG_LEVEL"):
-        logging_level = os.getenv("GEO_LOG_LEVEL").upper()  # type: ignore
+    env_logging_level = os.getenv("GEO_LOG_LEVEL")
+    if env_logging_level:
+        logging_level = env_logging_level.upper()
 
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging_level)

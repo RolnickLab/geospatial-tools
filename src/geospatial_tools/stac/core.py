@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import Any, Self, overload
+from typing import Any, Self
 from urllib.parse import urlparse
 
 import pystac
@@ -241,12 +241,6 @@ class Asset:
     def __contains__(self, band_name: str) -> bool:
         """Allows checking for band existence: `"B04" in asset`"""
         return any(item.band == band_name for item in self._sub_items)
-
-    @overload
-    def __getitem__(self, index: int) -> AssetSubItem: ...
-
-    @overload
-    def __getitem__(self, band_name: str) -> AssetSubItem: ...
 
     def __getitem__(self, key: int | str) -> AssetSubItem:
         """
