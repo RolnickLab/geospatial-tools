@@ -24,7 +24,7 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 - ty takes the Python version from `requires-python` (3.13) before the environment: every non-3.13 check must pass `--python-version`
 - Run with no paths, ty also checks `.make/` and `docs/`: the config must set `include`
 - `noxfile.py` comes from the template only at project creation: edit it here freely
-- `make mypy` lives in `.make/lint.make` and calls `nox -s mypy`: it stays listed in `make help` and fails once the nox session is gone, until the template is updated
+- `make mypy` lived in `.make/lint.make`: resolved by makefile 2.4.0, which replaces it with `make ty`
 
 ## 4. Non-goals
 
@@ -81,4 +81,5 @@ None.
 - 2026-12-18: `noxfile.py` is edited here; template changes are ported later to `lab-advanced-template` and `lab-uv-template`
 - 2026-12-18: the `rasterio.crs` import and `vector.py:298` are fixed in code (`from rasterio import CRS`, `Path(filename)`) instead of suppressed; only the two abstract-class tests carry `# ty: ignore`
 - 2026-12-18: the nox `ty` session passes `--python sys.prefix`: nox activates an empty venv that ty would otherwise pick; `make ty TY_ARGS="--python-version 3.15"` checks another version
+- 2026-12-18: imported makefile 2.4.0 (provides `make ty`); dropped the `Makefile.targets` copy; workflows call `uv-install-auto` since `uv-install-venv` was removed in 2.3.0
 - 2026-12-18: `respect-type-ignore-comments = false` surfaced 2 findings hidden by mypy's bare ignores (`utils.py:50`, `test_planetary_computer_sentinel3.py:30`)
