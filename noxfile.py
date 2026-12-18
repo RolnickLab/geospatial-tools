@@ -53,7 +53,6 @@ def check(session):
     paths = get_paths(session)
     session.run("ruff", "check", *paths["all"], external=True)
     session.run("flynt", *paths["all"], external=True)
-    session.run("mypy", *paths["root"], external=True)
     session.run(
         "docformatter",
         "--config",
@@ -89,12 +88,6 @@ def precommit(session):
 def flynt(session):
     paths = get_paths(session)
     session.run("flynt", *paths["all"], external=True)
-
-
-@nox.session()
-def mypy(session):
-    paths = get_paths(session)
-    (session.run("mypy", *paths["root"], external=True))
 
 
 @nox.session()

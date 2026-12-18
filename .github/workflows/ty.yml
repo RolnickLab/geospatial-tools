@@ -1,0 +1,58 @@
+name: ty
+
+on: [pull_request]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # One install serves every check: ty takes the target version from --python-version.
+  INSTALL_PYTHON_VERSION: '3.14'
+
+jobs:
+  ty:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ env.INSTALL_PYTHON_VERSION }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.INSTALL_PYTHON_VERSION }}
+
+      - name: Install UV
+        run: |
+          make uv-install-venv
+
+      - name: Cache UV virtualenv and dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.cache/pip
+          key: uv-${{ runner.os }}-py${{ env.INSTALL_PYTHON_VERSION }}-${{ hashFiles('**/uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-py${{ env.INSTALL_PYTHON_VERSION }}-
+
+      - name: Install dependencies
+        run: |
+          make install-dev PYTHON_VERSION=${{ env.INSTALL_PYTHON_VERSION }}
+
+      # !cancelled() lets every version report even when an earlier one fails.
+      - name: Run ty for Python 3.13
+        if: ${{ !cancelled() }}
+        run: |
+          make ty TY_ARGS="--python-version 3.13"
+
+      - name: Run ty for Python 3.14
+        if: ${{ !cancelled() }}
+        run: |
+          make ty TY_ARGS="--python-version 3.14"
+
+      - name: Run ty for Python 3.15
+        if: ${{ !cancelled() }}
+        run: |
+          make ty TY_ARGS="--python-version 3.15"
