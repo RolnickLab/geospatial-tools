@@ -3,6 +3,7 @@
 import logging
 import time
 import uuid
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import cpu_count
 from pathlib import Path
@@ -22,7 +23,9 @@ LOGGER = create_logger(__name__)
 
 
 def create_grid_coordinates(
-    bounding_box: list | tuple | ndarray, grid_size: float, logger: logging.Logger = LOGGER
+    bounding_box: Sequence[float] | ndarray,
+    grid_size: float,
+    logger: logging.Logger = LOGGER,
 ) -> tuple[ndarray, ndarray]:
     """
     Create grid coordinates based on input bounding box and grid size.
@@ -82,7 +85,10 @@ def _create_polygons_from_coords_chunk(chunk: tuple[ndarray, ndarray, float]) ->
 
 
 def create_vector_grid(
-    bounding_box: list | tuple, grid_size: float, crs: str = "4326", logger: logging.Logger = LOGGER
+    bounding_box: Sequence[float],
+    grid_size: float,
+    crs: str = "4326",
+    logger: logging.Logger = LOGGER,
 ) -> GeoDataFrame:
     """
     Create a grid of polygons within the specified bounds and cell size.
@@ -120,7 +126,7 @@ def create_vector_grid(
 
 
 def create_vector_grid_parallel(
-    bounding_box: list | tuple | ndarray,
+    bounding_box: Sequence[float] | ndarray,
     grid_size: float,
     crs: str | int | None = None,
     num_of_workers: int | None = None,

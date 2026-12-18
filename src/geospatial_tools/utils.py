@@ -65,7 +65,7 @@ def create_logger(logger_name: str) -> logging.Logger:
 LOGGER = create_logger(__name__)
 
 
-def get_yaml_config(yaml_config_file: str, logger: logging.Logger = LOGGER) -> dict:
+def get_yaml_config(yaml_config_file: str, logger: logging.Logger = LOGGER) -> dict[str, Any]:
     """
     This function takes in the path, or name of the file if it can be found in the config/ folder, with of without the
     extension, and returns the values of the file in a dictionary format.
@@ -109,7 +109,7 @@ def get_yaml_config(yaml_config_file: str, logger: logging.Logger = LOGGER) -> d
         return {}
 
 
-def get_json_config(json_config_file: str, logger=LOGGER) -> dict:
+def get_json_config(json_config_file: str, logger=LOGGER) -> dict[str, Any]:
     """
     This function takes in the path, or name of the file if it can be found in the config/ folder, with of without the
     extension, and returns the values of the file in a dictionary format.
@@ -182,7 +182,7 @@ def download_url(
     url: str,
     filename: str | Path,
     overwrite: bool = False,
-    headers: dict | None = None,
+    headers: dict[str, str] | None = None,
     session: requests.Session | None = None,
     logger=LOGGER,
 ) -> Path | None:

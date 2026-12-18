@@ -11,7 +11,7 @@ mypy runs with most checks off (`check_untyped_defs = false`, `ignore_missing_im
 - [ ] `make check-lint` (nox `check` session) no longer runs mypy and does not run ty
 - [x] Real findings fixed: `raster.py:311`, `stac/utils.py:54`, `stac/core.py:246,249`, `utils.py:50`, `tests/test_planetary_computer_sentinel3.py:30`
 - [x] `scripts/sentinel_2_search_and_process/product_search.py:142` triaged: `to_geopackage` already converts a `DataFrame`, so its signature now accepts one
-- [ ] `missing-type-argument` findings fixed (20, mechanical)
+- [x] `missing-type-argument` findings fixed (20, mechanical)
 - [ ] Every remaining suppression is `# ty: ignore[<rule>]` with a reason; no bare `# type: ignore` left
 - [ ] mypy removed: dependency, `[tool.mypy]`, nox `mypy` session and its call in `check`, `mypy.yml`, docs (`AGENTS.md` QA line, `README.md`, `CONTRIBUTING.md` per-version section, which becomes `ty check --python-version`)
 - [ ] `make test` and `make precommit` still pass

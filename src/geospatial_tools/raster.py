@@ -7,6 +7,7 @@ import time
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import cpu_count
+from typing import Any
 
 import geopandas as gpd
 import rasterio
@@ -225,7 +226,7 @@ def get_total_band_count(raster_file_list: Sequence[pathlib.Path | str], logger:
 
 def create_merged_raster_bands_metadata(
     raster_file_list: Sequence[pathlib.Path | str], logger: logging.Logger = LOGGER
-) -> dict:
+) -> dict[str, Any]:
     """
 
     Args:
@@ -248,7 +249,7 @@ def merge_raster_bands(
     raster_file_list: Sequence[pathlib.Path | str],
     merged_filename: pathlib.Path | str,
     merged_band_names: list[str] | None = None,
-    merged_metadata: dict | None = None,
+    merged_metadata: dict[str, Any] | None = None,
     logger: logging.Logger = LOGGER,
 ) -> pathlib.Path | None:
     """

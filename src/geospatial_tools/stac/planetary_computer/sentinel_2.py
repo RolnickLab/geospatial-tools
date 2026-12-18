@@ -231,7 +231,9 @@ class BestProductsForFeatures:
         """Max % of cloud cover used for Sentinel 2 product search."""
         return self._max_cloud_cover
 
-    def find_best_complete_products(self, max_cloud_cover: int | None = None, max_no_data_value: int = 5) -> dict:
+    def find_best_complete_products(
+        self, max_cloud_cover: int | None = None, max_no_data_value: int = 5
+    ) -> dict[str, dict[str, Any]]:
         """
         Finds the best complete products for each Sentinel 2 tiles. This function will filter out all products that have
         more than 5% of nodata values.
@@ -313,12 +315,12 @@ class BestProductsForFeatures:
 
 
 def sentinel_2_complete_tile_search(
-    tile_id: int,
+    tile_id: str,
     collection: str,
     date_ranges: list[str],
     max_cloud_cover: int,
     max_no_data_value: int = 5,
-) -> tuple[int, str, float | None, float | None] | None:
+) -> tuple[str, str, float | None, float | None] | None:
     """
 
     Args:
@@ -372,7 +374,7 @@ def find_best_product_per_s2_tile(
     collection: str,
     date_ranges: list[str],
     max_cloud_cover: int,
-    s2_tile_grid_list: list,
+    s2_tile_grid_list: list[str],
     max_no_data_value: int = 5,
     num_of_workers: int = 4,
 ):
@@ -429,7 +431,7 @@ def find_best_product_per_s2_tile(
 
 
 def _get_best_product_id_for_each_grid_tile(
-    s2_tile_search_results: dict, feature_s2_tiles: GeoDataFrame, logger: logging.Logger = LOGGER
+    s2_tile_search_results: dict[str, dict[str, Any]], feature_s2_tiles: list[str], logger: logging.Logger = LOGGER
 ) -> str | None:
     """
 
@@ -467,7 +469,7 @@ def _get_best_product_id_for_each_grid_tile(
 
 def write_best_product_ids_to_dataframe(
     spatial_join_results: GeoDataFrame,
-    tile_dictionary: dict,
+    tile_dictionary: dict[str, dict[str, Any]],
     best_product_column: str = "best_s2_product_id",
     s2_tiles_column: str = "s2_tiles",
     logger: logging.Logger = LOGGER,
@@ -493,12 +495,12 @@ def write_best_product_ids_to_dataframe(
 
 def write_results_to_file(
     cloud_cover: int,
-    successful_results: dict,
-    incomplete_results: list | None = None,
-    error_results: list | None = None,
+    successful_results: dict[str, dict[str, Any]],
+    incomplete_results: list[str] | None = None,
+    error_results: list[str] | None = None,
     output_dir: str | pathlib.Path = DATA_DIR,
     logger: logging.Logger = LOGGER,
-) -> dict:
+) -> dict[str, pathlib.Path | None]:
     """
 
     Args:
