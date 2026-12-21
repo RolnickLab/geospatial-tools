@@ -1,0 +1,81 @@
+# PLAN: Product download (research, then implementation)
+
+## 1. Problem & Why
+
+Downloading STAC search results is a local implementation (`StacSearch._download_assets` and `download_stac_asset` in `src/geospatial_tools/stac/core.py`) that grows one provider branch at a time (PC SAS signing, CDSE token + S3, USGS session). Each new source or processing level adds auth and transfer code we maintain alone, and USGS downloads are still blocked. Mature tools now exist (stac-asset, odc-stac, stackstac, eodag, rslearn / OlmoEarth); we have not checked whether they cover our needs better. STAC is also designed for cloud-native streaming (range reads on COG / Zarr), which could replace some whole-file downloads; we have not assessed where that fits. We need a documented build-vs-adopt decision before investing further.
+
+## 2. Outcome & Success Criteria
+
+- [ ] `01-research/RESEARCH.md` documents the current implementation, every candidate, and a score against the shared criteria (Section 3 of RESEARCH.md).
+- [ ] Spikes show, for the top 2-3 candidates, which source/level combinations download locally (HTTPS and S3 tested separately).
+- [ ] RESEARCH.md states where streaming access (windowed or lazy remote reads) beats whole-file download, per source format, with local spike evidence and documented HPC limits.
+- [ ] The user picks one option (keep local, wrap a library behind a pystac-based API, or migrate) and it is recorded in Decisions & Learnings.
+- [ ] Stage 02 delivers raw files on disk for the chosen sources and levels, through an API that takes and returns pystac objects.
+
+## 3. Constraints
+
+- Primary product: raw files on disk that users preprocess or tile later, possibly several ways for different models.
+- Public API may change, but stays a wrapper around pystac (input: `pystac.Item` / search results).
+- Sources: Planetary Computer, Copernicus CDSE, USGS; several processing levels (e.g. S2 L1C/L2A, S1 GRD, S3 L1/L2, Landsat C2 L1/L2).
+- Runs on local hardware and HPC clusters. DRAC: Fir compute nodes have internet; other DRAC clusters download on login nodes only. Mila: forbidden on login nodes, must run in an (interactive) job.
+- Formats are dictated by each provider per level; we handle whatever the only or best source serves.
+- S3 egress from HPC is untested: every source needs a working HTTPS path; S3 is a bonus once proven.
+- Existing stack: pystac-client, rasterio, xarray, dask, numpy 2.4. New deps must not conflict.
+- Stdlib `logging` in `stac/` today (matches add-landsat plan); keep unless the stage 02 design changes it.
+
+## 4. Non-goals
+
+- No `src/` changes in stage 01. Spike scripts are committed under `01-research/spikes/` and never imported by `src/`.
+- No server-side processing services (openEO, Sentinel Hub, Earth Engine) as the primary path; tested for comparison.
+- Analysis-ready arrays / ML patches are not the primary product (see Parking Lot).
+
+## 5. Stages
+
+| #   | Slug          | Goal                                                   | Done when                                                     | Depends on | Status |
+| --- | ------------- | ------------------------------------------------------ | ------------------------------------------------------------- | ---------- | ------ |
+| 01  | research      | Document download options and recommend build vs adopt | RESEARCH.md approved and decision recorded in Section 9       | -          | active |
+| 02  | download-impl | Implement raw-file download per the stage 01 decision  | Chosen sources/levels download to disk via the new pystac API | 01         | later  |
+
+Estimates: 01 is docs only (0 counted lines). 02 unknown until 01 decides; likely 400-1200 counted lines, so possibly 2 PRs (to confirm).
+
+Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protocol) and `01-research/tasks/`, no SPEC.
+
+## 6. Stage Contracts
+
+### 01 → 02
+
+- **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
+- **02 requires of 01:** Local evidence that each in-scope source works over HTTPS, and whether S3 works too; a list of findings that still need HPC confirmation; per-provider auth requirements; whether the chosen tool keeps pystac types at its boundary.
+- **Frozen:** Raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source.
+- **Open:** Exact public API shape, on-disk layout and naming, sidecar metadata (e.g. local STAC item JSON), and which sources/levels ship first.
+
+## 7. Parking Lot
+
+- Analysis-ready arrays / ML patches out of the box (odc-stac, stackstac, rslearn), as a parallel product reading the raw files and sidecar STAC items.
+- Bulk item handling at scale (rustac, stac-geoparquet).
+- HPC validation of the chosen approach (non-Fir DRAC login node, Fir compute job, Mila job); stage 01 tests locally only.
+- Scaled-up tests (more items, throughput) on the final candidates.
+- Baseline smells from RESEARCH.md §1.5 (deferred 2026-12-21): provider branching in `StacSearch._download_assets` / `download_stac_asset`; raise-vs-`None` error contract; eager CDSE S3 client at `StacSearch` init; logger not propagated (`catalog_generator`, `AbstractStacWrapper`); stale cache in `download_best_cloud_cover_result`; hand-invalidated result caches on `StacSearch`.
+- Bug: `PlanetaryComputerS3Collection.OLCI_L1B = "sentinel-3-olci-l1b-efr"` (`stac/planetary_computer/constants.py:130`) names a collection PC does not have (HTTP 404); tests only check the string. Found in TASK-002, parked 2026-12-21.
+
+## 8. Open Questions
+
+- None open.
+
+## 9. Decisions & Learnings
+
+- 2026-12-18: Primary product is raw files on disk; ARD / ML patches are secondary, possibly a parallel product.
+- 2026-12-18: Public API may change but must stay a pystac wrapper.
+- 2026-12-18: Targets local hardware and HPC. DRAC: Fir compute nodes have internet, other clusters download on login nodes; Mila downloads in jobs only.
+- 2026-12-18: S3 egress from HPC untested; spikes test S3 and HTTPS. Current CDSE path is boto3 S3 (`stac/utils.py:125`), so it needs an HTTPS fallback (e.g. OData) if S3 fails.
+- 2026-12-18: ARD / ML patches moved to Parking Lot; plan has two stages.
+- 2026-12-18: Stage 01 uses DESIGN.md and tasks, no SPEC.
+- 2026-12-18: Spike scripts committed; 3 items per spike row; Sentinel-3 added to spikes; server-side services get test downloads.
+- 2026-12-18: USGS Landsat C2 L1 is desk-only unless another source is found; Landsat spikes use PC Level-2.
+- 2026-12-18: Stage 01 spikes run locally only; HPC validation moved to Parking Lot.
+- 2026-12-18: Spikes test both per-asset and whole-product download when a provider offers both.
+- 2026-12-18: Every spike ships with a how-to in `01-research/spikes/README.md` so reviewers can run it manually.
+- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008).
+- 2026-12-18: PR #45 (branch `stac-download-research`) holds the plan and TASK-001 to 003; stop and wrap it up after TASK-003, then open new PRs for TASK-004 onward.
+- 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
+- 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.
