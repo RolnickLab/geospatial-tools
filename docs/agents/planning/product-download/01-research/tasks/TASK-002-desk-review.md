@@ -21,17 +21,17 @@
     - Streaming (per format): S1 range-read support; S2 where it can run; S3 auth survives long reads; S4 bytes and time vs full download; S5 subset keeps provenance.
     - Server-side: V1 output fidelity; V2 quotas, cost, account setup; V3 non-interactive auth; V4 reproducibility.
 - **Spike rows:**
-    - R1 PC `sentinel-2-l2a`; R2 PC `sentinel-1-grd`; R3 PC `landsat-c2-l2`; R4 CDSE `sentinel-2-l1c`; R5 CDSE `sentinel-2-l2a`; R6 USGS `landsat-c2l1` (desk only unless another source is found); R7 PC `sentinel-3-olci-l1b-efr`; R8 CDSE Sentinel-3 OLCI L1 EFR (id to find).
+    - R1 PC `sentinel-2-l2a`; R2 PC `sentinel-1-grd`; R3 PC `landsat-c2-l2`; R4 CDSE `sentinel-2-l1c`; R5 CDSE `sentinel-2-l2a`; R6 USGS `landsat-c2l1` (desk only unless another source is found); R7 PC `sentinel-3-olci-l1b-efr` (found invalid, replaced by `sentinel-3-olci-wfr-l2-netcdf`); R8 CDSE Sentinel-3 OLCI L1 EFR (found: `sentinel-3-olci-1-efr-ntc`).
 
 ## 3. Subtasks
 
-- [ ] 1. Write one subsection per candidate: what it is, version and date checked, license, last release, maintainers, source URLs, scores on its criteria set.
-- [ ] 2. Verify every row's collection exists by querying the catalog; record the verbatim collection id and source URL.
-- [ ] 3. Find the CDSE Sentinel-3 OLCI L1 EFR collection id (R8).
-- [ ] 4. Inventory per row: asset formats, whether whole products are offered (SAFE, SEN3, zip) and how, typical item size.
-- [ ] 5. Search for an alternative Landsat C2 L1 source (R6); record what was searched and the result.
-- [ ] 6. List the credentials and accounts each later spike needs, with the env var names to use.
-- [ ] 7. Propose a shortlist of at most 3 download tools including baseline, with one-line reasons; note which tool goes first in TASK-003 (tracer bullet).
+- [x] 1. Write one subsection per candidate: what it is, version and date checked, license, last release, maintainers, source URLs, scores on its criteria set.
+- [x] 2. Verify every row's collection exists by querying the catalog; record the verbatim collection id and source URL.
+- [x] 3. Find the CDSE Sentinel-3 OLCI L1 EFR collection id (R8).
+- [x] 4. Inventory per row: asset formats, whether whole products are offered (SAFE, SEN3, zip) and how, typical item size.
+- [x] 5. Search for an alternative Landsat C2 L1 source (R6); record what was searched and the result.
+- [x] 6. List the credentials and accounts each later spike needs, with the env var names to use.
+- [x] 7. Propose a shortlist of at most 3 download tools including baseline, with one-line reasons; note which tool goes first in TASK-003 (tracer bullet).
 
 ## 4. Requirements & Constraints
 
@@ -41,12 +41,12 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Every candidate listed in Section 2 has a subsection with version, date checked, license and at least one source URL.
-- [ ] AC-2: Every score cell has evidence or reads "unverified".
-- [ ] AC-3: R1-R8 each have a verified collection id (or, for R6, the search result) and a format / granularity inventory.
-- [ ] AC-4: A credentials checklist exists for every spike task (TASK-003 to TASK-006).
-- [ ] AC-5: The shortlist has at most 3 entries, includes baseline, and names the tracer-bullet tool.
-- [ ] AC-6: No em dashes; pre-commit passes on `RESEARCH.md`.
+- [x] AC-1: Every candidate listed in Section 2 has a subsection with version, date checked, license and at least one source URL.
+- [x] AC-2: Every score cell has evidence or reads "unverified".
+- [x] AC-3: R1-R8 each have a verified collection id (or, for R6, the search result) and a format / granularity inventory.
+- [x] AC-4: A credentials checklist exists for every spike task (TASK-003 to TASK-006).
+- [x] AC-5: The shortlist has at most 3 entries, includes baseline, and names the tracer-bullet tool.
+- [x] AC-6: No em dashes; pre-commit passes on `RESEARCH.md`.
 
 ## 6. Testing & Validation
 
@@ -76,4 +76,8 @@ grep -c $'\u2014' "$F"                # expect: 0
     git commit -m "docs(research): desk review of download candidates and shortlist (closes TASK-002)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- R7 changed: PC has no `sentinel-3-olci-l1b-efr` (HTTP 404); R7 is now `sentinel-3-olci-wfr-l2-netcdf`. DESIGN.md and TASK-004 updated.
+- Tool docs were read through a web-fetch agent; claims it could not confirm are marked "unverified" in RESEARCH.md.
+- stackstac desk-only in TASK-005 (decided 2026-12-21); DESIGN.md and TASK-005 updated.

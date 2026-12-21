@@ -56,6 +56,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - HPC validation of the chosen approach (non-Fir DRAC login node, Fir compute job, Mila job); stage 01 tests locally only.
 - Scaled-up tests (more items, throughput) on the final candidates.
 - Baseline smells from RESEARCH.md §1.5 (deferred 2026-12-21): provider branching in `StacSearch._download_assets` / `download_stac_asset`; raise-vs-`None` error contract; eager CDSE S3 client at `StacSearch` init; logger not propagated (`catalog_generator`, `AbstractStacWrapper`); stale cache in `download_best_cloud_cover_result`; hand-invalidated result caches on `StacSearch`.
+- Bug: `PlanetaryComputerS3Collection.OLCI_L1B = "sentinel-3-olci-l1b-efr"` (`stac/planetary_computer/constants.py:130`) names a collection PC does not have (HTTP 404); tests only check the string. Found in TASK-002, parked 2026-12-21.
 
 ## 8. Open Questions
 
@@ -76,4 +77,5 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-18: Every spike ships with a how-to in `01-research/spikes/README.md` so reviewers can run it manually.
 - 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008).
 - 2026-12-18: PR #45 (branch `stac-download-research`) holds the plan and TASK-001 to 003; stop and wrap it up after TASK-003, then open new PRs for TASK-004 onward.
+- 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.

@@ -21,7 +21,7 @@ Every shortlisted tool is tried on every spike row locally, per-asset and whole-
     - `spikes/README.md`: one section per spike with purpose, prerequisites (accounts, env vars, disk space), exact command, expected output, cleanup.
     - Exploratory: no pytest tests; must pass pre-commit hooks.
 - **Recording format (fixed in TASK-003, `RESEARCH.md` §3):** one table per row with columns: tool, version, granularity, transfer, item id, result (ok / verbatim error), wall time, size, output layout and format, sidecar written, rerun behavior, command.
-- **Rows:** R1 PC `sentinel-2-l2a`; R2 PC `sentinel-1-grd`; R3 PC `landsat-c2-l2`; R4 CDSE `sentinel-2-l1c` (HTTPS, S3); R5 CDSE `sentinel-2-l2a` (HTTPS, S3); R6 USGS `landsat-c2l1` (only if TASK-002 found a usable source, else skip with a note); R7 PC `sentinel-3-olci-l1b-efr`; R8 CDSE Sentinel-3 OLCI L1 EFR (id from TASK-002; HTTPS, S3).
+- **Rows:** R1 PC `sentinel-2-l2a`; R2 PC `sentinel-1-grd`; R3 PC `landsat-c2-l2`; R4 CDSE `sentinel-2-l1c` (HTTPS, S3); R5 CDSE `sentinel-2-l2a` (HTTPS, S3); R6 USGS `landsat-c2l1` (only if TASK-002 found a usable source, else skip with a note); R7 PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1); R8 CDSE `sentinel-3-olci-1-efr-ntc` (HTTPS, S3).
 
 ## 3. Subtasks
 

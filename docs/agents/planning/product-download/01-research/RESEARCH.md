@@ -90,7 +90,163 @@ Deferred to the PLAN.md Parking Lot (2026-12-21). None are changed in this stage
 
 ## 2. Desk review
 
-Candidates scored on paper against DESIGN.md criteria; format inventory per spike row; proposed shortlist. Filled in TASK-002.
+Checked 2026-12-21. Versions and dates from PyPI; activity from the GitHub API (`pushed_at`). "M4" uses `uv pip compile` of the project plus the candidate (Python 3.12): every candidate resolves with no conflict and no downgrade of numpy, xarray, dask, rasterio or pystac (resolved: numpy 2.5.5, xarray 2026.12.0, dask 2026.11.0, rasterio 1.5.2, pystac 1.16.1). Tool docs were read by a fetch agent; claims it could not confirm are marked "unverified".
+
+### 2.1 Provider inventory per spike row
+
+Verified by querying each catalog (`/collections/<id>` and one item per collection).
+
+| Row | Catalog / collection id                                 | Per-asset format and href                                                                                                                | Whole product                                                  | `file:size` |
+| --- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------- |
+| R1  | PC `sentinel-2-l2a`                                     | COG per band (`profile=cloud-optimized`), HTTPS Azure Blob, SAS-signed                                                                   | Not offered (only `safe-manifest` and `product-metadata` XML)  | no          |
+| R2  | PC `sentinel-1-grd`                                     | COG per polarization (`vv`, `vh`), HTTPS Azure Blob                                                                                      | Not offered                                                    | no          |
+| R3  | PC `landsat-c2-l2`                                      | COG per band, HTTPS Azure Blob; MTL txt / xml / json                                                                                     | Not offered                                                    | no          |
+| R4  | CDSE `sentinel-2-l1c`                                   | JP2 per band; href `s3://eodata/...`, `alternate.https` on `download.dataspace.copernicus.eu`                                            | `Product` asset: zip over HTTPS (OData `$value`), about 100 MB | yes         |
+| R5  | CDSE `sentinel-2-l2a`                                   | JP2 per band and resolution, same `s3` + `alternate.https` pattern                                                                       | `Product` zip over HTTPS, about 160 MB                         | yes         |
+| R6  | USGS `landsat-c2l1`                                     | GeoTIFF per band, HTTPS `landsatlook.usgs.gov` (login redirect, see memory note); `alternate.s3` on `s3://usgs-landsat` (requester-pays) | Not offered                                                    | no          |
+| R7  | PC `sentinel-3-olci-wfr-l2-netcdf` (changed, see below) | NetCDF per variable inside `.SEN3`, HTTPS Azure Blob                                                                                     | Not offered                                                    | yes         |
+| R8  | CDSE `sentinel-3-olci-1-efr-ntc`                        | NetCDF per band, `s3` + `alternate.https`                                                                                                | `product` zip over HTTPS, about 140 MB                         | yes         |
+
+Findings:
+
+- **PC has no Sentinel-3 OLCI Level-1.** `sentinel-3-olci-l1b-efr` returns HTTP 404; PC only serves Sentinel-3 Level-2 (`sentinel-3-olci-lfr-l2-netcdf`, `sentinel-3-olci-wfr-l2-netcdf`, SLSTR and SYNERGY L2). R7 moves to `sentinel-3-olci-wfr-l2-netcdf`, which our code already uses. OLCI L1 EFR comes from CDSE only (R8). Our constant `PlanetaryComputerS3Collection.OLCI_L1B = "sentinel-3-olci-l1b-efr"` (`stac/planetary_computer/constants.py:130`) points at a collection that does not exist; tests only check the string (`tests/test_planetary_computer_constants.py:155`).
+- **CDSE does have an HTTPS path per asset.** Every `s3://eodata` asset carries an `alternate.https` href (alternate-assets extension v1.2.0), and items declare `auth:schemes` `s3` and `oidc` (authentication extension v1.1.0). Without a token, both the asset alternate and the `Product` zip return HTTP 401 `{"code":"DAT-ZIP-604","message":"Token not found"}`; a CDSE OIDC bearer token is required. The baseline M3 failure (§1.4) is fixable by using `alternate.https` with the token it already fetches.
+- **Whole products are offered by CDSE only**, as one zip asset. PC and USGS expose individual files only.
+- **CDSE limits** ([Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html)): 4 concurrent download connections per user at 20 MB/s each, 12 TB per rolling 30 days, 2,000 S3 requests per minute, 50,000 direct HTTP COG requests per month; access tokens last 10 minutes, refreshable for 60 minutes.
+- **PC SAS tokens**: the token endpoint (`/api/sas/v1/token/sentinel2l2a01/sentinel2-l2`) returned `msft:expiry` 45 minutes after the request time. Full lifetime and re-signing guidance: unverified (the docs page renders with JavaScript).
+- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). No free HTTPS source found: R6 stays desk-only.
+
+### 2.2 Download candidates
+
+#### stac-asset 0.4.8 (2026-10-19)
+
+Apache-2.0. Last push 2026-12-08; 49 stars; 18 open issues. Sources: [README](https://github.com/stac-utils/stac-asset), [API](https://stac-asset.readthedocs.io/en/latest/api.html), [CLI](https://stac-asset.readthedocs.io/en/latest/cli.html), [design goals](https://stac-asset.readthedocs.io/en/latest/design-goals.html), [CHANGELOG](https://github.com/stac-utils/stac-asset/blob/main/CHANGELOG.md).
+
+Async library and CLI that downloads the assets of pystac Items, ItemCollections or Collections. Clients: HTTP, S3 (requester-pays), Planetary Computer (signs via the SAS API), Earthdata (PAT), filesystem; picked from the href unless overridden.
+
+| Criterion                     | Score   | Evidence                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Raw files                  | pass    | Downloads assets as-is; include / exclude by asset key                                                                                                                                                                                                                                                                             |
+| M2 pystac boundary            | pass    | Takes and returns `pystac.Item` / `ItemCollection` with hrefs rewritten to local paths (API)                                                                                                                                                                                                                                       |
+| M3 HTTPS for every source     | partial | PC: built-in client. CDSE: `Config.alternate_assets=["https"]` selects `asset.extra_fields["alternate"]["https"]["href"]` (source `_functions.py:602-621`), with a bearer token via `http_headers` or the OAuth2 middleware. USGS: no client (EROS client removed in 0.2.x); header-only auth across the login redirect unverified |
+| M4 Installs, no conflicts     | pass    | Resolves cleanly                                                                                                                                                                                                                                                                                                                   |
+| M5 Non-interactive auth       | pass    | PC none; `EARTHDATA_PAT`; `OAUTH2_*` env vars with `password` or `client_credentials` grants (API); fit with CDSE's `cdse-public` client unverified                                                                                                                                                                                |
+| Retries                       | pass    | `http_max_attempts` / `s3_max_attempts` default 10                                                                                                                                                                                                                                                                                 |
+| Resume                        | fail    | Not documented; range requests listed as not done (design goals)                                                                                                                                                                                                                                                                   |
+| Concurrency                   | pass    | asyncio, `max_concurrent_downloads` default 500 (must be lowered to 4 for CDSE)                                                                                                                                                                                                                                                    |
+| Checksum                      | fail    | Listed as not done (design goals)                                                                                                                                                                                                                                                                                                  |
+| Skip existing                 | pass    | Downloads only if the path is absent or `overwrite=True` (source `_functions.py:46`)                                                                                                                                                                                                                                               |
+| Sidecar item                  | pass    | Writes the item JSON with local hrefs when a file name is given; default naming unclear in docs                                                                                                                                                                                                                                    |
+| Asset and product granularity | pass    | Per asset; CDSE whole product is the `Product` asset                                                                                                                                                                                                                                                                               |
+| Cost of a new source          | pass    | Generic over hrefs; auth via headers / OAuth2 config                                                                                                                                                                                                                                                                               |
+| Maintenance                   | partial | Small team, pre-1.0, CLI excluded from semver, several breaking changes in 0.x                                                                                                                                                                                                                                                     |
+
+#### eodag 4.12.1 (2026-12-17)
+
+Apache-2.0. Last push 2026-12-21; 445 stars; 163 open issues. Sources: [docs](https://eodag.readthedocs.io/en/stable/), [providers](https://eodag.readthedocs.io/en/stable/providers.html), [configure](https://eodag.readthedocs.io/en/stable/getting_started_guide/configure.html), [download](https://eodag.readthedocs.io/en/stable/notebooks/api_user_guide/7_download.html), [README](https://github.com/CS-SI/eodag).
+
+Unified search and download over many providers with its own product model (`EOProduct`, `SearchResult`) and product-type catalog. Providers available for our rows (from `dag.available_providers`, run locally with eodag 4.12.1, no credentials set):
+
+- `S2_MSI_L1C`: cop_dataspace, creodias, earth_search, earth_search_gcs, geodes, sara
+- `S2_MSI_L2A`: cop_dataspace, creodias, planetary_computer, sara
+- `S1_SAR_GRD`: cop_dataspace, creodias, earth_search, geodes, planetary_computer, sara
+- `S3_EFR`: cop_dataspace, creodias, eumetsat_ds, sara
+- `LANDSAT_C2L1`: planetary_computer (MSS only, see 2.1), usgs_satapi_aws
+- `LANDSAT_C2L2`: earth_search, planetary_computer
+
+The `usgs` M2M provider is not listed without credentials (providers needing auth for search are pruned, per configure docs).
+
+| Criterion                     | Score   | Evidence                                                                                                                                                            |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Raw files                  | pass    | Whole product by default (archive extracted unless `extract: false`); per asset via `download(product, asset=<regex>)`                                              |
+| M2 pystac boundary            | partial | Own `EOProduct` model; `EOProduct.from_pystac`, `SearchResult.from_pystac` and `as_pystac_object` exist (introspected); round-trip fidelity with our items untested |
+| M3 HTTPS for every source     | pass    | cop_dataspace downloads via HTTPS OData; PC anonymous; USGS via M2M provider (unverified, needs `eodag[usgs]`)                                                      |
+| M4 Installs, no conflicts     | pass    | Resolves cleanly, also with `[usgs]`                                                                                                                                |
+| M5 Non-interactive auth       | pass    | `EODAG__<PROVIDER>__AUTH__CREDENTIALS__<KEY>` env vars or YAML; creodias TOTP is the exception                                                                      |
+| Retries                       | partial | Retries ordering of offline products (`wait` / `timeout`); HTTP retry count not documented                                                                          |
+| Resume                        | fail    | Not documented                                                                                                                                                      |
+| Concurrency                   | pass    | `download_all` with a ThreadPoolExecutor                                                                                                                            |
+| Checksum                      | fail    | Not documented                                                                                                                                                      |
+| Skip existing                 | pass    | Returns the existing path ("Product already present")                                                                                                               |
+| Sidecar item                  | partial | Not documented; `as_pystac_object` would let us write one                                                                                                           |
+| Asset and product granularity | pass    | Both                                                                                                                                                                |
+| Cost of a new source          | pass    | Many providers built in; new STAC providers via `add_provider`                                                                                                      |
+| Maintenance                   | pass    | Active, larger team (CS Group)                                                                                                                                      |
+
+Risk: adopting eodag for search too would replace our pystac-client layer with its product types, which conflicts with "stay a pystac wrapper" (PLAN.md §3). Test it as a downloader fed by `from_pystac`.
+
+#### rslearn 0.1.20 (2026-12-10) and OlmoEarth
+
+rslearn: Apache-2.0, last push 2026-12-11, 103 stars. OlmoEarth repos: "OlmoEarth Artifact License" (not OSI; bars military and extractive uses), `olmoearth-pretrain` 0.1.3. Sources: [rslearn README](https://github.com/allenai/rslearn), [CoreConcepts](https://github.com/allenai/rslearn/blob/master/docs/CoreConcepts.md), [DataSources](https://github.com/allenai/rslearn/blob/master/docs/DataSources.md), [olmoearth_pretrain](https://github.com/allenai/olmoearth_pretrain), [olmoearth_projects](https://github.com/allenai/olmoearth_projects).
+
+ML dataset builder: a JSON-configured dataset of spatiotemporal "windows"; data sources are prepared, ingested (converted into a GeoTIFF tile store) and materialized (cropped, reprojected, mosaicked per window). Broad source coverage: PC (S1, S2 L2A, Landsat C2 L2, S3 SLSTR LST), CDSE via OData (S2 L1C/L2A, S1 GRD, S3 OLCI L1 EFR, SLSTR RBT), USGS M2M, AWS, GCP (incl. requester-pays Landsat C2 L1/L2), Earth Engine. OlmoEarth is Ai2's foundation model family; `olmoearth_projects` uses rslearn to fetch S1/S2. rslearn depends on OlmoEarth (`extra`), not the reverse.
+
+| Criterion                 | Score   | Evidence                                                                                                                  |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| M1 Raw files              | fail    | Ingest converts to its tile store; outputs are per-window rasters in its own layout; no raw-download-only mode documented |
+| M2 pystac boundary        | fail    | Config-driven sources; no pystac Item input found                                                                         |
+| M3 HTTPS for every source | pass    | PC, CDSE OData, USGS M2M sources                                                                                          |
+| M4 Installs, no conflicts | partial | Resolves, but `torch` (resolved 2.16.0), lightning and torchvision are core deps, even for download-only use              |
+| M5 Non-interactive auth   | pass    | e.g. `COPERNICUS_ACCESS_TOKEN` or `COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD`                                           |
+
+Off the download shortlist (M1, M2). Strong candidate for the Parking Lot ARD / ML-patch product, and a useful catalog of sources and quirks.
+
+#### earthaccess 1.0.0 (2026-11-24)
+
+MIT; last push 2026-12-21; 660 stars. Sources: [README](https://github.com/earthaccess-dev/earthaccess), [docs](https://earthaccess.readthedocs.io/). NASA CMR search, HTTPS (default) or in-region S3 download, `earthaccess.open` streaming, `virtualize()` via VirtualiZarr; auth by `EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD`, `EARTHDATA_TOKEN` or `.netrc`. Returns its own `DataGranule` objects (no pystac). No PC or CDSE; no Landsat C2 L1 found in docs. **Off the shortlist** (M2 fail, M3 out of scope). Relevant later if NASA products (e.g. HLS) are needed.
+
+#### cdsetool 0.3.3 (2026-10-20)
+
+MIT; last push 2026-12-21; 109 stars. Source: [README](https://github.com/CDSETool/CDSETool). CDSE-only query and download of whole products, `filter_pattern` glob to fetch files inside a product (whether it avoids fetching the whole archive: unverified), concurrency option, `.netrc` or username / password. No STAC or pystac. Roadmap still lists HTTP error handling as open. **Off the shortlist** (M2 fail, CDSE only).
+
+### 2.3 Streaming access
+
+Scored per source format. Tools: GDAL `/vsicurl/` via rasterio / rioxarray (project deps), odc-stac 0.5.3 (Apache-2.0, last push 2026-12-14), stackstac 0.5.1 (MIT, last release and push 2024-08-10), VirtualiZarr 2.8.0 (Apache-2.0), kerchunk 0.2.10 (MIT).
+
+| Criterion                  | COG (R1-R3, PC)                                                                                            | JP2 in SAFE (R4, R5, CDSE)                                                                                                                                | NetCDF in SEN3 (R7 PC, R8 CDSE)                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| S1 Range reads             | pass: cloud-optimized GeoTIFF                                                                              | partial: GDAL reads JP2 remotely, but stackstac docs warn JPEG2000 is slow without Kakadu                                                                 | partial: HDF5 over HTTP is chatty; VirtualiZarr `HDFParser` can index NetCDF4 / HDF5 (OLCI layout unverified) |
+| S2 Where it runs           | Tested locally only; HPC documented (PLAN.md §3)                                                           | same                                                                                                                                                      | same                                                                                                          |
+| S3 Auth over long reads    | partial: odc-stac `patch_url=pc.sign` signs at load; SAS expiry (observed 45 min) can hit long lazy graphs | partial: 10-minute CDSE tokens; GDAL needs the bearer header (`GDAL_HTTP_HEADERS`, unverified with CDSE); 50,000 direct HTTP COG requests per month quota | partial: as per catalog                                                                                       |
+| S4 Bytes vs full download  | TASK-005                                                                                                   | TASK-005                                                                                                                                                  | desk only                                                                                                     |
+| S5 Subset keeps provenance | TASK-005                                                                                                   | TASK-005                                                                                                                                                  | desk only                                                                                                     |
+
+odc-stac: lazy Dask loading, `patch_url`, output `crs` / `resolution`; no auth-header option documented ([load API](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html)). stackstac: lazy Dask, single-band assets only, `gdal_env` hook, unmaintained since 2024-08 ([repo](https://github.com/gjoseph92/stackstac)). TASK-005 tests GDAL windowed reads and odc-stac. stackstac is desk-only (decided 2026-12-21): same role as odc-stac, weaker fit (single-band, no auth-header option, slow JP2 warning) and no release since 2024-08.
+
+### 2.4 Server-side services
+
+| Criterion                | openEO (CDSE)                                                                                          | Sentinel Hub (CDSE)                                                   | Earth Engine                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Client                   | `openeo` 0.55.1, Apache-2.0                                                                            | `sentinelhub` 3.12.1, MIT                                             | `earthengine-api` 1.7.57, Apache-2.0                                                                                                                               |
+| V1 Fidelity              | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+| V2 Quotas / cost / setup | 10,000 credits per month (temporary boost); 2 concurrent sync and 2 batch jobs; 12 requests per minute | 10,000 processing units and 10,000 requests per month; 300 per minute | Noncommercial Cloud project registration with eligibility check and periodic reverification; free EECU quota then restricted mode; download size limits unverified |
+| V3 Non-interactive auth  | OIDC client credentials ("experimental"; clients from the Sentinel Hub dashboard)                      | OAuth client credentials (dashboard, up to 10 clients)                | Service account JSON or Application Default Credentials                                                                                                            |
+| V4 Reproducibility       | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+
+Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO/openEO.html), [client credentials](https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication/client_credentials.html), [Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html), [EE access](https://developers.google.com/earth-engine/guides/access), [EE service account](https://developers.google.com/earth-engine/guides/service_account).
+
+### 2.5 Credentials checklist
+
+- **TASK-003** (R1, PC): none.
+- **TASK-004**:
+    - CDSE HTTPS (baseline, stac-asset): `COPERNICUS_USERNAME`, `COPERNICUS_PASSWORD` (token from `cdse-public`); stac-asset may instead use `OAUTH2_GRANT=password`, `OAUTH2_TOKEN_URL`, `OAUTH2_CLIENT_ID=cdse-public`, `OAUTH2_USERNAME`, `OAUTH2_PASSWORD`.
+    - CDSE S3: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `COPERNICUS_S3_ENDPOINT` (keys from the CDSE S3 key manager).
+    - eodag: `EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME` / `__PASSWORD`; `EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID` / `__AWS_SECRET_ACCESS_KEY`.
+    - R6: blocked (`USGS_USERNAME`, `USGS_TOKEN`, or a paying AWS account for `s3://usgs-landsat`).
+- **TASK-005**: CDSE token for R5 (same as TASK-004).
+- **TASK-006**: Sentinel Hub OAuth client id and secret; openEO client credentials (or a one-time interactive login); Earth Engine registered Cloud project plus service account key.
+
+### 2.6 Proposed shortlist
+
+Download spikes (TASK-003, TASK-004):
+
+1. **Baseline** (required).
+2. **stac-asset**: only candidate passing M1 and M2 outright; generic over hrefs, so CDSE HTTPS and PC work through config. **Tracer-bullet tool** for TASK-003.
+3. **eodag**: broadest provider and product coverage, whole-product handling, active maintenance; tests whether a non-pystac library can sit behind a pystac boundary via `from_pystac`.
+
+Approved by the user 2026-12-21.
+
+Off the download shortlist: rslearn (M1, M2; Parking Lot ARD candidate), earthaccess (NASA only, no pystac), cdsetool (CDSE only, no pystac).
 
 ## 3. Download spikes
 

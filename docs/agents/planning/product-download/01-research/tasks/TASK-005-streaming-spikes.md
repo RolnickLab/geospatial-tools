@@ -27,7 +27,7 @@
 ## 3. Subtasks
 
 - [ ] 1. Create `spikes/streaming_windowed.py`: rasterio / rioxarray windowed read over `/vsicurl/` (or the provider's HTTPS path) for 2 bands; optional `--write-cog` writes the subset plus a sidecar STAC item JSON referencing the source item.
-- [ ] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac and with stackstac, compute the AOI subset.
+- [ ] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac, compute the AOI subset (stackstac is desk-only, see `RESEARCH.md` §2.3).
 - [ ] 3. Measure wall time and network bytes (e.g. `psutil.net_io_counters` delta, approximate) and compare with the full-asset size from a HEAD request or §3.
 - [ ] 4. Test token expiry handling on paper (docs) and, if cheap, by reusing an expired PC signature; record the result.
 - [ ] 5. Record desk notes for non-COG formats: NetCDF (R7 / R8) with VirtualiZarr / kerchunk, JP2 in SAFE.
@@ -53,7 +53,7 @@
 S=docs/agents/planning/product-download/01-research/spikes
 uv run --with psutil python $S/streaming_windowed.py --row R1 --out data/spikes/streaming --write-cog
 uv run --with psutil python $S/streaming_windowed.py --row R5 --out data/spikes/streaming --write-cog
-uv run --with odc-stac --with stackstac --with psutil python $S/streaming_lazy.py --row R1 --out data/spikes/streaming
+uv run --with odc-stac --with psutil python $S/streaming_lazy.py --row R1 --out data/spikes/streaming
 # expect: 3 Markdown rows per run, result ok or a verbatim error
 uv run pre-commit run --files $S/*.py $S/README.md docs/agents/planning/product-download/01-research/RESEARCH.md   # expect: Passed
 ```

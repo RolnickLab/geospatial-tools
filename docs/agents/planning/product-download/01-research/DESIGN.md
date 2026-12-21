@@ -29,7 +29,7 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 - Multi-source search + download (could replace our STAC layer): eodag, rslearn / OlmoEarth (Ai2), earthaccess (NASA Earthdata), cdsetool (CDSE).
 - Streaming access (second access mode):
     - Windowed reads through GDAL `/vsicurl/` with rasterio / rioxarray, optionally writing the subset to a local COG ("subset-to-disk").
-    - Lazy array loaders: odc-stac, stackstac (tested as readers only; the ARD product stays in the Parking Lot).
+    - Lazy array loaders: odc-stac (tested as a reader only; the ARD product stays in the Parking Lot); stackstac desk-only.
     - Non-COG formats: VirtualiZarr / kerchunk for NetCDF (S3 OLCI), GDAL on JP2 inside SAFE (CDSE).
 - Server-side processing (tested for comparison, not the primary path): openEO (CDSE), Sentinel Hub (CDSE), Earth Engine.
 
@@ -60,16 +60,16 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 
 **Spike matrix.** Rows pick one source × processing level each; 3 items per row.
 
-| Row | Source | Collection / level                                 | Auth        | Transfers                                     |
-| --- | ------ | -------------------------------------------------- | ----------- | --------------------------------------------- |
-| R1  | PC     | `sentinel-2-l2a` (L2A)                             | SAS signing | HTTPS                                         |
-| R2  | PC     | `sentinel-1-grd` (GRD)                             | SAS signing | HTTPS                                         |
-| R3  | PC     | `landsat-c2-l2` (L2, not wired in our code yet)    | SAS signing | HTTPS                                         |
-| R4  | CDSE   | `sentinel-2-l1c` (L1C)                             | OAuth       | HTTPS, S3                                     |
-| R5  | CDSE   | `sentinel-2-l2a` (L2A)                             | OAuth       | HTTPS, S3                                     |
-| R6  | USGS   | `landsat-c2l1` (L1)                                | M2M token   | desk only, unless step 2 finds another source |
-| R7  | PC     | `sentinel-3-olci-l1b-efr` (OLCI L1B)               | SAS signing | HTTPS                                         |
-| R8  | CDSE   | Sentinel-3 OLCI L1 EFR (collection id from step 2) | OAuth       | HTTPS, S3                                     |
+| Row | Source | Collection / level                                               | Auth        | Transfers                                     |
+| --- | ------ | ---------------------------------------------------------------- | ----------- | --------------------------------------------- |
+| R1  | PC     | `sentinel-2-l2a` (L2A)                                           | SAS signing | HTTPS                                         |
+| R2  | PC     | `sentinel-1-grd` (GRD)                                           | SAS signing | HTTPS                                         |
+| R3  | PC     | `landsat-c2-l2` (L2, not wired in our code yet)                  | SAS signing | HTTPS                                         |
+| R4  | CDSE   | `sentinel-2-l1c` (L1C)                                           | OAuth       | HTTPS, S3                                     |
+| R5  | CDSE   | `sentinel-2-l2a` (L2A)                                           | OAuth       | HTTPS, S3                                     |
+| R6  | USGS   | `landsat-c2l1` (L1)                                              | M2M token   | desk only, unless step 2 finds another source |
+| R7  | PC     | `sentinel-3-olci-wfr-l2-netcdf` (OLCI L2 WFR; PC has no OLCI L1) | SAS signing | HTTPS                                         |
+| R8  | CDSE   | `sentinel-3-olci-1-efr-ntc` (OLCI L1 EFR)                        | OAuth       | HTTPS, S3                                     |
 
 - All spikes run locally.
 - Download spikes: shortlist × all rows. Where a provider offers both, test per-asset download (individual bands / files) and whole-product download (SAFE, SEN3, zip) separately.
@@ -106,9 +106,9 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 - Secrets: tokens or signed URLs must not land in RESEARCH.md, spike scripts or spike output; scripts read credentials from env vars and redact query strings from logged hrefs.
 - CDSE rate limits, concurrent-session caps and quotas can fail spikes for reasons unrelated to the tool; record and retry once.
 - Local-only evidence: a tool that works locally may still fail on HPC (no S3 egress, login-node CPU limits, proxy rules). Recommendation must say which findings need HPC confirmation.
-- Sentinel-3 products are large (OLCI L1B EFR in the hundreds of MB to GB per product); check local disk space before R7/R8.
+- Sentinel-3 products are large (OLCI L1 EFR about 140 MB zipped per product, more per item when downloading all assets); check local disk space before R7/R8.
 - Staleness: library facts drift; every claim carries a date (2026-12).
-- Scope creep: odc-stac / stackstac tested as readers only, not as an ARD pipeline.
+- Scope creep: odc-stac tested as a reader only, not as an ARD pipeline.
 - Network variance: record location, time and bytes; do not generalize 3 items to throughput claims.
 
 ## 4. 📋 Granular Implementation Steps
@@ -116,7 +116,7 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 Each step becomes one task file in `tasks/`.
 
 1. ✅ **Document baseline**: RESEARCH.md §1, current download flow, per-provider behavior, gaps (no retries, resume, concurrency, checksum; S3-only CDSE path; USGS blocked).
-2. **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
+2. ✅ **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
 3. **Run tracer bullet**: create `spikes/common.py` and `spikes/README.md`; run R1 with baseline and the first shortlisted tool; fix the recording format in RESEARCH.md §3.
 4. **Run local download spikes**: remaining rows × shortlist, per-asset and whole-product where offered, each with a README how-to.
 5. **Run streaming spikes**: R1 and R5, windowed read and subset-to-disk, each with a README how-to; record S1-S5 in RESEARCH.md §4.
