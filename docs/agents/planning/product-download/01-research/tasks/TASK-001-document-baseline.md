@@ -22,11 +22,11 @@
 
 ## 3. Subtasks
 
-- [ ] 1. Create `01-research/RESEARCH.md` with the §1-§7 headers and a one-line purpose under each.
-- [ ] 2. Trace the download flow from `AbstractStacWrapper.download` to the file on disk; write it as a text tree.
-- [ ] 3. Write a per-provider summary (PC, CDSE, USGS): catalog URL, auth, transfer protocol, granularity, file naming, failure behavior.
-- [ ] 4. List gaps, each with `file:line` evidence (e.g. no retries, no resume, sequential only, no checksum, S3-only CDSE path, USGS blocked, failures return `None` silently).
-- [ ] 5. Score the baseline on M1-M5 and the nice-to-haves, with `file:line` evidence per cell.
+- [x] 1. Create `01-research/RESEARCH.md` with the §1-§7 headers and a one-line purpose under each.
+- [x] 2. Trace the download flow from `AbstractStacWrapper.download` to the file on disk; write it as a text tree.
+- [x] 3. Write a per-provider summary (PC, CDSE, USGS): catalog URL, auth, transfer protocol, granularity, file naming, failure behavior.
+- [x] 4. List gaps, each with `file:line` evidence (e.g. no retries, no resume, sequential only, no checksum, S3-only CDSE path, USGS blocked, failures return `None` silently).
+- [x] 5. Score the baseline on M1-M5 and the nice-to-haves, with `file:line` evidence per cell.
 
 ## 4. Requirements & Constraints
 
@@ -36,11 +36,11 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: `RESEARCH.md` exists with §1-§7 headers.
-- [ ] AC-2: §1 contains the flow tree, a per-provider summary for PC, CDSE and USGS, and a gaps list where every item cites `file:line`.
-- [ ] AC-3: §1 scores the baseline on M1-M5 and every nice-to-have as pass / partial / fail, each with evidence.
-- [ ] AC-4: No em dash characters in the file.
-- [ ] AC-5: Pre-commit hooks pass on the file.
+- [x] AC-1: `RESEARCH.md` exists with §1-§7 headers.
+- [x] AC-2: §1 contains the flow tree, a per-provider summary for PC, CDSE and USGS, and a gaps list where every item cites `file:line`.
+- [x] AC-3: §1 scores the baseline on M1-M5 and every nice-to-have as pass / partial / fail, each with evidence.
+- [x] AC-4: No em dash characters in the file.
+- [x] AC-5: Pre-commit hooks pass on the file.
 
 ## 6. Testing & Validation
 
@@ -62,4 +62,4 @@ grep -c '^## ' "$F"                          # expect: 7 (or more if subsections
     git commit -m "docs(research): document baseline download implementation (closes TASK-001)"
     ```
 
-**Deviations:** none yet.
+**Deviations:** §1 adds a "Smells" subsection (1.5) as Section 4 requires. Line citations verified against commit `44b5cad`.

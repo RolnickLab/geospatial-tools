@@ -115,7 +115,7 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 
 Each step becomes one task file in `tasks/`.
 
-1. **Document baseline**: RESEARCH.md §1, current download flow, per-provider behavior, gaps (no retries, resume, concurrency, checksum; S3-only CDSE path; USGS blocked).
+1. ✅ **Document baseline**: RESEARCH.md §1, current download flow, per-provider behavior, gaps (no retries, resume, concurrency, checksum; S3-only CDSE path; USGS blocked).
 2. **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
 3. **Run tracer bullet**: create `spikes/common.py` and `spikes/README.md`; run R1 with baseline and the first shortlisted tool; fix the recording format in RESEARCH.md §3.
 4. **Run local download spikes**: remaining rows × shortlist, per-asset and whole-product where offered, each with a README how-to.
