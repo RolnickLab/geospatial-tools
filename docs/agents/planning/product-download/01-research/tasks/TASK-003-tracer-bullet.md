@@ -25,12 +25,12 @@ Baseline and the first shortlisted tool each download the same 3 PC Sentinel-2 L
 
 ## 3. Subtasks
 
-- [ ] 1. Create `spikes/common.py` with `ROWS` (all R1-R8 from TASK-002), `STREAM_AOI`, `search_items`, `check_output`.
-- [ ] 2. Create `spikes/baseline_download.py`: downloads the R1 items through the project's public API; confirms the item ids match `search_items("R1")`.
-- [ ] 3. Create `spikes/<tool>_download.py` for the tracer-bullet tool, same items.
-- [ ] 4. Run both on R1 (2 bands, e.g. B04 and B08, plus whole product if offered); run each twice to record rerun behavior; interrupt one run to record resume behavior.
-- [ ] 5. Write the recording table in `RESEARCH.md` §3 and fill the R1 rows.
-- [ ] 6. Write `spikes/README.md` with a setup section and how-tos for both scripts.
+- [x] 1. Create `spikes/common.py` with `ROWS` (all R1-R8 from TASK-002), `STREAM_AOI`, `search_items`, `check_output`.
+- [x] 2. Create `spikes/baseline_download.py`: downloads the R1 items through the project's public API; confirms the item ids match `search_items("R1")`.
+- [x] 3. Create `spikes/<tool>_download.py` for the tracer-bullet tool, same items.
+- [x] 4. Run both on R1 (2 bands, e.g. B04 and B08, plus whole product if offered); run each twice to record rerun behavior; interrupt one run to record resume behavior.
+- [x] 5. Write the recording table in `RESEARCH.md` §3 and fill the R1 rows.
+- [x] 6. Write `spikes/README.md` with a setup section and how-tos for both scripts.
 
 ## 4. Requirements & Constraints
 
@@ -40,11 +40,11 @@ Baseline and the first shortlisted tool each download the same 3 PC Sentinel-2 L
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Both scripts download the 3 R1 items to `data/spikes/<tool>/` and `check_output` returns `"ok"` for every file.
-- [ ] AC-2: `RESEARCH.md` §3 has the recording table with every column filled for R1 for both tools, including rerun and interrupt behavior.
-- [ ] AC-3: `spikes/README.md` has setup plus one how-to per script; each command is copy-pastable from the repo root.
-- [ ] AC-4: No token or signed query string in stdout, `RESEARCH.md` or README (see the `grep` check in Section 6).
-- [ ] AC-5: Pre-commit passes on `spikes/` and `RESEARCH.md`; no em dashes.
+- [x] AC-1: Both scripts download the 3 R1 items to `data/spikes/<tool>/` and `check_output` returns `"ok"` for every file.
+- [x] AC-2: `RESEARCH.md` §3 has the recording table with every column filled for R1 for both tools, including rerun and interrupt behavior.
+- [x] AC-3: `spikes/README.md` has setup plus one how-to per script; each command is copy-pastable from the repo root.
+- [x] AC-4: No token or signed query string in stdout, `RESEARCH.md` or README (see the `grep` check in Section 6).
+- [x] AC-5: Pre-commit passes on `spikes/` and `RESEARCH.md`; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -66,4 +66,10 @@ grep -rnE 'sig=|se=20' $S docs/agents/planning/product-download/01-research/RESE
     git commit -m "docs(research): tracer-bullet download spike on PC Sentinel-2 L2A (closes TASK-003)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- `search_items` searches 10x more candidates in one page and keeps items that carry all the row's assets: early Sentinel-1 items over the AOI are HH/HV, and CDSE answered paging with HTTP 429.
+- `check_output` reads the bottom-right pixel of rasters: header-only opening passed truncated stac-asset files as `ok`.
+- R7 and R8 use the full July 2024 window (3 days gave 1 PC item); R8 asset keys are `Oa08_radianceData`, `Oa17_radianceData`.
+- The baseline spike strips URL query strings from project log records: the project logs SAS-signed hrefs at INFO on stdout.
+- Whole-product download not run on R1: PC does not offer it.

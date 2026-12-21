@@ -250,7 +250,49 @@ Off the download shortlist: rslearn (M1, M2; Parking Lot ARD candidate), earthac
 
 ## 3. Download spikes
 
-Local download results per tool, row, granularity and transfer. Filled in TASK-003 and TASK-004.
+Local machine, run 2026-12-21. One run per cell, so times show the order of magnitude only (network varies). Scripts and how-tos: [spikes/README.md](spikes/README.md).
+
+Columns: tool, version, granularity, transfer, item id, result, wall time (s), size (MB), files, sidecar, as printed by the scripts; rerun and interrupt behavior and commands follow each table.
+
+### 3.1 R1: PC `sentinel-2-l2a`, assets `B04`, `B08`
+
+| tool       | version | granularity | transfer | item id                                                | result | wall time (s) | size (MB) | files    | sidecar                |
+| ---------- | ------- | ----------- | -------- | ------------------------------------------------------ | ------ | ------------- | --------- | -------- | ---------------------- |
+| baseline   | 0.2.1   | asset       | HTTPS    | S2B_MSIL2A_20240703T154819_R054_T18TWR_20240705T191453 | ok     | 29.5          | 443.0     | 2 x .tif | no                     |
+| baseline   | 0.2.1   | asset       | HTTPS    | S2B_MSIL2A_20240703T154819_R054_T18TXR_20240705T191517 | ok     | 27.7          | 422.8     | 2 x .tif | no                     |
+| baseline   | 0.2.1   | asset       | HTTPS    | S2A_MSIL2A_20240708T154941_R054_T18TWR_20240708T223939 | ok     | 28.8          | 433.7     | 2 x .tif | no                     |
+| stac-asset | 0.4.8   | asset       | HTTPS    | S2B_MSIL2A_20240703T154819_R054_T18TWR_20240705T191453 | ok     | 19.8          | 443.0     | 2 x .tif | yes (`<item id>.json`) |
+| stac-asset | 0.4.8   | asset       | HTTPS    | S2B_MSIL2A_20240703T154819_R054_T18TXR_20240705T191517 | ok     | 20.8          | 422.8     | 2 x .tif | yes (`<item id>.json`) |
+| stac-asset | 0.4.8   | asset       | HTTPS    | S2A_MSIL2A_20240708T154941_R054_T18TWR_20240708T223939 | ok     | 32.2          | 433.7     | 2 x .tif | yes (`<item id>.json`) |
+
+Whole product: not offered by PC (§2.1).
+
+Commands:
+
+```bash
+S=docs/agents/planning/product-download/01-research/spikes
+GEO_LOG_LEVEL=WARNING uv run python $S/baseline_download.py --row R1 --out data/spikes/baseline
+uv run --with stac-asset python $S/stac_asset_download.py --row R1 --out data/spikes/stac-asset
+```
+
+### 3.2 Rerun and interrupt behavior (R1)
+
+Rerun: same command on the full output folder. Interrupt: fresh output folder, `timeout -s INT 12 <command>` (SIGINT after 12 s, during the first item), list the folder, then rerun the plain command.
+
+| Tool       | Rerun                                                                             | After interrupt                                                                         | Rerun after interrupt                                                                             |
+| ---------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| baseline   | Skips existing files: 0.5 to 0.9 s per item (one search request per item remains) | `<file>.partial` (64 MiB of 220 MB); final path untouched                               | Restarts the file from zero, overwrites `.partial`; all items `ok`                                |
+| stac-asset | Skips existing files: 0.2 s per item                                              | Truncated files at their **final** paths (82 of 220 MB and 130 of 223 MB); no temp file | **Skips the truncated files and reports success.** Both files open with rasterio but fail on read |
+
+Findings:
+
+- **stac-asset is not safe to interrupt.** It writes straight to the final path, so a killed download leaves a truncated file that the next run treats as done (`overwrite=False` only checks existence). Adopting it would need a temp-file-and-rename wrapper or a size check. PC items carry no `file:size` (§2.1), so the size would have to come from the HTTP `Content-Length`.
+- **Our own output check was too weak.** `rasterio.open` reads only the header, so the truncated files first passed as `ok`. `check_output` now also reads the bottom-right pixel (the last full-resolution tile of a COG), which caught both. Every result above was rechecked with the stricter check.
+- **Baseline is interrupt-safe but not resumable**: `.partial` plus rename (`utils.py:208, 230`) keeps the final path clean; the restart begins at byte 0 (§1.3).
+- **stac-asset downloads an item's assets concurrently**: 20 to 32 s per item against 28 to 30 s for the sequential baseline (one run each).
+- **Sidecar** (stac-asset): `<out>/<item id>/<item id>.json`, asset hrefs rewritten to relative local paths, original remote hrefs not kept, and assets not downloaded are dropped from the item. Provenance is partial: the item id and collection link remain.
+- **Layout**: baseline writes flat files `<out>/<item id>_<asset key>.tif`; stac-asset writes `<out>/<item id>/<original file name>`.
+- **Secrets in logs (baseline)**: the project logs every signed href at INFO on stdout (`core.py:803`), and again at ERROR on failure (`utils.py:234`). PC SAS tokens are read-only and short-lived, but the same pattern would leak any token placed in a URL. The baseline spike strips query strings from those log records. stac-asset printed no hrefs.
 
 ## 4. Streaming spikes
 
