@@ -58,6 +58,15 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 - V3 Auth works non-interactively (env vars or files, no browser flow).
 - V4 Reproducibility: can the same request be rerun later and get the same output.
 
+**Integration criteria** (adopt vs build, approved 2026-12-21). Scored per option: keep and extend the baseline, wrap stac-asset, wrap eodag.
+
+- I1 Consumer impact: for each consumer of downloaded products (`Asset` / `AssetSubItem`, `merge_asset`, `reproject_merged_asset`, `download_and_process_sentinel2_asset`, `scripts/sentinel_2_search_and_process/`, the 3 notebooks and their notebook tests, unit tests), whether it keeps working, needs adapting, or breaks (file layout and naming, return types, whole-product folders).
+- I2 Adoption changes: files and functions changed in `src/`, tests and notebooks to rewrite, new dependencies, workarounds we would own (e.g. stac-asset atomic writes); estimated counted lines and PRs.
+- I3 Build in-house: per missing feature (parallel downloads, retries, resume, atomic writes, size or checksum check, sidecar item, CDSE HTTPS alternates, whole-product download, token refresh), estimated counted lines, tests needed and risk.
+- I4 Ownership after the change: provider auth code, workarounds and upgrade exposure we keep maintaining.
+
+Estimates are counted-line ranges (PLAN.md PR sizing), not hours.
+
 **Spike matrix.** Rows pick one source × processing level each; 3 items per row.
 
 | Row | Source | Collection / level                                               | Auth        | Transfers                                     |
@@ -113,7 +122,7 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
 
 ## 4. 📋 Granular Implementation Steps
 
-Each step becomes one task file in `tasks/`.
+Each step becomes one task file in `tasks/`. Step 9 was added later: it runs after step 4 and before step 7 (task order follows the **Upstream tasks** lines).
 
 1. ✅ **Document baseline**: RESEARCH.md §1, current download flow, per-provider behavior, gaps (no retries, resume, concurrency, checksum; S3-only CDSE path; USGS blocked).
 2. ✅ **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
@@ -121,8 +130,9 @@ Each step becomes one task file in `tasks/`.
 4. **Run local download spikes**: remaining rows × shortlist, per-asset and whole-product where offered, each with a README how-to.
 5. **Run streaming spikes**: R1 and R5, windowed read and subset-to-disk, each with a README how-to; record S1-S5 in RESEARCH.md §4.
 6. **Run server-side spikes**: openEO, Sentinel Hub, Earth Engine on the same AOI, each with a README how-to; record V1-V4 in RESEARCH.md §5.
-7. **Score and recommend**: RESEARCH.md §6, comparison table, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
+7. **Score and recommend**: RESEARCH.md §6, comparison table including the §8 adopt-vs-build estimates, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
 8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
+9. **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
 
 ## 5. ⏭️ Next Step
 

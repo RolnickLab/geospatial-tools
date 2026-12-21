@@ -9,6 +9,7 @@ Downloading STAC search results is a local implementation (`StacSearch._download
 - [ ] `01-research/RESEARCH.md` documents the current implementation, every candidate, and a score against the shared criteria (Section 3 of RESEARCH.md).
 - [ ] Spikes show, for the top 2-3 candidates, which source/level combinations download locally (HTTPS and S3 tested separately).
 - [ ] RESEARCH.md states where streaming access (windowed or lazy remote reads) beats whole-file download, per source format, with local spike evidence and documented HPC limits.
+- [ ] RESEARCH.md maps every consumer of downloaded products in the repo and estimates, per option, the repo changes needed to adopt a library against the work to build the missing features in-house.
 - [ ] The user picks one option (keep local, wrap a library behind a pystac-based API, or migrate) and it is recorded in Decisions & Learnings.
 - [ ] Stage 02 delivers raw files on disk for the chosen sources and levels, through an API that takes and returns pystac objects.
 
@@ -44,7 +45,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ### 01 → 02
 
-- **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
+- **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a consumer map with adopt-vs-build estimates, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
 - **02 requires of 01:** Local evidence that each in-scope source works over HTTPS, and whether S3 works too; a list of findings that still need HPC confirmation; per-provider auth requirements; whether the chosen tool keeps pystac types at its boundary.
 - **Frozen:** Raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source.
 - **Open:** Exact public API shape, on-disk layout and naming, sidecar metadata (e.g. local STAC item JSON), and which sources/levels ship first.
@@ -75,7 +76,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-18: Stage 01 spikes run locally only; HPC validation moved to Parking Lot.
 - 2026-12-18: Spikes test both per-asset and whole-product download when a provider offers both.
 - 2026-12-18: Every spike ships with a how-to in `01-research/spikes/README.md` so reviewers can run it manually.
-- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008).
+- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008). Amended 2026-12-21: TASK-009 (adopt vs build) joins the TASK-004 PR, on branch `stac-download-research-spikes` stacked on `stac-download-research`.
 - 2026-12-18: PR #45 (branch `stac-download-research`) holds the plan and TASK-001 to 003; stop and wrap it up after TASK-003, then open new PRs for TASK-004 onward.
 - 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.

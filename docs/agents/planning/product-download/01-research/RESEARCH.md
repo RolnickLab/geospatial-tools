@@ -309,3 +309,7 @@ Comparison per track and the recommended option. Filled in TASK-007.
 ## 7. Draft stage 02 contract
 
 Inputs, outputs, errors and auth for stage 02. Filled in TASK-008.
+
+## 8. Integration: consumers and adopt vs build
+
+What in the repo uses downloaded products, and per option the changes to adopt a library against the work to build the missing features (I1-I4). Filled in TASK-009, read before §6.

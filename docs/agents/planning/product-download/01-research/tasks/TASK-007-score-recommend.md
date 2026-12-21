@@ -7,11 +7,12 @@
 ## 2. Context & References
 
 - **Plan section:** DESIGN.md step 7.
-- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006
+- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006, TASK-009
     - TASK-002: §2 desk scores (M1-M5, nice-to-haves, S1-S5, V1-V4) and the format inventory per row.
     - TASK-004: §3 download spike results per tool × row × granularity × transfer.
     - TASK-005: §4 streaming results per format.
     - TASK-006: §5 server-side results per service.
+    - TASK-009: §8 consumer map and, per option (keep and extend baseline, wrap stac-asset, wrap eodag), I1 consumer impact, I2 adoption changes, I3 build-in-house cost per missing feature, I4 ownership after, as counted-line ranges.
 - **Key files:** `01-research/RESEARCH.md`, `PLAN.md` (Constraints, Stage Contracts 01 → 02).
 - **Relevant skills:** `geospatial`, `software-dev`.
 - **Constraints the recommendation must respect (PLAN.md):** raw files on disk are the primary product; the API stays a pystac wrapper; every source needs an HTTPS path; local hardware and HPC targets (HPC untested in this stage).
@@ -21,7 +22,7 @@
 - [ ] 1. Build one comparison table per track (download, streaming, server-side) from §2-§5, updating desk scores with spike evidence.
 - [ ] 2. Answer per-asset vs whole-product: what each provider offers and what each tool handles.
 - [ ] 3. State where streaming fits (per format) and where server-side services fit.
-- [ ] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost: what in `src/geospatial_tools/stac/` is deleted, wrapped or kept).
+- [ ] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost from §8: adopt-vs-build counted-line ranges per option).
 - [ ] 5. List findings that need HPC confirmation (for the Parking Lot item).
 
 ## 4. Requirements & Constraints
