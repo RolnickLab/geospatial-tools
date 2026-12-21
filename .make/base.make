@@ -18,7 +18,7 @@ PROJECT_PATH := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
 MAKEFILE_NAME := $(word $(words $(MAKEFILE_LIST)),$(MAKEFILE_LIST))
 SHELL := /usr/bin/env bash
 BUMP_TOOL := bump-my-version
-MAKEFILE_VERSION := 1.2.0
+MAKEFILE_VERSION := 2.4.1
 DOCKER_COMPOSE ?= docker compose
 AUTO_INSTALL ?=
 
@@ -28,19 +28,21 @@ CONDA_TOOL := conda
 CONDA_ENVIRONMENT ?=
 CONDA_YES_OPTION ?=
 
+# Global Variables
+PIPX_VENV_PATH := $$HOME/.pipx_venv
+
 # Default variables (if Makefile.variables is missing)
 APP_VERSION := 0.0.0
-APPLICATION_NAME := src
-PYTHON_VERSION := 3.12
+APPLICATION_NAME := core
+PYTHON_VERSION := 3.14
 DEFAULT_INSTALL_ENV := uv
 DEFAULT_BUILD_TOOL := uv
 TARGET_GROUPS := lint,test
-CONDA_ENVIRONMENT := src-env
+CONDA_ENVIRONMENT := core
 
 # Targets Colors
 _ESC := $(shell printf '\033')
 _SECTION := $(_ESC)[1m\033[34m
-_BLUE := $(_ESC)[1m\033[34m
 _TARGET  := $(_ESC)[1m\033[36m
 _CYAN := $(_ESC)[36m
 _NORMAL  := $(_ESC)[0m
@@ -53,8 +55,9 @@ WARNING := $(_WARNING) -- WARNING -- $(_NORMAL)
 -include Makefile.variables
 -include Makefile.private
 
-contains = $(if $(findstring $(1),$(2)),true)
-not_in = $(if $(findstring $(1),$(2)),,true)
+comma := ,
+contains = $(if $(filter $(1),$(subst $(comma), ,$(2))),true)
+not_in = $(if $(filter $(1),$(subst $(comma), ,$(2))),,true)
 
 INSTALL_ENV_IS_VENV := $(call contains,venv,$(DEFAULT_INSTALL_ENV))
 INSTALL_ENV_IS_UV := $(call contains,uv,$(DEFAULT_INSTALL_ENV))
@@ -72,18 +75,16 @@ PLEASE_FIX_CONFLICT_MSG := Please fix the conflict in your [Makefile.variables] 
 IS_MAKEFILE_VARIABLES_MISSING := $(call not_in,Makefile.variables,$(MAKEFILE_LIST))
 PLEASE_FIX_MISSING_FILE := Please consider adding a [Makefile.variables] file to your project - See lab-advanced-template for more info
 
-TAG_WARN  := $(_WARNING) -- WARNING -- $(_NORMAL)
-
 check_configs = $(if $($(1)), \
     $(info ) \
-    $(info $(TAG_WARN) $(2)) \
+    $(info $(WARNING) $(2)) \
     $(info $(PLEASE_FIX_CONFLICT_MSG)) \
     $(info ) \
 )
 
 check_files = $(if $($(1)), \
     $(info ) \
-    $(info $(TAG_WARN) $(2)) \
+    $(info $(WARNING) $(2)) \
     $(info $(PLEASE_FIX_MISSING_FILE)) \
     $(info ) \
 )
@@ -101,9 +102,21 @@ $(call check_files,IS_MAKEFILE_VARIABLES_MISSING,The configuration file 'Makefil
 project-init: ## Initialize the project from the template - Only run once!
 	@python3 $(PROJECT_PATH).make/scripts/auto_init_script.py
 
-.PHONY: project-init-dry-run
+.PHONY: project-init-dry
 project-init-dry: ## Test run: no changes will be made - Initialize the project from the template
 	@python3 $(PROJECT_PATH).make/scripts/auto_init_script.py --dry
+
+# Skill name prefix, set in Makefile.variables; this fallback covers older ones. 'none' keeps the upstream names.
+SKILLS_PREFIX ?= $(subst _,-,$(APPLICATION_NAME))
+IMPORT_SKILLS_ARGS = $(if $(filter-out none,$(SKILLS_PREFIX)),--prefix '$(SKILLS_PREFIX)')
+
+.PHONY: import-skills
+import-skills: ## Import lab-starter-skills as <package>-<skill>. 'make import-skills SKILLS_PREFIX=<prefix>' for other.
+	@python3 $(PROJECT_PATH).make/scripts/import_lab_skills.py $(IMPORT_SKILLS_ARGS)
+
+.PHONY: import-skills-dry
+import-skills-dry: ## Test run: no changes will be made - Import the latest lab-starter-skills release
+	@python3 $(PROJECT_PATH).make/scripts/import_lab_skills.py --dry $(IMPORT_SKILLS_ARGS)
 
 
 ## -- Informative targets ------------------------------------------------------------------------------------------- ##
@@ -206,11 +219,13 @@ venv-remove: ## Delete the virtualenv '.venv' at the root of the project folder.
 
 ## -- Versioning targets -------------------------------------------------------------------------------------------- ##
 
-# Use the "dry" target for a dry-run version bump, ex.
+# Use the "dry" target for a dry-run version bump or push, ex.
 # make bump-major dry
 BUMP_ARGS ?= --verbose
+PUSH_ARGS ?=
 ifeq ($(filter dry, $(MAKECMDGOALS)), dry)
 	BUMP_ARGS := $(BUMP_ARGS) --dry-run --allow-dirty
+	PUSH_ARGS := $(PUSH_ARGS) --dry-run
 endif
 
 .PHONY: dry
@@ -229,5 +244,22 @@ bump-minor: ## Bump application minor version  <0.X.0>
 bump-patch: ## Bump application patch version  <0.0.X>
 	@$(ENV_COMMAND_TOOL) $(BUMP_TOOL) bump $(BUMP_ARGS) patch
 
+.PHONY: push
+push: ## Push the current branch and its annotated tags
+	@git push $(PUSH_ARGS) && git push $(PUSH_ARGS) --follow-tags
 
 
+
+
+## -- General Install Targets --------------------------------------------------------------------------------------- ##
+
+.PHONY: install
+install: install-dev install-precommit ## Install the application package, developer dependencies and pre-commit hook
+
+.PHONY: install-precommit
+install-precommit: ## Install the pre-commit hook (need to run one of the install targets first)
+	@$(ENV_COMMAND_TOOL) pre-commit install
+
+.PHONY: uninstall-precommit
+uninstall-precommit: ## Uninstall the pre-commit hook
+	@$(ENV_COMMAND_TOOL) pre-commit uninstall

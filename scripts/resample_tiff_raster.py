@@ -82,4 +82,4 @@ def resample_tiff(
 
 
 if __name__ == "__main__":
-    resample_tiff()  # pylint: disable=no-value-for-parameter
+    resample_tiff()

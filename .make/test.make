@@ -2,7 +2,7 @@
 
 .PHONY: test
 test: ## Run all tests
-	$(ENV_COMMAND_TOOL) nox -s test
+	@$(ENV_COMMAND_TOOL) nox -s test
 
 TEST_ARGS ?=
 MARKER_TEST_ARGS = -m "$(TEST_ARGS)"
@@ -49,4 +49,4 @@ test-custom: ## Run tests with custom args. Ex. make test-custom TEST_ARGS="-m '
 
 .PHONY: test-notebooks
 test-notebooks: ## Execute test notebooks using pytest and nbval
-	$(ENV_COMMAND_TOOL) nox -s test_nb
+	@$(ENV_COMMAND_TOOL) nox -s test_nb

@@ -4,7 +4,7 @@ This repository is a collection of tools and scripts for geospatial use cases.
 
 ## 🐍 Python Version
 
-This project uses **Python 3.13** and relies on a `Makefile` for standardized, reproducible commands.
+This project uses **Python 3.14** and supports Python 3.13 to 3.15 and relies on a `Makefile` for standardized, reproducible commands.
 
 You can read more about the makefile [here](.make/README.md).
 
@@ -106,7 +106,7 @@ To add new dependencies, see the [Contributing guidelines](CONTRIBUTING.md#addin
 This project uses `pre-commit` for automated code formatting and linting. The hooks are defined in `.pre-commit-config.yaml`.
 
 - **Installation:** The `pre-commit install` command installs git hook that run automatically before each commit. It is run automatically when you run the `make install` command. It can also be installed manually with the `make install-precommit` command.
-- **Automatic Fixes:** When you `git commit`, `pre-commit` will run. It will automatically fix many formatting issues (like `black`). If it makes changes, your commit will be aborted. Simply `git add .` the changes and commit again.
+- **Automatic Fixes:** When you `git commit`, `pre-commit` will run. It will automatically fix many formatting issues (like `ruff format`). If it makes changes, your commit will be aborted. Simply `git add .` the changes and commit again.
 - **Manual Run:** You can run all checks on all files manually at any time:
     ```bash
     make precommit
@@ -122,16 +122,22 @@ This pre-commit uses a tool called [markdown-link-check](https://github.com/tcor
 
 ## Other useful development targets
 
-To run linting checks with `flake8`, `pylint`, `black`, `isort` and `docformatter`:
+To run linting checks with `ruff`, `flynt` and `docformatter`:
 
 ```bash
 make check-lint
 ```
 
-To fix linting with `autoflake`,`autopep8`,`black`, `isort`, `flynt` and `docformatter`:
+To fix linting with `ruff`, `flynt` and `docformatter`:
 
 ```bash
 make fix-lint
+```
+
+To check types with `ty`:
+
+```bash
+make ty
 ```
 
 To run tests:
@@ -139,6 +145,16 @@ To run tests:
 ```bash
 make test
 ```
+
+To run the notebooks in `tests/test_notebooks/` and compare their outputs (slow: they search live STAC catalogs and
+download assets):
+
+```bash
+make test-notebooks
+```
+
+The Copernicus notebook needs `COPERNICUS_USERNAME` and `COPERNICUS_PASSWORD` in `.env` (see
+[Copernicus Data Space Ecosystem](#copernicus-data-space-ecosystem)); without them its download cells fail.
 
 ### Nox
 
@@ -148,6 +164,11 @@ Behind the scenes, the targets in this section make use of the
 The configurations can be found in the [noxfile.py](noxfile.py) file.
 
 For more information about how `nox` is used in this project, see
+
+### AI Agents
+
+Agent skills, instructions and the planning workflow are described in
+[docs/agents/README.md](docs/agents/README.md).
 
 ### Contributing
 

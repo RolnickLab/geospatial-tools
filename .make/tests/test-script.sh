@@ -17,6 +17,7 @@ PROJECT_DIR="$(dirname "$MAKE_DIR")"
 TEST_CONDA_ENV="lab-advanced-template-testing"
 TEST_VENV_PATH="$PROJECT_DIR/.testvenv"
 PIPX_TEST_ENV="$PROJECT_DIR/.testvenvpipx"
+UV_TEST_BIN="$PROJECT_DIR/.testuvbin"
 
 # Reusable Makefile argument strings
 BASE_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/base.make"
@@ -25,7 +26,7 @@ CONDA_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/conda.make"
 POETRY_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/poetry.make"
 UV_MAKEFILE_ARGS="-f $PROJECT_DIR/.make/uv.make"
 
-# Overrides for different configurations (now more focused)
+# Overrides for different configurations
 MAKEFILE_CONDA_OVERRIDE="$BASE_MAKEFILE_ARGS $CONDA_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
 MAKEFILE_POETRY_OVERRIDE="$BASE_MAKEFILE_ARGS $CONDA_MAKEFILE_ARGS $POETRY_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
 MAKEFILE_UV_OVERRIDE="$BASE_MAKEFILE_ARGS $UV_MAKEFILE_ARGS $LINT_MAKEFILE_ARGS"
@@ -86,7 +87,7 @@ run_test_suite() {
 
 test_cleanup() {
   print_header "Cleaning potential test environments"
-  rm -rf "$PROJECT_DIR/.venv" "$TEST_VENV_PATH" "$PIPX_TEST_ENV" "$PROJECT_DIR/poetry.lock" "$PROJECT_DIR/uv.lock"
+  rm -rf "$PROJECT_DIR/.venv" "$TEST_VENV_PATH" "$PIPX_TEST_ENV" "$UV_TEST_BIN" "$PROJECT_DIR/poetry.lock" "$PROJECT_DIR/uv.lock"
 }
 
 # --- 5. Specific Test Functions ---
@@ -115,7 +116,7 @@ base() {
       "bump-major dry"
       "bump-minor dry"
       "bump-patch dry"
-      "conda-clean-env AUTO_INSTALL=true"
+      "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
   )
   run_test_suite \
       "Test version bump targets (Poetry/Conda)" \
@@ -129,7 +130,7 @@ conda() {
       "conda-create-env CONDA_ENVIRONMENT_FILE='$SCRIPT_DIR/test_environment.yml' CONDA_YES_OPTION='-y'"
       "conda-env-info"
       "conda-activate"
-      "conda-clean-env AUTO_INSTALL=true"
+      "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
   )
   run_test_suite \
       "Test core conda environment targets" \
@@ -142,7 +143,7 @@ conda() {
 lint() {
     # Combination 1: Poetry (Default Venv Path)
     local poetry_venv_lint_targets=(
-        "poetry-create-env" "install" "check-lint" "check-pylint" "check-complexity"
+        "poetry-create-env" "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
         "poetry-remove-env AUTO_INSTALL=true" "venv-remove AUTO_INSTALL=true"
     )
@@ -155,9 +156,9 @@ lint() {
     # Combination 2: Poetry (Conda-managed)
     local poetry_conda_lint_targets=(
         "conda-create-env CONDA_ENVIRONMENT_FILE='$SCRIPT_DIR/test_environment.yml' CONDA_YES_OPTION='-y'"
-        "install" "check-lint" "check-pylint" "check-complexity"
+        "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
-        "conda-clean-env AUTO_INSTALL=true"
+        "conda-clean-env AUTO_INSTALL=true CONDA_YES_OPTION='-y'"
     )
     run_test_suite \
         "Lint targets for Poetry (Conda-managed)" \
@@ -167,7 +168,7 @@ lint() {
 
     # Combination 3: uv (Default Venv Path)
     local uv_lint_targets=(
-        "uv-create-env" "install" "check-lint" "check-pylint" "check-complexity"
+        "uv-create-env" "install" "check-lint"
         "fix-lint" "precommit" "ruff" "ruff-fix" "ruff-format"
         "uv-remove-env AUTO_INSTALL=true"
     )
@@ -228,16 +229,17 @@ uv(){
         "${uv_targets[@]}"
 }
 
-uv-pipx(){
-  local uv_pipx_targets=(
-        "uv-install-venv PIPX_VENV_PATH='$PIPX_TEST_ENV'"
-        "uv-uninstall-venv PIPX_VENV_PATH='$PIPX_TEST_ENV' AUTO_INSTALL=true"
+uv-standalone(){
+  # Installs in a test folder, without touching the shell profile, so a real ~/.local/bin/uv is left alone
+  local uv_standalone_targets=(
+        "_uv-install-standalone LOCAL_UV_DIR='$UV_TEST_BIN' UV_NO_MODIFY_PATH=1"
+        "uv-uninstall LOCAL_UV_DIR='$UV_TEST_BIN' AUTO_INSTALL=true"
   )
   run_test_suite \
-        "Test pipx uv targets" \
+        "Test standalone uv targets" \
         "$MAKEFILE_UV_OVERRIDE" \
         "$UV_ARGS" \
-        "${uv_pipx_targets[@]}"
+        "${uv_standalone_targets[@]}"
 }
 
 # --- 6. Execution Control Functions ---
@@ -264,12 +266,12 @@ list () {
     echo "    - poetry      : Test 'poetry' targets (venv/Conda matrix)"
     echo "    - poetry-pipx : Test 'poetry' targets related to pipx"
     echo "    - uv          : Test 'uv' targets"
-    echo "    - uv-pipx     : Test 'uv' targets related to pipx"
+    echo "    - uv-standalone : Test the standalone uv install and uninstall targets"
 
     echo
     echo " Full test suite"
     echo
-    echo "    - all         : Run most tests, except '*-pipx'"
+    echo "    - all         : Run most tests, except '*-pipx' and 'uv-standalone'"
     echo
 
 }
@@ -321,8 +323,8 @@ do
         "uv")
             uv
             ;;
-        "uv-pipx")
-            uv-pipx
+        "uv-standalone")
+            uv-standalone
             ;;
         "all")
             all

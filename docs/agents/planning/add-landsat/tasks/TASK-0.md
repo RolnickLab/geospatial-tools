@@ -31,7 +31,7 @@ Resolve pre-existing project hygiene gaps that would otherwise contaminate every
 
 - `pytest --collect-only` produces no `PytestUnknownMarkWarning` for `integration` or `online` markers.
 - `requests` appears in `[project] dependencies` of `pyproject.toml`.
-- `make precommit`, `make pylint`, `make test`, and `make mypy` pass without regressions.
+- `make precommit`, `make check-lint`, `make test`, and `make mypy` pass without regressions.
 
 ## Completion Protocol
 

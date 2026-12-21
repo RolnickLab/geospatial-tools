@@ -10,9 +10,11 @@
 # files to include.
 ########################################################################################
 PROJECT_PATH := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
-MAKEFILE_VERSION := 1.2.0
+MAKEFILE_VERSION := 2.4.1
 BUMP_TOOL := bump-my-version
 BUMP_CONFIG_FILE := $(PROJECT_PATH).bumpversion.toml
+SHELL := /usr/bin/env bash
+
 
 # Colors
 _SECTION := \033[1m\033[34m
@@ -58,7 +60,7 @@ targets: help
 version: ## display current version of makefile
 	@echo "version: $(MAKEFILE_VERSION)"
 
-## -- Makefile versioning targets --------------------------------------------------- ##
+## -- Makefile versioning targets ----------------------------------------------------------------------------------- ##
 
 # Use the "dry" target for a dry-run version bump, ex.
 # make bump-major dry
@@ -82,3 +84,15 @@ bump-minor: ## Bump makefile minor version  <0.X.0>
 .PHONY: bump-patch
 bump-patch: ## Bump makefile patch version  <0.0.X>
 	$(BUMP_TOOL) bump $(BUMP_ARGS) patch --config-file $(BUMP_CONFIG_FILE)
+
+.PHONY: self-test
+self-test: ## Run Makefile tests
+	@(cd $(PROJECT_PATH)/tests/ && $(SHELL) test-script.sh lint)
+
+.PHONY: self-test-autoinit
+self-test-autoinit: ## Run Makefile auto init script test
+	@(cd $(PROJECT_PATH)/tests/ && python3 verify_init.py)
+
+.PHONY: self-test-labskills
+self-test-labskills: ## Run Makefile lab-skills import test
+	@(cd $(PROJECT_PATH)/tests/ && python3 test_import_lab_skills.py)
