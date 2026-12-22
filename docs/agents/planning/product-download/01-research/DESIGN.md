@@ -131,7 +131,7 @@ Each step becomes one task file in `tasks/`. Steps 9 to 11 were added later: ste
 5. ✅ **Run streaming spikes**: R1 and R5, windowed read and subset-to-disk, each with a README how-to; record S1-S5 in RESEARCH.md §4.
 6. ✅ **Run server-side spikes**: openEO, Sentinel Hub, Earth Engine on the same AOI, each with a README how-to; record V1-V4 in RESEARCH.md §5.
 7. ✅ **Score and recommend**: RESEARCH.md §6, comparison table including the §8 adopt-vs-build estimates, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
-8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
+8. ✅ **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
 9. ✅ **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
 10. ✅ **Run R6 on CDSE**: Landsat C2 L1 from CDSE `landsat-c2-l1-oli-tirs` with the three download tools, results in RESEARCH.md §3.3; answers the PLAN.md §8 open question. Feeds step 7.
 11. ✅ **Run R6 on USGS M2M**: Landsat C2 L1 per band and as bundles from USGS M2M, with a new spike script and eodag's `usgs` provider, results in RESEARCH.md §3.3; answers the USGS M2M open question in PLAN.md §8. Feeds steps 6 and 7.

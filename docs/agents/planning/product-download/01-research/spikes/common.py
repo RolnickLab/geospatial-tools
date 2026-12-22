@@ -72,6 +72,8 @@ ROWS: dict[str, Row] = {
         ("Oa08_radianceData", "Oa17_radianceData"),
         product_asset="product",
     ),
+    # CDSE serves S1 GRD as COGs (item ids end in _COG); some scenes are HH/HV only, filtered out by search_items.
+    "R9": Row(CDSE_STAC_URL, "sentinel-1-grd", AOI_BBOX, SUMMER_2024, ("vv", "vh"), product_asset="Product"),
 }
 
 RESULT_HEADER = (

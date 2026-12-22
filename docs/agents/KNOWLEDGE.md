@@ -31,6 +31,8 @@
         Copernicus Services and Collaborative Ground Segments: general accounts get HTTP 403 `DAT-ZIP-608` "Access forbidden"
         over HTTPS and `AccessDenied` over S3 (reproduced 2026-12-22). openEO and Sentinel Hub can process it for all users.
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
+    - `sentinel-1-grd` items are COGs (ids end in `_COG`) georeferenced by GCPs only: no geotransform, `proj:code` null.
+        They need a GCP warp before grid assembly (checked 2026-12-22). Some scenes over Quebec are HH/HV, not VV/VH.
     - Sentinel Hub and openEO accept a `cdse-public` password-grant token as well as dashboard OAuth clients; openEO needs
         `authenticate_oidc_access_token(..., provider_id="CDSE")` for it (checked 2026-12-22).
     - S2 L2A from Sentinel Hub, openEO and Earth Engine (`S2_SR_HARMONIZED`) is harmonized by default: values are 1000

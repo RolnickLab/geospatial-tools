@@ -6,7 +6,7 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 
 - Run every command from the repo root, with the project environment (`uv sync` done once).
 - Candidate tools are not project dependencies: `uv run --with <package>` adds them for one run.
-- Credentials: CDSE rows (R4, R5, R6, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 is Landsat C2 L1 from CDSE: general accounts get HTTP 403 / S3 `AccessDenied` (download reserved for Copernicus Services, RESEARCH.md §3.3); it runs from USGS M2M instead (see [USGS M2M](#usgs-m2m), needs `USGS_USERNAME` / `USGS_TOKEN`).
+- Credentials: CDSE rows (R4, R5, R6, R8, R9) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 is Landsat C2 L1 from CDSE: general accounts get HTTP 403 / S3 `AccessDenied` (download reserved for Copernicus Services, RESEARCH.md §3.3); it runs from USGS M2M instead (see [USGS M2M](#usgs-m2m), needs `USGS_USERNAME` / `USGS_TOKEN`).
 - Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`. A full run of every script takes tens of GB (Sentinel-1 GRD assets are about 800 MB each).
 - Spike rows (catalog, collection, area, dates, assets, whole-product asset) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
 - Each script prints a Markdown table, one row per item, ready to paste into RESEARCH.md §3. Rerun behavior and the command are added by hand.
@@ -14,7 +14,7 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 
 Options shared by every script:
 
-- `--row R1` to `R8` (see `ROWS`).
+- `--row R1` to `R9` (see `ROWS`; R9 is CDSE S1 GRD, run with stac-asset only).
 - `--out <dir>` output folder.
 - `--granularity asset` (default, the row's band assets) or `product` (whole product zip; CDSE rows only, the others print "not offered").
 - `--transfer https` (default) or `s3`: stac-asset and eodag only, CDSE rows only. The baseline always uses S3 for CDSE.

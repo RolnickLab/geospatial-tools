@@ -365,12 +365,18 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R6                 | eodag usgs | asset       | HTTPS    | not offered (bundle only)                                    | -        | -           | -                                                         |
 | R6                 | baseline   | all         | HTTPS    | fails (paper): STAC hrefs redirect to ERS login              | -        | -           | -                                                         |
 | R6                 | stac-asset | all         | HTTPS    | not supported (paper): no M2M step                           | -        | -           | -                                                         |
+| R9 CDSE S1 GRD     | stac-asset | asset       | HTTPS    | 3/3 ok (COG, GCPs, no CRS)                                   | 203-275  | 1224-1388   | skips (0 s)                                               |
+| R9                 | stac-asset | asset       | S3       | 3/3 ok                                                       | 79-90    | 1224-1388   | skips (0 s)                                               |
+| R9                 | stac-asset | product     | HTTPS    | 3/3 ok                                                       | 111-214  | 1231-1396   | skips (0 s)                                               |
+| R9                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
 
 Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
 
 R6 (TASK-010, 2026-12-22): CDSE `landsat-c2-l1-oli-tirs` has the same Landsat 8 scenes as R3 (paths 014/015, rows 028/029, July 2024), but CDSE restricts their download. The token is valid (the same request on an S2 asset answers 206) and the product is online (OData `Online: true`); Landsat answers `DAT-ZIP-608` "Access forbidden" over HTTPS and `AccessDenied` over S3. CDSE: "Remote download is restricted to Copernicus Services and Collaborative Ground Segments on request"; "Access to the Landsat data is available to all users via the CDSE streamlined access services openEO and SentinelHub APIs" ([CDSE news, 2026-07-07](https://dataspace.copernicus.eu/news/2026-7-7-landsat-8-collection-2-level-1-now-available-full-coverage-2015-copernicus-data-space), [Landsat-8 docs](https://documentation.dataspace.copernicus.eu/Data/ComplementaryData/Landsat8.html)). eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`; its `from_pystac` fallback builds a generic provider that fails before any request (`MisconfiguredError: Incompatible auth plugin`). Raw log: [`spikes/results/2026-12-22-r6.txt`](spikes/results/2026-12-22-r6.txt).
 
 R6 from USGS M2M (TASK-011, 2026-12-22): same 3 scenes, dataset `landsat_ot_c2_l1`, account with M2M download access and an application token. `download-request` returns signed `landsatlook.usgs.gov` URLs that need no header and honor `Range`. Per-band files are the bundle's GeoTIFFs (88-104 MB each). Bundles are plain `.tar` (24 files: 11 bands, QA, angle bands, MTL, thumbnails and the scene's USGS STAC JSON). The first product run flagged size mismatches: `download-options` `filesize` under-reports bundles by 160-220 KB, while the tars were complete; the script now checks `Content-Length` and the product cells were rerun. eodag's `usgs` provider (`LANDSAT_C2L1`) takes the application token as its password, downloads the bundle as `<id>.tar.gz` (a plain tar), extracts it to `<id>.tar/` and keeps the archive (twice the disk); its `.downloaded` record does not match on rerun, so it downloads again. Baseline and stac-asset are on paper: both fetch STAC hrefs, which redirect to the ERS login page (KNOWLEDGE.md). Raw log: [`spikes/results/2026-12-22-r6-usgs.txt`](spikes/results/2026-12-22-r6-usgs.txt).
+
+R9 (TASK-008 quick check, 2026-12-22): CDSE `sentinel-1-grd`, 3 IW GRDH VV/VH items, stac-asset only (the source was the question; the tools behave as on R4 / R5 / R8). CDSE serves S1 GRD as COGs (item ids end in `_COG`), about 0.6-0.7 GB per polarization, plus a `Product` zip (1.2-1.4 GB) over HTTPS only; some scenes over the AOI are HH/HV only. The COGs carry 210 GCPs (EPSG:4326) and no geotransform: `proj:code` is null and the assets have no `proj:transform`, so they are in radar geometry and need a GCP warp before any grid assembly. Assets declare `nodata: 0` and `data_type: uint16`. Throughput: HTTPS about 5-6 MB/s, S3 about 15 MB/s. Raw log: [`spikes/results/2026-12-22-r9.txt`](spikes/results/2026-12-22-r9.txt).
 
 ### 3.4 Interrupt behavior on CDSE (R5)
 
@@ -457,6 +463,7 @@ GDAL windowed reads the bands one after the other; odc-stac reads them in parall
 - **CDSE S2 L2A (R5): complete.** STAC 1.1 with raster v2: each asset has `proj:code`, `proj:shape`, `proj:transform`, `nodata: 0`, `data_type: uint16` (plus `raster:scale` 0.0001 and `raster:offset` -0.1). odc-stac loads uint16 with nodata 0.
 - **PC S2 L2A (R1): no `nodata` or `data_type`.** `proj:shape` and `proj:transform` are on the assets and `proj:code` on the item, but the raster extension is not used. odc-stac falls back to float32 with no nodata: twice the memory, and the 0 fill value is not masked unless the caller passes `dtype` and `nodata`.
 - **CDSE Landsat C2 L1 (R6 item, TASK-010):** `proj:*`, `raster:scale` and `raster:offset` per asset; no `nodata` or `data_type`.
+- **CDSE S1 GRD (R9 item, TASK-008):** `nodata: 0`, `data_type: uint16`, `proj:shape`, but `proj:code` null and no `proj:transform`: the COGs are georeferenced by GCPs only, so `odc.stac.load()` cannot place them without a warp (PC S1 GRD is also GCP-based).
 - **Sidecar items** (frozen stage 02 contract): odc-stac ignored `proj:*` until the item declared the projection and raster extensions in `stac_extensions` ("Failed to auto-guess CRS/resolution."). A multi-band asset loads as `<key>.1`, `<key>.2`, so keeping the original band keys means one asset per band.
 
 ### 4.4 Findings
@@ -591,7 +598,118 @@ Not part of the choice: odc-stac and the server-side clients are path B backends
 
 ## 7. Draft stage 02 contract
 
-Inputs, outputs, errors and auth for stage 02. Filled in TASK-008.
+Decided with the user on 2026-12-22 (TASK-008). Signatures and shapes only; names marked "(DESIGN)" are settled in the stage 02 DESIGN. Respects the frozen 01 → 02 contract: raw files on disk, pystac at the boundary, an HTTPS path for every source, local sidecar items with original asset keys and `proj:*` / raster metadata.
+
+### 7.1 Scope
+
+- **Stage 02 is path A** (full download: assets or whole products). Path B (subset by time, bbox and bands, native-grid COGs with the same sidecar) becomes stage 03, after `stac-architecture` stage 03 picks the assembly tool.
+- **First sources:** PC S2 L2A, S1 GRD, Landsat C2 L2, S3 OLCI L2; CDSE S2 L1C / L2A, S3 OLCI L1, S1 GRD (COG, checked in §3.3, R9); USGS Landsat C2 L1 through M2M.
+- **CDSE transfer:** HTTPS by default (`alternate.https` + bearer token); S3 opt-in where egress is known to work. Whole products are HTTPS only.
+
+### 7.2 Public API
+
+Stateless functions in `geospatial_tools.stac.download`, with plain keyword parameters so a later job config can map onto them. Asset keys are `str`, so the catalog StrEnums pass through unchanged.
+
+```python
+def download_items(
+    items: Iterable[pystac.Item],
+    asset_keys: Sequence[str] | Mapping[str, Sequence[str]],  # one list, or {collection id: keys}
+    out_dir: Path,
+    granularity: Literal["asset", "product"] = "asset",
+    transfer: Literal["https", "s3"] = "https",
+    extract: bool = False,  # unpack whole products next to the archive
+    catalog: str | None = None,  # overrides detection from the item's links
+    credentials: Mapping[str, object] | None = None,  # per-catalog settings objects (DESIGN)
+    max_workers: int | None = None,  # lowers the per-provider caps
+) -> DownloadResult: ...
+
+
+@dataclass(frozen=True)
+class DownloadFailure:
+    item_id: str
+    asset_key: str
+    reason: str
+    retryable: bool
+
+
+@dataclass(frozen=True)
+class DownloadResult:
+    items: pystac.ItemCollection  # local items, sidecars written
+    failures: list[DownloadFailure]
+    manifest_path: Path
+
+    def raise_for_failures(self) -> None: ...  # raises DownloadError listing the failures
+```
+
+- **Provider detection:** from the item's root or self link (PC, CDSE, USGS catalog URLs); `catalog=` overrides it for items read from files without links.
+- **Input validation before any transfer:** a collection missing from an `asset_keys` mapping, an unknown catalog, or missing credentials raise immediately. An item without a requested key becomes a non-retryable failure.
+
+### 7.3 On-disk layout
+
+```text
+<out_dir>/
+  manifest.json                     # ItemCollection of this call's local items
+  <collection id>/<item id>/
+    <original file name>            # per asset: last path segment of the href
+    <item id>.zip | <item id>.tar   # granularity="product" (CDSE OData "$value" renamed to <item id>.zip)
+    <product folder>/               # extract=True only
+    <item id>.json                  # sidecar
+```
+
+### 7.4 Sidecar item
+
+- Clone of the source item. `assets` lists the downloaded assets plus thumbnail and metadata assets (downloaded too, for inspection), with original keys and relative local hrefs.
+- Each local asset keeps its remote origin in `alternate` (alternate-assets extension), with query strings removed: no SAS signature or signed M2M URL is ever written. The item gets a `via` link to the source item.
+- Metadata gaps are filled from the downloaded file's header, never overwriting provider values: `data_type`, `nodata`, `proj:code`, `proj:shape`, `proj:transform`, `file:size`. GCP-georeferenced files (S1 GRD, §4.3) get no invented CRS or transform. The projection, raster, file and alternate-assets extensions are declared so `odc.stac.load()` reads them (§4.3).
+- Whole products: the product asset (original key, e.g. CDSE `Product`) points to the local archive; `extract=True` adds band assets with their original keys pointing inside the extracted folder, matched by the path in the source href (DESIGN).
+
+### 7.5 Error behavior
+
+- **Transient errors** (HTTP 429, 5xx, timeouts, connection resets) retry with exponential backoff, honoring `Retry-After` (default 5 attempts), then get one more pass at the end of the call, after the other assets.
+- **Auth errors:** HTTP 401 refreshes the CDSE token once; a PC 403 re-signs the href once.
+- **Permanent errors** (HTTP 403 forbidden, e.g. CDSE Landsat L1; 404; missing asset key) fail fast as non-retryable failures with the provider's message.
+- **Per-asset failures never raise**: they are listed in `DownloadResult.failures`; `raise_for_failures()` is there for callers who want an exception.
+- **Writes are atomic** (temp file in the target folder, then rename). Sizes are checked against `file:size` or `Content-Length`, and checksums against `file:checksum` when the catalog gives one (CDSE multihash: MD5 on products, SHA3-256 on assets). A mismatch deletes the file and retries.
+- **Reruns** skip files that exist and pass the size (and checksum) check, retry the rest, and rewrite the sidecars. Interrupted files restart from zero (resume is in the Parking Lot).
+- **Logging:** stdlib `logging` (PLAN.md §3); hrefs are logged without query strings.
+
+### 7.6 Auth configuration
+
+Kept in the existing auth modules (`copernicus/auth.py`, `usgs_landsat/auth.py`), extended with a pydantic-settings model each (new dependency) and the spike findings. Resolution order: explicit arguments, then environment variables, then `.env`, then a prompt only in an interactive session (TTY or Jupyter kernel), otherwise an error naming the missing variable.
+
+| Provider | Variables                                                              | Behavior                                                                                                          |
+| -------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| PC       | none                                                                   | Sign hrefs at download time, not at search time (SAS tokens expire, §2.1)                                         |
+| CDSE     | `COPERNICUS_USERNAME`, `COPERNICUS_PASSWORD`                           | `cdse-public` password grant; refresh before the 10-minute expiry and on 401                                      |
+| CDSE S3  | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `COPERNICUS_S3_ENDPOINT` | Only with `transfer="s3"`; no eager client at import or `StacSearch` init                                         |
+| USGS     | `USGS_USERNAME`, `USGS_TOKEN`                                          | M2M `login-token`, scene list, `download-request`, plain GET on the signed URL, logout; needs M2M download access |
+
+### 7.7 Concurrency
+
+A thread pool over (item, asset) pairs with per-provider caps: CDSE 4 (connection quota), USGS 2, PC 8. `max_workers` lowers them (login nodes).
+
+### 7.8 Current API during the transition
+
+`StacSearch.download_*`, `AbstractStacWrapper.download` and `download_and_process_sentinel2_asset` become thin wrappers: they call `download_items` and build `Asset` from the returned local items. Provider branches, `download_url_s3` and the eager S3 client go. `stac-architecture` removes the wrappers when it retires `Asset`.
+
+### 7.9 Delivery
+
+Three PRs, one provider slice each, about 1,300 counted lines in total:
+
+| PR  | Content                                                                                                                          | Estimate |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Core: `download_items`, layout, sidecar and metadata fill, atomic writes, size and checksum, retries, thread pool; PC end to end | 450-600  |
+| 2   | CDSE: auth settings, token refresh, HTTPS default, S3 opt-in, whole products and `extract`                                       | 350-450  |
+| 3   | USGS M2M client; thin wrappers over the current API                                                                              | 300-400  |
+
+Tests: integration tests against a local HTTP server fixture (real files in `tmp_path`) for retries, atomic writes, integrity, sidecars and reruns; a patched boto3 client for S3; one online test per provider, skipped without credentials.
+
+### 7.10 Cross-plan items (`stac-architecture`)
+
+- Its stage 01 (sensor module moves) merges before stage 02 edits `src/`; stage 02 DESIGN can start now.
+- Its stage 02 should provide project-wide canonical band StrEnums mapped to each catalog's enum; download takes the resolved keys.
+- Its stage 05 default "Landsat L1 from Copernicus" no longer holds: CDSE blocks the download (§3.3); the raw-file source is USGS M2M (§3.5).
+- Path B (stage 03 here) and its stage 04 both build on odc-stac: path B on the native grid from remote items, its stage 04 on a target grid from local items.
 
 ## 8. Integration: consumers and adopt vs build
 
