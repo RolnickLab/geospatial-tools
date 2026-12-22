@@ -67,7 +67,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 8. Open Questions
 
-- [ ] USGS M2M access for Landsat C2 L1 raw files: activate the M2M download role on the USGS ERS account and create an application token (owner: user), then integrate the token and spike R6 from USGS (owner: agent; blocks: a raw-file Landsat 8/9 L1 source, `stac-architecture` stage 05).
+- [ ] USGS M2M access for Landsat C2 L1 raw files: activate the M2M download role on the USGS ERS account and create an application token (owner: user, done 2026-12-22), then integrate the token and spike R6 from USGS (owner: agent, TASK-011; blocks: a raw-file Landsat 8/9 L1 source, `stac-architecture` stage 05).
 
 ## 9. Decisions & Learnings
 
@@ -90,3 +90,5 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-22: CDSE `landsat-c2-l1-oli-tirs` starts 2014-12-14 and has 3 Landsat 8/9 L1TP items over the spike AOI in July 2024, so R6 moves to CDSE (TASK-010, run before TASK-005). TASK-010 and TASK-005 to 008 form the third PR, on branch `stac-download-research-3`.
 - 2026-12-22 (TASK-010): CDSE Landsat C2 L1 cannot be downloaded with a general account (HTTP 403 `DAT-ZIP-608`, S3 `AccessDenied`); download is reserved for Copernicus Services and Collaborative Ground Segments. Closes the open question: no free Landsat 8/9 L1 raw-file source is known; openEO and Sentinel Hub process it server-side for all users. This is the answer `stac-architecture` stage 05 was blocked on.
 - 2026-12-22: R6 Landsat L1 added to TASK-006 (openEO, Sentinel Hub, Earth Engine). USGS M2M (account activation, then token integration and an R6 spike) is the remaining raw-file route; tracked in Open Questions.
+- 2026-12-22: USGS M2M download works with the user's ERS account (permissions `user`, `download`, `order`): `download-request` returns signed `landsatlook.usgs.gov` URLs for per-band files and the product bundle, readable with a plain GET. USGS M2M is a raw-file Landsat 8/9 L1 source; the R6 USGS spike remains (Open Questions). Token setup documented in the root `README.md`.
+- 2026-12-22: R6 USGS M2M spike added as TASK-011 (new script and eodag `usgs` provider), in PR 3 before TASK-006. The user accepted PR 3 going to about 840 counted lines (over the 800 recommended limit, under the 1200 cap) so TASK-007 scores R6 with a raw-file source.

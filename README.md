@@ -89,6 +89,27 @@ To access the Copernicus Data Space Ecosystem (CDSE) for searching and downloadi
 
     You can use the [.env.example](.env.example) file as a baseline to create your own `.env` file.
 
+### USGS Landsat (M2M API)
+
+Searching the USGS Landsat STAC catalog is anonymous. Downloading needs the Machine-to-Machine (M2M) API.
+
+1. **Register**: Create an EROS Registration System (ERS) account at [https://ers.cr.usgs.gov/](https://ers.cr.usgs.gov/).
+
+2. **Request M2M access**: On your ERS profile, use "Request Access" and ask for the M2M API with download access.
+    Review takes 24 to 48 business hours. Without it, M2M login works but downloads fail with HTTP 403.
+
+3. **Create an application token**: On the ERS profile page, under "Application Tokens", click "Create Application
+    Token". Set a "Token Name", an optional "Token Expiration", and allow only the "M2M API" scope. Copy the token right
+    away: it is hidden after 60 seconds and cannot be shown again. Each account can hold up to 10 tokens, revocable from
+    the profile page. Details: [M2M Application Token Documentation](https://www.usgs.gov/media/files/m2m-application-token-documentation).
+
+4. **Environment Variables**:
+
+    ```bash
+    export USGS_USERNAME="your_ers_username"
+    export USGS_TOKEN="your_application_token"
+    ```
+
 ## 📖 Project Usage
 
 ## 🌐 Environment & Portability Note

@@ -7,7 +7,7 @@
 ## 2. Context & References
 
 - **Plan section:** DESIGN.md step 6.
-- **Upstream tasks:** TASK-003, TASK-005
+- **Upstream tasks:** TASK-003, TASK-005, TASK-011
     - TASK-003 provides `spikes/common.py` (`ROWS`, `STREAM_AOI`, `search_items`, `check_output`), README setup, and the recording table.
     - TASK-005 provides subset-to-disk COGs of R1 and R5 over `STREAM_AOI` in `data/spikes/streaming/`, used as the raw reference for V1.
 - **Key files:** `01-research/RESEARCH.md` (§2 server-side desk scores and credentials checklist), `spikes/`.

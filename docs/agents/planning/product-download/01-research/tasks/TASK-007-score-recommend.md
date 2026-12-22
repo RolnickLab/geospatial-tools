@@ -7,7 +7,7 @@
 ## 2. Context & References
 
 - **Plan section:** DESIGN.md step 7.
-- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006, TASK-009, TASK-010
+- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006, TASK-009, TASK-010, TASK-011
     - TASK-002: §2 desk scores (M1-M5, nice-to-haves, S1-S5, V1-V4) and the format inventory per row.
     - TASK-004: §3 download spike results per tool × row × granularity × transfer.
     - TASK-005: §4 streaming results per format.

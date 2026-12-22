@@ -35,10 +35,16 @@
 - **USGS Landsat (`landsatlook.usgs.gov/stac-server`):** search is anonymous; downloads need the M2M API (checked 2026-12-22).
     - M2M `login-token` takes `USGS_USERNAME` plus an ERS application token (`USGS_TOKEN`). An account with only the `user`
         permission (M2M `permissions`) can search but gets HTTP 403 HTML on `download-options`: M2M download access must be
-        requested on the ERS profile ("Request Access", reviewed in 24 to 48 business hours).
+        requested on the ERS profile ("Request Access", reviewed in 24 to 48 business hours). Once granted,
+        `permissions` returns `user`, `download`, `order`.
     - STAC asset hrefs ignore the M2M `X-Auth-Token` header and redirect to the ERS login page (HTTP 200, HTML), so
         `build_usgs_session()` in `stac/usgs_landsat/auth.py` cannot download them; downloads go through M2M
         `download-options` / `download-request`.
+    - Download flow (verified 2026-12-22 on `landsat_ot_c2_l1`): `scene-list-add` (`idField: displayId`) →
+        `download-options` (`includeSecondaryFileGroups: true`) lists the product bundle (about 1.2 GB) and per-band files
+        under `secondaryDownloads` (e.g. `..._B4.TIF`, 88 MB) → `download-request` returns `availableDownloads[].url` on
+        `landsatlook.usgs.gov`. That URL is signed: a plain GET with no header works and honors `Range` (HTTP 206). Keep
+        its query string out of logs.
 
 ## Known Issues & Fixes
 
