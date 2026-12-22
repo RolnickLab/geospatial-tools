@@ -20,8 +20,9 @@ USGS_STAC_URL = "https://landsatlook.usgs.gov/stac-server"
 
 # Montreal area: small enough for quick searches, covered by every collection below.
 AOI_BBOX = (-73.75, 45.45, -73.45, 45.65)
-# A few km inside AOI_BBOX, for windowed and server-side requests.
-STREAM_AOI = (-73.60, 45.49, -73.55, 45.52)
+# About 4 x 3 km inside AOI_BBOX and inside every R1 / R5 item footprint (T18TWR and T18TXR overlap), for windowed
+# and server-side requests.
+STREAM_AOI = (-73.68, 45.515, -73.63, 45.545)
 SUMMER_2024 = "2024-07-01/2024-07-31"
 
 DEFAULT_MAX_ITEMS = 3

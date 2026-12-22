@@ -10,6 +10,8 @@
     - No whole-product asset: items expose individual files (COG, NetCDF, XML) only. No `file:size`.
     - SAS tokens returned by the token endpoint expired 45 minutes after the request (observed 2026-12-21). Hrefs
         are signed at search time, so a long gap before download can fail.
+    - `sentinel-2-l2a` assets carry no `nodata` or `data_type` (no raster extension): `odc.stac.load()` returns float32
+        with no nodata unless `dtype` / `nodata` are passed (2026-12-22). CDSE S2 assets carry both.
 - **Copernicus Data Space Ecosystem (CDSE):** Added in Feb 2026.
     - STAC API used by the code: `https://stac.dataspace.copernicus.eu/v1/` (`COPERNICUS_API` in `stac/core.py`).
         `https://catalogue.dataspace.copernicus.eu/stac` is a separate endpoint ("asset-level STAC catalogue",
@@ -20,6 +22,8 @@
         `{"code":"DAT-ZIP-604","message":"Token not found"}`; with one it supports range requests (HTTP 206).
     - Whole products are one asset, `Product` (Sentinel-2) or `product` (Sentinel-3 OLCI): an HTTPS OData zip with
         `file:size` and `file:checksum`, and no S3 alternate.
+    - GDAL range reads work on the `alternate.https` hrefs with `GDAL_HTTP_HEADERS="Authorization: Bearer <token>"`, and on
+        `s3://` hrefs with `AWS_S3_ENDPOINT` (host only) and `AWS_VIRTUAL_HOSTING=FALSE` (2026-12-22).
     - Paging through search results can return HTTP 429 `{"error":"WAF","message":"Rate limit exceeded"}`. Ask for
         all needed items in one page (`limit`).
     - Quotas: 4 concurrent download connections per user; access tokens last 10 minutes (CDSE Quotas page).
@@ -28,6 +32,13 @@
         over HTTPS and `AccessDenied` over S3 (reproduced 2026-12-22). openEO and Sentinel Hub can process it for all users.
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
     - Implementation: `src/geospatial_tools/stac/copernicus/auth.py` and `src/geospatial_tools/stac/copernicus/constants.py`
+- **USGS Landsat (`landsatlook.usgs.gov/stac-server`):** search is anonymous; downloads need the M2M API (checked 2026-12-22).
+    - M2M `login-token` takes `USGS_USERNAME` plus an ERS application token (`USGS_TOKEN`). An account with only the `user`
+        permission (M2M `permissions`) can search but gets HTTP 403 HTML on `download-options`: M2M download access must be
+        requested on the ERS profile ("Request Access", reviewed in 24 to 48 business hours).
+    - STAC asset hrefs ignore the M2M `X-Auth-Token` header and redirect to the ERS login page (HTTP 200, HTML), so
+        `build_usgs_session()` in `stac/usgs_landsat/auth.py` cannot download them; downloads go through M2M
+        `download-options` / `download-request`.
 
 ## Known Issues & Fixes
 

@@ -128,7 +128,7 @@ Each step becomes one task file in `tasks/`. Steps 9 and 10 were added later: st
 2. ✅ **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
 3. ✅ **Run tracer bullet**: create `spikes/common.py` and `spikes/README.md`; run R1 with baseline and the first shortlisted tool; fix the recording format in RESEARCH.md §3.
 4. ✅ **Run local download spikes**: remaining rows × shortlist, per-asset and whole-product where offered, each with a README how-to.
-5. **Run streaming spikes**: R1 and R5, windowed read and subset-to-disk, each with a README how-to; record S1-S5 in RESEARCH.md §4.
+5. ✅ **Run streaming spikes**: R1 and R5, windowed read and subset-to-disk, each with a README how-to; record S1-S5 in RESEARCH.md §4.
 6. **Run server-side spikes**: openEO, Sentinel Hub, Earth Engine on the same AOI, each with a README how-to; record V1-V4 in RESEARCH.md §5.
 7. **Score and recommend**: RESEARCH.md §6, comparison table including the §8 adopt-vs-build estimates, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
 8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.

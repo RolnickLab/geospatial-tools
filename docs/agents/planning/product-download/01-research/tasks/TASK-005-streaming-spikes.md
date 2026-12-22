@@ -26,12 +26,12 @@
 
 ## 3. Subtasks
 
-- [ ] 1. Create `spikes/streaming_windowed.py`: rasterio / rioxarray windowed read over `/vsicurl/` (or the provider's HTTPS path) for 2 bands; optional `--write-cog` writes the subset plus a sidecar STAC item JSON referencing the source item.
-- [ ] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac, compute the AOI subset (stackstac is desk-only, see `RESEARCH.md` §2.3). Also record whether CDSE S2 items carry complete `proj:*` and `raster:bands` (`nodata`, `dtype`) metadata needed by `odc.stac.load()` (cross-plan input for `stac-architecture` stages 03 and 04).
-- [ ] 3. Measure wall time and network bytes (e.g. `psutil.net_io_counters` delta, approximate) and compare with the full-asset size from a HEAD request or §3.
-- [ ] 4. Test token expiry handling on paper (docs) and, if cheap, by reusing an expired PC signature; record the result.
-- [ ] 5. Record desk notes for non-COG formats: NetCDF (R7 / R8) with VirtualiZarr / kerchunk, JP2 in SAFE.
-- [ ] 6. Fill `RESEARCH.md` §4 (S1-S5 per format) and add README how-tos.
+- [x] 1. Create `spikes/streaming_windowed.py`: rasterio / rioxarray windowed read over `/vsicurl/` (or the provider's HTTPS path) for 2 bands; optional `--write-cog` writes the subset plus a sidecar STAC item JSON referencing the source item.
+- [x] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac, compute the AOI subset (stackstac is desk-only, see `RESEARCH.md` §2.3). Also record whether CDSE S2 items carry complete `proj:*` and `raster:bands` (`nodata`, `dtype`) metadata needed by `odc.stac.load()` (cross-plan input for `stac-architecture` stages 03 and 04).
+- [x] 3. Measure wall time and network bytes (e.g. `psutil.net_io_counters` delta, approximate) and compare with the full-asset size from a HEAD request or §3.
+- [x] 4. Test token expiry handling on paper (docs) and, if cheap, by reusing an expired PC signature; record the result.
+- [x] 5. Record desk notes for non-COG formats: NetCDF (R7 / R8) with VirtualiZarr / kerchunk, JP2 in SAFE.
+- [x] 6. Fill `RESEARCH.md` §4 (S1-S5 per format) and add README how-tos.
 
 ## 4. Requirements & Constraints
 
@@ -41,11 +41,11 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Both scripts run on R1 and R5 and print one Markdown row per item (result, wall time, bytes, full-asset size).
-- [ ] AC-2: `--write-cog` output passes `check_output` and has a sidecar STAC item whose links point to the source item.
-- [ ] AC-3: §4 scores S1-S5 for COG (R1), JP2 in SAFE (R5) and NetCDF (desk), each with evidence.
-- [ ] AC-4: README how-tos for both scripts.
-- [ ] AC-5: Pre-commit passes; no secrets; no em dashes.
+- [x] AC-1: Both scripts run on R1 and R5 and print one Markdown row per item (result, wall time, bytes, full-asset size).
+- [x] AC-2: `--write-cog` output passes `check_output` and has a sidecar STAC item whose links point to the source item.
+- [x] AC-3: §4 scores S1-S5 for COG (R1), JP2 in SAFE (R5) and NetCDF (desk), each with evidence.
+- [x] AC-4: README how-tos for both scripts.
+- [x] AC-5: Pre-commit passes; no secrets; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -68,4 +68,11 @@ uv run pre-commit run --files $S/*.py $S/README.md docs/agents/planning/product-
     git commit -m "docs(research): streaming access spikes on PC COG and CDSE JP2 (closes TASK-005)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- `STREAM_AOI` moved to (-73.68, 45.515, -73.63, 45.545): the old box was inside only the T18TXR item of each row, so 2 of 3 items would have read nothing. Not used by any earlier task.
+- R5 run over both HTTPS and S3 (the task named HTTPS or the provider path); `streaming_lazy.py` takes `--transfer` too.
+- Token expiry (subtask 4) on paper only: a real PC SAS expiry test needs a 45-minute wait.
+- Subset sidecar extended beyond the task: `proj:*`, `nodata`, `data_type`, a `bands` list and declared extensions, so it meets the frozen stage 02 sidecar shape and reloads with `odc.stac.load()`; finding recorded in §4.3.
+- Bytes are a machine-wide `psutil` delta; GDAL windowed times include two 1-byte size requests per item.
+- `streaming_lazy.py` rows omit the full-asset size (AC-1): the same items and bands are sized by `streaming_windowed.py`.

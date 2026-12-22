@@ -59,6 +59,30 @@ uv run --with eodag --env-file .env python docs/agents/planning/product-download
 - Expected output: 3 table rows; files land in `--out/<item id>/<product title>/`, plus a `.downloaded` record eodag uses to skip finished products.
 - CDSE over HTTPS (`cop_dataspace`) has no per-asset entries: `--granularity asset` downloads the whole product, and the result says so.
 
+## Streaming: GDAL windowed reads
+
+Reads only the `STREAM_AOI` window of the row's two band assets from the remote files, without downloading them. R1 (PC COG) and R5 (CDSE JP2).
+
+```bash
+GEO_LOG_LEVEL=WARNING uv run --env-file .env python docs/agents/planning/product-download/01-research/spikes/streaming_windowed.py --row R5 --transfer https --out data/spikes/streaming --write-cog
+```
+
+- CDSE over HTTPS passes the token in `GDAL_HTTP_HEADERS` on the `alternate.https` href; over S3 it reads `s3://` hrefs through `COPERNICUS_S3_ENDPOINT` and the AWS keys.
+- Expected output: 3 table rows with `ok: 2 x 396 x 340 px`, the MB received (approximate, whole machine) and the full size of both band files.
+- `--write-cog` writes `<item id>_subset.tif` (2-band COG) and `<item id>_subset.json` (STAC item with a `derived_from` link to the source item) in `--out`.
+
+## Streaming: odc-stac
+
+Loads the same window lazily with `odc.stac.load()`, then computes it, and reports which `proj:*`, `nodata` and `data_type` fields each item lacks.
+
+```bash
+GEO_LOG_LEVEL=WARNING uv run --with odc-stac --env-file .env python docs/agents/planning/product-download/01-research/spikes/streaming_lazy.py --row R1
+```
+
+- PC hrefs are signed with `patch_url`; CDSE uses the same GDAL settings as the windowed script, through `odc.stac.configure_rio`.
+- Expected output: 3 table rows with `ok: 2 bands, ...`. R1 prints `float32, nodata None` and lists `nodata, data_type` as missing; R5 prints `uint16, nodata 0` and no gaps.
+- Writes nothing to disk.
+
 ## Full matrix
 
 `run_matrix.sh <log file>` runs every cell twice, then the interrupt tests. It needs tens of GB and a few hours; logs of the 2026-12-21 run are in `results/`.
