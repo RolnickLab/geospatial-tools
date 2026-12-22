@@ -25,12 +25,12 @@ Every shortlisted tool is tried on every spike row locally, per-asset and whole-
 
 ## 3. Subtasks
 
-- [ ] 1. Create `spikes/<tool>_download.py` for each remaining shortlisted tool.
-- [ ] 2. Check free disk space before R7 / R8 (Sentinel-3 products are hundreds of MB to GB each).
-- [ ] 3. Run every tool × row, per-asset and whole-product where the provider offers both; CDSE rows over HTTPS and S3 separately.
-- [ ] 4. For each cell, rerun once and interrupt once to record rerun and resume behavior.
-- [ ] 5. Fill `RESEARCH.md` §3; mark cells a tool cannot do as "not supported" with evidence and cells a provider does not offer as "not offered".
-- [ ] 6. Add a how-to per new script to `spikes/README.md`.
+- [x] 1. Create `spikes/<tool>_download.py` for each remaining shortlisted tool.
+- [x] 2. Check free disk space before R7 / R8 (Sentinel-3 products are hundreds of MB to GB each).
+- [x] 3. Run every tool × row, per-asset and whole-product where the provider offers both; CDSE rows over HTTPS and S3 separately.
+- [x] 4. For each cell, rerun once and interrupt once to record rerun and resume behavior.
+- [x] 5. Fill `RESEARCH.md` §3; mark cells a tool cannot do as "not supported" with evidence and cells a provider does not offer as "not offered".
+- [x] 6. Add a how-to per new script to `spikes/README.md`.
 
 ## 4. Requirements & Constraints
 
@@ -40,11 +40,11 @@ Every shortlisted tool is tried on every spike row locally, per-asset and whole-
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Every tool × row × granularity × transfer cell in §3 is filled: ok with details, verbatim error, "not supported" or "not offered".
-- [ ] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
-- [ ] AC-3: Every script has a README how-to with prerequisites, command, expected output and cleanup.
-- [ ] AC-4: No token or signed query string in outputs, `RESEARCH.md` or README.
-- [ ] AC-5: Pre-commit passes on `spikes/` and `RESEARCH.md`; no em dashes.
+- [x] AC-1: Every tool × row × granularity × transfer cell in §3 is filled: ok with details, verbatim error, "not supported" or "not offered".
+- [x] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
+- [x] AC-3: Every script has a README how-to with prerequisites, command, expected output and cleanup.
+- [x] AC-4: No token or signed query string in outputs, `RESEARCH.md` or README.
+- [x] AC-5: Pre-commit passes on `spikes/` and `RESEARCH.md`; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -68,4 +68,11 @@ grep -rnE 'sig=|se=20' $S docs/agents/planning/product-download/01-research/RESE
     git commit -m "docs(research): local download spikes across all rows (closes TASK-004)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- Interrupt tests ran on R5 only (every tool, transfer and granularity that can be interrupted), not on every cell: the behavior depends on the tool and transfer, not the row, and per-cell interrupts would have added hours of downloads. R1 interrupts are in TASK-003.
+- Harness fixes after the first pass: product-aware output check (zip signature, data files only), eodag asset-key map, stac-asset `s3_requester_pays=True` to sign S3 requests. Affected cells were rerun (`results/2026-12-21-fixes.txt`) or rechecked on disk.
+- stac-asset whole product over S3 is reported "not offered" by the script; rerun on R4 only, R5 and R8 use the same code path.
+- R6 not run (no M2M credentials, no free alternative source).
+- `docs/agents/KNOWLEDGE.md` updated with the CDSE and PC quirks found in TASK-002 to TASK-004 and the CDSE STAC URL fix (AGENTS.md asks to record catalog quirks there).
+- Added `run_matrix.sh` and the raw logs in `spikes/results/` so the matrix can be reproduced and checked.

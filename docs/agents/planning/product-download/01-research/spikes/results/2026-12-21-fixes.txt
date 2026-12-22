@@ -1,0 +1,131 @@
+### R2 eodag asset https [first] 18:25:50
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240710T225246_20240710T225311_054705_06A901 | ok (from_pystac) | 62.2 | 1249.2 | 2 x .tiff | no |
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240716T105635_20240716T105704_054785_06ABCA | ok (from_pystac) | 62.4 | 1388.2 | 2 x .tiff | no |
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240717T224435_20240717T224500_054807_06AC95 | ok (from_pystac) | 53.3 | 1223.8 | 2 x .tiff | no |
+### R2 eodag asset https [rerun] 18:28:51
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240710T225246_20240710T225311_054705_06A901 | ok (from_pystac) | 2.1 | 1249.2 | 2 x .tiff | no |
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240716T105635_20240716T105704_054785_06ABCA | ok (from_pystac) | 1.8 | 1388.2 | 2 x .tiff | no |
+| eodag | 4.12.1 | asset | HTTPS | S1A_IW_GRDH_1SDV_20240717T224435_20240717T224500_054807_06AC95 | ok (from_pystac) | 2.0 | 1223.8 | 2 x .tiff | no |
+### R3 eodag asset https [first] 18:29:00
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_014028_20240701_02_T1 | ok (from_pystac) | 10.9 | 185.9 | 2 x .tif | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_014029_20240701_02_T1 | ok (from_pystac) | 10.6 | 191.5 | 2 x .tif | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_015028_20240708_02_T1 | ok (from_pystac) | 8.6 | 190.6 | 2 x .tif | no |
+### R3 eodag asset https [rerun] 18:29:34
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_014028_20240701_02_T1 | ok (from_pystac) | 2.1 | 185.9 | 2 x .tif | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_014029_20240701_02_T1 | ok (from_pystac) | 1.9 | 191.5 | 2 x .tif | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L2SP_015028_20240708_02_T1 | ok (from_pystac) | 1.9 | 190.6 | 2 x .tif | no |
+### R7 eodag asset https [first] 18:29:43
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_2_WFR_20240703T152559_20240703T152859_0180_095_011_2160 | ok (from_pystac) | 3.4 | 7.7 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_2_WFR_20240705T151226_20240705T151526_0179_114_182_2160 | ok (from_pystac) | 3.0 | 11.2 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_2_WFR_20240707T152214_20240707T152514_0180_095_068_2160 | ok (from_pystac) | 3.2 | 18.8 | 2 x .nc | no |
+### R7 eodag asset https [rerun] 18:29:56
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_2_WFR_20240703T152559_20240703T152859_0180_095_011_2160 | ok (from_pystac) | 1.9 | 7.7 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_2_WFR_20240705T151226_20240705T151526_0179_114_182_2160 | ok (from_pystac) | 1.3 | 11.2 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_2_WFR_20240707T152214_20240707T152514_0180_095_068_2160 | ok (from_pystac) | 1.4 | 18.8 | 2 x .nc | no |
+### R4 eodag asset https (note check) [first] 18:30:04
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 3.8 | 784.2 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.2 | 718.7 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.3 | 756.6 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+### R4 eodag asset https (note check) [rerun] 18:30:16
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 3.4 | 784.2 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.2 | 718.7 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.2 | 756.6 | 2 x (none), 1 x .html, 42 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 13 x .xml, 1 x .xsd, 1 x .xsl | no |
+### R5 eodag asset https (note check) [first] 18:30:27
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 3.8 | 1059.5 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.5 | 927.4 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.7 | 1010.3 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+### R5 eodag asset https (note check) [rerun] 18:30:39
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 4.0 | 1059.5 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.5 | 927.4 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+| eodag | 4.12.1 | asset | HTTPS | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 2.9 | 1010.3 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+### R8 eodag asset https (note check) [first] 18:30:52
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 1.9 | 912.6 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 0.5 | 847.1 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 0.5 | 921.2 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+### R8 eodag asset https (note check) [rerun] 18:30:59
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 1.9 | 912.6 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+| eodag | 4.12.1 | asset | HTTPS | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 0.6 | 847.1 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+| eodag | 4.12.1 | asset | HTTPS | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok, whole product downloaded (no assets to filter) (eodag search by id) | 0.5 | 921.2 | 1 x .jpg, 50 x .nc, 1 x .xml | no |
+### R5 eodag asset s3 [first] 18:31:06
+| eodag | 4.12.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok (eodag search by id) | 12.2 | 237.9 | 2 x .jp2 | no |
+| eodag | 4.12.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok (eodag search by id) | 10.3 | 227.4 | 2 x .jp2 | no |
+| eodag | 4.12.1 | asset | S3 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok (eodag search by id) | 11.0 | 231.6 | 2 x .jp2 | no |
+### R5 eodag asset s3 [rerun] 18:31:43
+| eodag | 4.12.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok (eodag search by id) | 12.0 | 475.9 | 4 x .jp2 | no |
+| eodag | 4.12.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok (eodag search by id) | 10.3 | 454.8 | 4 x .jp2 | no |
+| eodag | 4.12.1 | asset | S3 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok (eodag search by id) | 10.3 | 463.2 | 4 x .jp2 | no |
+### R8 eodag asset s3 [first] 18:32:19
+| eodag | 4.12.1 | asset | S3 | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok (eodag search by id) | 5.2 | 57.3 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | S3 | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok (eodag search by id) | 5.1 | 53.9 | 2 x .nc | no |
+| eodag | 4.12.1 | asset | S3 | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok (eodag search by id) | 4.9 | 58.2 | 2 x .nc | no |
+### R8 eodag asset s3 [rerun] 18:32:38
+| eodag | 4.12.1 | asset | S3 | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok (eodag search by id) | 5.2 | 114.5 | 4 x .nc | no |
+| eodag | 4.12.1 | asset | S3 | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok (eodag search by id) | 5.1 | 107.7 | 4 x .nc | no |
+| eodag | 4.12.1 | asset | S3 | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok (eodag search by id) | 5.2 | 116.5 | 4 x .nc | no |
+### R4 stac-asset asset s3 [first] 18:32:57
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918 | ok | 14.7 | 226.9 | 2 x .jp2 | yes (S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918 | ok | 13.9 | 216.1 | 2 x .jp2 | yes (S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744 | ok | 14.7 | 219.3 | 2 x .jp2 | yes (S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744.json) |
+### R4 stac-asset asset s3 [rerun] 18:33:43
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918 | ok | 0.1 | 226.9 | 2 x .jp2 | yes (S2B_MSIL1C_20240703T154819_N0510_R054_T18TWR_20240703T192918.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918 | ok | 0.0 | 216.1 | 2 x .jp2 | yes (S2B_MSIL1C_20240703T154819_N0510_R054_T18TXR_20240703T192918.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744 | ok | 0.0 | 219.3 | 2 x .jp2 | yes (S2A_MSIL1C_20240708T154941_N0510_R054_T18TWR_20240708T193744.json) |
+### R5 stac-asset asset s3 [first] 18:33:46
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 15.6 | 237.9 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 15.1 | 227.4 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 15.0 | 231.6 | 2 x .jp2 | yes (S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851.json) |
+### R5 stac-asset asset s3 [rerun] 18:34:35
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 0.0 | 237.9 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 0.0 | 227.4 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329.json) |
+| stac-asset | 0.4.8 | asset | S3 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 0.0 | 231.6 | 2 x .jp2 | yes (S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851.json) |
+### R8 stac-asset asset s3 [first] 18:34:37
+| stac-asset | 0.4.8 | asset | S3 | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok | 4.4 | 57.3 | 2 x .nc | yes (S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004.json) |
+| stac-asset | 0.4.8 | asset | S3 | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok | 4.3 | 53.9 | 2 x .nc | yes (S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004.json) |
+| stac-asset | 0.4.8 | asset | S3 | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok | 4.6 | 58.2 | 2 x .nc | yes (S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004.json) |
+### R8 stac-asset asset s3 [rerun] 18:34:54
+| stac-asset | 0.4.8 | asset | S3 | S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004 | ok | 0.0 | 57.3 | 2 x .nc | yes (S3A_OL_1_EFR____20240701T151611_20240701T151911_20240920T192723_0179_114_125_2160_MAR_R_NT_004.json) |
+| stac-asset | 0.4.8 | asset | S3 | S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004 | ok | 0.0 | 53.9 | 2 x .nc | yes (S3A_OL_1_EFR____20240702T145000_20240702T145300_20240920T181315_0179_114_139_2160_MAR_R_NT_004.json) |
+| stac-asset | 0.4.8 | asset | S3 | S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004 | ok | 0.0 | 58.2 | 2 x .nc | yes (S3B_OL_1_EFR____20240703T152559_20240703T152859_20240921T185341_0179_095_011_2160_MAR_R_NT_004.json) |
+### R4 stac-asset product s3 [first] 18:34:57
+| stac-asset | 0.4.8 | product | S3 | - | not offered: product asset has no S3 href | - | - | - | - |
+### R4 stac-asset product s3 [rerun] 18:34:59
+| stac-asset | 0.4.8 | product | S3 | - | not offered: product asset has no S3 href | - | - | - | - |
+### INTERRUPT baseline asset s3 18:35:00
+files after SIGINT at 15 s:
+  107795267 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329_B04_10m.jp2
+  130146237 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329_B08_10m.jp2
+rerun:
+| baseline | 0.2.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 13.7 | 237.9 | 2 x .jp2 | no |
+### INTERRUPT stac-asset asset https 18:35:46
+files after SIGINT at 15 s:
+  69481133 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B04_10m.jp2
+  112696385 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B08_10m.jp2
+rerun:
+| stac-asset | 0.4.8 | asset | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | T18TWR_20240703T154819_B04_10m.jp2: unreadable raster (truncated?): Read failed. See previous exception for details.; T18TWR_20240703T154819_B08_10m.jp2: unreadable raster (truncated?): Read failed. See previous exception for details. | 0.0 | 182.2 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.json) |
+### INTERRUPT stac-asset asset s3 18:38:05
+files after SIGINT at 15 s:
+  95511565 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B04_10m.jp2
+  96577237 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B08_10m.jp2
+rerun:
+| stac-asset | 0.4.8 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | T18TWR_20240703T154819_B04_10m.jp2: unreadable raster (truncated?): Read failed. See previous exception for details.; T18TWR_20240703T154819_B08_10m.jp2: unreadable raster (truncated?): Read failed. See previous exception for details. | 0.0 | 192.1 | 2 x .jp2 | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.json) |
+### INTERRUPT stac-asset product https 18:38:53
+files after SIGINT at 15 s:
+  17022199 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/$value
+rerun:
+| stac-asset | 0.4.8 | product | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | $value: invalid zip | 0.0 | 17.0 | 1 x (none) | yes (S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.json) |
+### INTERRUPT eodag asset s3 18:40:56
+files after SIGINT at 15 s:
+  107795267 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B04_10m.jp2
+  130146237 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/T18TWR_20240703T154819_B08_10m.jp2
+rerun:
+| eodag | 4.12.1 | asset | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok (eodag search by id) | 11.2 | 475.9 | 4 x .jp2 | no |
+### INTERRUPT eodag product https 18:41:47
+files after SIGINT at 15 s:
+  7143424 S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329/S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329.zip
+rerun:
+| eodag | 4.12.1 | product | HTTPS | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok (eodag search by id) | 247.3 | 1059.5 | 2 x (none), 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 14 x .xml, 3 x .xsd, 1 x .xsl | no |
+### INTERRUPT eodag product s3 18:51:46
+files after SIGINT at 15 s:
+rerun:
+| eodag | 4.12.1 | product | S3 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok (eodag search by id) | 43.3 | 1059.5 | 1 x .html, 68 x .jp2, 2 x .jpg, 3 x .png, 1 x .safe, 10 x .xml, 3 x .xsd, 1 x .xsl | no |
+### DONE 18:54:12
