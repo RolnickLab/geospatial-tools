@@ -21,12 +21,12 @@
 
 ## 3. Subtasks
 
-- [ ] 1. Build one comparison table per track (download, streaming, server-side) from §2-§5, updating desk scores with spike evidence.
-- [ ] 2. Answer per-asset vs whole-product: what each provider offers and what each tool handles.
-- [ ] 3. State where streaming fits (per format) and where server-side services fit.
-- [ ] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost from §8: adopt-vs-build counted-line ranges per option).
-- [ ] 5. List findings that need HPC confirmation (for the Parking Lot item).
-- [ ] 6. Evaluate a two-path design: (A) full product download, (B) subset by time, bbox and bands written as native-grid raw files with the same sidecar format. For each source and format, state which paths are feasible and at what cost (§3, §4, §5), and whether stage 02 should offer both.
+- [x] 1. Build one comparison table per track (download, streaming, server-side) from §2-§5, updating desk scores with spike evidence.
+- [x] 2. Answer per-asset vs whole-product: what each provider offers and what each tool handles.
+- [x] 3. State where streaming fits (per format) and where server-side services fit.
+- [x] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost from §8: adopt-vs-build counted-line ranges per option).
+- [x] 5. List findings that need HPC confirmation (for the Parking Lot item).
+- [x] 6. Evaluate a two-path design: (A) full product download, (B) subset by time, bbox and bands written as native-grid raw files with the same sidecar format. For each source and format, state which paths are feasible and at what cost (§3, §4, §5), and whether stage 02 should offer both.
 
 ## 4. Requirements & Constraints
 
@@ -36,11 +36,11 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: §6 has a comparison table per track where every cell references its §2-§5 evidence.
-- [ ] AC-2: §6 names exactly one recommended option with at least one trade-off accepted and one rejected alternative.
-- [ ] AC-3: §6 answers the granularity question per provider.
-- [ ] AC-4: §6 lists findings needing HPC confirmation.
-- [ ] AC-5: §6 has a source × path feasibility table (path A, path B) with evidence per cell and a recommendation on offering both paths.
+- [x] AC-1: §6 has a comparison table per track where every cell references its §2-§5 evidence.
+- [x] AC-2: §6 names exactly one recommended option with at least one trade-off accepted and one rejected alternative.
+- [x] AC-3: §6 answers the granularity question per provider.
+- [x] AC-4: §6 lists findings needing HPC confirmation.
+- [x] AC-5: §6 has a source × path feasibility table (path A, path B) with evidence per cell and a recommendation on offering both paths.
 - [ ] AC-5: Pre-commit passes; no em dashes.
 
 ## 6. Testing & Validation
@@ -61,4 +61,8 @@ grep -c $'\u2014' "$F"                # expect: 0
     git commit -m "docs(research): score candidates and recommend download approach (closes TASK-007)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- Option A is recommended in a pystac-native form (items in, local items with sidecars out), not as "extend `StacSearch` and `Asset`" as §8 framed it, because `stac-architecture` retires `Asset`. §8 estimates still apply to the transfer features. Accepted by the user 2026-12-22.
+- Added §6.4 table per provider and §6.5 two-path table (subtask 6, AC-5); path B backends (odc-stac / GDAL, Sentinel Hub, Earth Engine) are kept out of the A/B/C choice.
+- Fixed a stale §3.5 line that still said no Landsat L1 raw-file source was known.
