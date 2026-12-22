@@ -2,73 +2,126 @@
 
 ## 1. Problem & Why
 
-Users must know which catalog hosts a sensor and how that catalog names bands and filters. There is also no shared way to mosaic scenes onto one grid, which snowgalileo and later projects need.
+Users must know which catalog hosts a sensor and how that catalog names bands and filters. There is also no clean way to assemble STAC items either by product (stacking per-band downloads, including mixed resolutions) or by cube (mosaicking scenes across UTM zones into a grid and timeseries, which snowgalileo and later projects need).
 
-## 2. Success Criteria
+## 2. Outcome & Success Criteria
 
-- [ ] Sentinel-2 and Landsat 8/9: product, dates and area are enough; `catalog_name` is optional.
-- [ ] The same band names (`RED`, `NIR`) work on every supported catalog.
-- [ ] Raw files stay on disk; mosaic and reprojection are a separate step.
-- [ ] Snowgalileo's Sentinel-2 bands, rebuilt from STAC, match its existing cubes within a tolerance set in stage 06.
+- [ ] Sentinel-2 and Landsat 8/9: sensor product/level, dates and area are enough; `catalog_name` is optional.
+- [ ] The same canonical band names (`RED`, `NIR`, etc.) work on every supported catalog and appear consistently in assembled outputs.
+- [ ] Raw files stay on disk alongside local STAC item sidecars; assembly (by product or by cube) writes COG or Zarr outputs with local STAC item sidecars and stays compatible with downstream PyTorch `Dataset`/`DataLoader` and TorchGeo workflows.
+- [ ] Snowgalileo's Sentinel-2 bands (including its 7-day timeseries), rebuilt from STAC, match its existing cubes within a tolerance set in stage 03.
 
 ## 3. Constraints
 
-- **The product-download plan owns how files are transferred** (`docs/agents/planning/product-download/`, worktree `new_download_tools`): tool choice, auth, file layout, sidecar items, error behavior. This plan owns sensor classes, catalog defaults, band and filter names, grid and mosaic.
+- **The product-download plan owns how files are transferred** (`docs/agents/planning/product-download/`, worktree `new_download_tools`): tool choice, auth, file layout, local sidecar STAC items, error behavior. This plan owns sensor classes, catalog defaults, canonical band and filter names, and product/cube assembly (`TargetGrid`, mosaic, timeseries).
 - Old import paths may break; `CHANGES.md` gets one line.
-- Default catalog: Planetary Computer for Level-2, Copernicus for Level-1.
-- An unsupported product/catalog pair raises an error; never switch catalog silently.
-- About 400 counted lines per PR.
+- Default catalog: Planetary Computer for Level-2, Copernicus for Level-1 (subject to verifying CDSE `landsat-c2-l1-oli-tirs` downloadability before stage 05).
+- An unsupported product/catalog pair or unavailable band for a level (e.g. `SCL` on L1C) raises an error; never switch catalog or drop bands silently.
+- **Target end-state (pending `product-download` and stage 03 findings):** retire `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc-stac`, outputting COGs (by-product / single-date, TorchGeo `RasterDataset`-ready) and Zarr stores (timeseries cubes with configurable chunking and CF `spatial_ref` CRS for PyTorch `DataLoader`), with local sidecar `pystac.Item` JSONs for both downloaded raw products and processed outputs (`derived_from` provenance links).
+- Keep `geospatial-tools` ML-framework-agnostic: no `torch` or `torchgeo` dependencies in this library; interoperability comes from standard COG, CF-annotated Zarr, and valid `pystac.Item` JSONs (compatible with future `stac-geoparquet` bulk indexing).
+- Target about 400 counted lines per PR (800 recommended limit, 1200 cap).
 
 ## 4. Non-goals
 
 - Any change to download code, before or after the download decision.
-- Custom or local STAC catalogs. A catalog of our own outputs is already drafted in `add-project-persistance/`.
+- Custom or local STAC catalog publishing. A catalog of our own outputs is already drafted in `add-project-persistance/`.
 - Snowgalileo's 308-band layout, cube filenames and model code.
-- Radiometric preprocessing in the library, Sentinel-1 terrain correction, temporal composites.
+- Radiometric preprocessing in the library (e.g. Sentinel-2 PB 04.00 -1000 offset), Sentinel-1 terrain correction, and temporal reductions/composites (time stacks `(time, y, x)` are in scope; temporal aggregations like median or least-cloudy composites stay in caller scripts).
 
 ## 5. Stages
 
-- **01 Sensor layout (active).** First merge `main` into this branch: it is well behind (Python 3.14, `ty`, STAC fixes). Then move `sentinel_1.py`, `sentinel_2.py`, `sentinel_3.py` and `landsat.py` up to `stac/`; split the best-product workflow into `sentinel_2_best_products.py`; update tests, scripts and notebooks. Done when tests pass with no behavior change.
-- **02 Sentinel-2 search on two catalogs.** Add `catalog_name`, common band names and L1C. Fix the Copernicus filters: `s2:mgrs_tile` and `s2:nodata_pixel_percentage` return nothing there; use `grid:code` and `statistics.nodata`. Done when the same L2A query returns scenes and resolves `RED` to the right asset on both catalogs.
-- **03 Grid tool trial (time-boxed, no library code).** One snowgalileo cell, one date, Sentinel-2 L1C, compared with the existing cube: rslearn, odc-stac on the downloaded files, and snowgalileo's own mosaic code. Done when a short `RESEARCH.md` records match, glue code needed and a choice for stage 04.
-- **04 Grid, mosaic, reproject.** Add `TargetGrid` (CRS, resolution, bounds) and mosaic with the tool chosen in 03. If that is our own code, port `_scene_ops.py` and `reproject_to_cell` from snowgalileo. Done when scenes from two UTM zones land on one grid.
-- **05 Landsat 8/9.** Level-2 from Planetary Computer, Level-1 from Copernicus. Done when both levels download and mosaic onto a `TargetGrid`.
-- **06 Snowgalileo proof.** Rebuild its Sentinel-2 bands for one cell and window; apply the -1000 offset in the proof script.
+| #   | Slug                      | Goal                                                                                                                                                                                                                                         | Done when                                                                                                                                        | Depends on                               | Status |
+| --- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------ |
+| 01  | sensor-layout             | Move `sentinel_1.py`, `sentinel_2.py`, `sentinel_3.py`, `landsat.py` up to `stac/`; split `BestProductsForFeatures` and `download_and_process_sentinel2_asset` into `sentinel_2_best_products.py`; update imports, tests, scripts, notebooks | All tests, `ty`, lint and pre-commit pass with no behavior change                                                                                | -                                        | active |
+| 02  | sentinel2-multi-catalog   | Add sensor-level `product` (`L1C`/`L2A`), optional `catalog_name`, canonical band resolution, and fixed CDSE filters (`grid:code` with `MGRS-` prefix, `statistics.nodata`, CQL2 check)                                                      | Same L2A query returns scenes and resolves `RED` to the right asset key on both PC and CDSE; L1C queries CDSE                                    | 01                                       | later  |
+| 03  | grid-assembly-trial       | Time-boxed trial (no `src/` code) on one snowgalileo cell and date (S2 L1C): compare `odc-stac` (by-product and by-cube on local sidecar items), snowgalileo mosaic code, and `rslearn` (benchmark only)                                     | Short `RESEARCH.md` records pixel match, CDSE `proj:`/`nodata` behavior, glue needed and chosen tool for stage 04                                | parallel-ok (uses spike or manual files) | later  |
+| 04  | product-and-cube-assembly | Add `TargetGrid` (CRS, transform, shape) and two assembly modes over `pystac.Item`s: by-product (per-item band stack) and by-cube (UTM-crossing mosaic + `(time, y, x)` timeseries)                                                          | Single-item mixed-res stack works and multi-date scenes across two UTM zones land on one `TargetGrid` with preserved dtype/nodata and band names | 03 (and 02 for canonical band names)     | later  |
+| 05  | landsat-multi-catalog     | Landsat 8/9 sensor API: Level-2 from PC, Level-1 from CDSE (pending download check) or fallback; decide L8/L9 unification at stage 05 DESIGN                                                                                                 | Both levels search, download and assemble onto a `TargetGrid`                                                                                    | 02, 04, `product-download` 02            | later  |
+| 06  | snowgalileo-proof         | Rebuild snowgalileo's Sentinel-2 7-day timeseries bands for one cell and window; apply the -1000 offset in the proof script                                                                                                                  | Rebuilt cube matches existing snowgalileo cube within the tolerance set in stage 03                                                              | 04, `product-download` 02                | later  |
+
+Estimates (counted lines): 01 ~50-150 lines (mostly moves/import updates, 1 PR); 02 ~250-400 lines (1 PR); 03 docs/spike only (0 counted lines); 04 ~300-500 lines (1 PR, re-estimated after 03); 05 ~250-400 lines (1 PR); 06 ~100-200 lines (proof script).
 
 ## 6. Stage Contracts
 
-- **01 → 02:** stable path `geospatial_tools.stac.sentinel_2.Sentinel2Search`; `core.py` keeps its name because tests patch it.
-- **01 → product-download stage 02:** 01 merges first, so the download work starts from the new file paths.
-- **02 → product-download stage 02:** search returns `pystac.Item` objects plus resolved asset keys. That holds whether they keep our code, wrap stac-asset or wrap eodag.
-- **product-download → 04, 05:** local raster paths only. Mosaic takes plain paths, never `Asset`, whose layout and naming may change.
-- **03 → 04:** if an external tool wins, stage 04 is re-planned with you before any work starts.
-- **04 → 05, 06:** every output matches its `TargetGrid` exactly in CRS, transform and shape. Resampling is chosen per call; snowgalileo parity needs nearest.
+### 01 → 02
 
-## 7. What waits for the download decision
+- **01 provides:** sensor modules at `geospatial_tools.stac.{sentinel_1,sentinel_2,sentinel_3,landsat}`; `sentinel_2_best_products.py` holding `BestProductsForFeatures`, its helpers, and `download_and_process_sentinel2_asset`; catalog subpackage `__init__.py` re-exports of moved sensor classes removed (breaking old paths cleanly per §3).
+- **02 requires of 01:** no behavior change; `stac/core.py` keeps its module path because tests patch it.
+- **Frozen:** sensor module paths (`geospatial_tools.stac.sentinel_2.Sentinel2Search`, etc.).
+- **Open:** whether `stac/__init__.py` re-exports sensor classes (decided in stage 01 DESIGN).
 
-- Stages 01 to 04 do not wait. Stage 03 can use files fetched by the download spikes or by hand.
-- Stage 05 waits for product-download stage 02: Copernicus Level-1 needs its working HTTPS path.
-- Stage 06 waits for the same, for Sentinel-2 L1C.
-- Its streaming results (TASK-005) decide whether stage 04 later reads only the bbox from remote files.
+### 01 → `product-download` stage 02
 
-## 8. To pass to the download research
+- **01 provides:** final sensor module paths merged to `main` before `product-download` stage 02 edits `src/`.
 
-- **Landsat 8/9 Level-1 is on Copernicus:** `landsat-c2-l1-oli-tirs` returned late-2025 scenes over Alberta and Switzerland. RESEARCH.md row R6 says no free HTTPS source was found; a download still has to be tested.
-- rslearn is off its download shortlist but parked for analysis-ready data. The stage 03 trial covers that part, so it should not be repeated there.
+### 02 → `product-download` stage 02
+
+- **02 provides:** `search()` returns `list[pystac.Item]`; sensor exposes band resolution mapping canonical band names (and optional target resolution) to catalog-specific STAC asset keys, raising on unsupported bands for that level/catalog.
+- **Frozen:** `pystac.Item` objects plus resolved STAC asset keys at the search → download boundary (works across baseline, `stac-asset`, or `eodag`).
+- **Open:** exact band-resolution method signature (decided in stage 02 DESIGN).
+
+### 02 → 05
+
+- **02 provides:** shared pattern for sensor-level `product` enum, optional `catalog_name`, default-catalog resolution, filter translation, and canonical band resolution.
+- **Frozen:** unsupported `(product, catalog)` raises explicitly; never falls back silently.
+
+### `product-download` stage 02 → 04, 05, 06
+
+- **Requires:** raw files on disk plus **local sidecar `pystac.Item` JSONs** with asset hrefs rewritten to local paths, original STAC asset keys preserved, and `proj:*` / `raster:bands` metadata intact. Assembly consumes local `pystac.Item` objects (or plain raster paths if custom rasterio wins stage 03), never the legacy `Asset` class.
+- **Frozen:** local `pystac.Item` sidecars as the handoff contract (enables `odc.stac.load()` on local files and keeps the same API if remote streaming is added later).
+- **Open:** on-disk directory layout, sidecar filename convention, and remote-href retention in `alternate` (owned by `product-download`).
+
+### 03 → 04
+
+- **03 provides:** `03-grid-assembly-trial/RESEARCH.md` testing `odc-stac` (by-product and by-cube via explicit `GeoBox`), snowgalileo's mosaic code, and optionally `rslearn` (benchmark only), verifying pixel alignment, CDSE L1C/L2A `proj:*` and `nodata` metadata, overlap sort order, and canonical band renaming.
+- **Frozen:** if an external tool (`odc-stac` or other) wins, stage 04 is designed around it with user sign-off before implementation.
+
+### 04 → 05, 06
+
+- **04 provides:** `TargetGrid` (exact CRS, transform, shape) and two assembly entry points: by-product (per-item multi-resolution band stack in native CRS, COG output) and by-cube (spatial mosaic across UTM zones + `(time, y, x)` timeseries on `TargetGrid`, COG or Zarr output), each paired with a local sidecar `pystac.Item` JSON (`derived_from` links to source items).
+- **Frozen:** exact CRS, transform and shape match to `TargetGrid`; resampling chosen per call (nearest for snowgalileo parity); raw `dtype` (e.g. `uint16`) and `nodata` preserved with no radiometric offset; deterministic overlap priority (caller/sorted item order); canonical band names on output variables; COG outputs carry tiling/overviews/nodata and deterministic date/sensor naming for TorchGeo `RasterDataset`; Zarr outputs expose configurable chunking and CF `spatial_ref` CRS metadata for PyTorch `DataLoader`.
+
+## 7. What waits for `product-download`
+
+- Stages 01 to 04 do not wait on `product-download` stage 02. Stage 03 uses files and sidecars fetched by the download spikes or by hand.
+- Stage 05 waits for `product-download` stage 02 (and verification of CDSE `landsat-c2-l1-oli-tirs` downloadability).
+- Stage 06 waits for `product-download` stage 02 for Sentinel-2 L1C HTTPS downloads with local sidecar items.
+- Its streaming results (TASK-005) decide whether stage 04 later also accepts remote `pystac.Item`s directly via `odc.stac.load()`.
+
+## 8. Handed off to `product-download`
+
+Recorded in `new_download_tools` (`docs/agents/planning/product-download/`):
+
+- **Local sidecar `pystac.Item` JSONs are a downstream contract requirement** for stage 04 (`odc.stac.load()` for by-product stacking and by-cube mosaicking/timeseries), with original STAC asset keys and `proj:*` / `raster:bands` metadata intact. Target direction retires `Asset` / `AssetSubItem` so `product-download` stage 02 can return local `pystac.Item`s directly rather than maintaining the legacy wrapper.
+- **Landsat 8/9 Level-1 on Copernicus (`landsat-c2-l1-oli-tirs`):** returned late-2025 scenes over Alberta and Switzerland; download over HTTPS/S3 still has to be tested (noted against `RESEARCH.md` row R6).
+- **Streaming spike note (TASK-005):** record whether CDSE S2 items carry complete `proj:*` and `raster:bands` (`nodata`, `dtype`) metadata for `odc.stac.load()`.
+- **`rslearn` overlap:** off `product-download`'s shortlist and parked for ARD; stage 03 here covers cube evaluation so it is not duplicated there.
 
 ## 9. Parking Lot
 
 - User-supplied catalogs and `file://` assets, once this repo publishes its own products.
-- Sentinel-1 catalog override; catalog code cleanup in `core.py`, after the download decision.
+- **Multi-sensor search manifest & cube composer (layer above stages 01-04):** config-driven orchestrator taking project specs (grid/AOI, full date range + window cadence such as 7-day cubes, multi-sensor product/band list, output format) to run sensor searches into an inspectable pre-download `pystac.ItemCollection` manifest, trigger downloads, and assemble aligned cubes per window. Park until stage 06 (`snowgalileo-proof`) runs as a plain script so real edge cases (windowing, missing scenes, HPC sharding) shape the generic API instead of guessing upfront. Links with `add-project-persistance/`.
+- **Pre-download search inspection / curation UI:** interactive visualization tool over a pre-download `pystac.ItemCollection` manifest (footprints on map, quicklooks/thumbnails, cloud cover, temporal/spatial overlap) letting users select/unselect items and set overlap priority order before downloading and assembling cubes. Sits cleanly between Layer 1 (search manifest) and Layer 2 (download).
+- **GeoParquet (`stac-geoparquet` and vector footprints):** bulk local STAC item indexing (`stac-geoparquet`, shared with `product-download` Parking Lot and `add-project-persistance/`) and vector/tabular ML sample footprints/labels paired with COG/Zarr raster stores. Standard `pystac.Item` sidecars keep migration to `stac-geoparquet` direct.
+- Sentinel-1 and Sentinel-3 catalog overrides, plus broken `PlanetaryComputerS3Collection.OLCI_L1B` 404 constant (`product-download` TASK-002).
+- Catalog code cleanup in `core.py`, after the download decision: once `product-download` stage 02 extracts transfer logic and retires `Asset` / `AssetSubItem`, `StacSearch` narrows to a pure STAC search client (catalog open, retry `search` / `search_for_date_ranges`, CQL2 `filter`; no eager S3 client or download caches), and sorting/filtering (`sort_results_by_cloud_coverage`, `filter_no_data`) can move to stateless functions on `list[pystac.Item]`, eliminating the stale-cache bugs in `KNOWLEDGE.md`.
 - Open `StacSearch` bugs in `KNOWLEDGE.md`: separate PRs.
+- Unifying `Landsat8Search` and `Landsat9Search` into `LandsatSearch(platforms=...)` (revisit in stage 05 DESIGN).
 
 ## 10. Open Questions
 
-- [ ] Which cell, date and tolerance for stages 03 and 06? (you, blocks 03)
-- [ ] Is adding odc-stac to the rslearn trial fine? It takes pystac items and sets output CRS and resolution, so it may fit better. (you, blocks 03)
+- [ ] Which snowgalileo cell, date (and 7-day window), and pixel tolerance for stages 03 and 06? (owner: user, blocks: 03, 06)
+- [ ] Does snowgalileo's 7-day timeseries expect a `(time, y, x)` stack of per-date mosaics, or a single reduced 7-day composite? (owner: user, blocks: 03, 06)
+- [ ] Can CDSE `landsat-c2-l1-oli-tirs` be downloaded over HTTPS/S3, or is it federated/restricted? (owner: `product-download` / spike check, blocks: 05)
+- [ ] Before stage 02 DESIGN: verify CDSE `stac.dataspace.copernicus.eu/v1/` queryables and syntax (`grid:code` `MGRS-` prefix, `statistics.nodata`, CQL2 `filter` vs `query`, L1C vs L2A asset keys). (owner: agent, blocks: 02)
 
-## 11. Decisions
+## 11. Decisions & Learnings
 
-- 2026-12-21: build here rather than on rslearn; the trial runs before stage 04, the part rslearn would duplicate.
-- 2026-12-21: transfer code belongs to the product-download plan (to confirm).
-- 2026-12-21: stage order and the trial's position (to confirm).
+- 2026-12-21: Build here rather than on rslearn; the trial runs before stage 04, the part rslearn would duplicate.
+- 2026-12-22: Merged `main` into `refactor-stac-architecture` (`7837fb9`), aligning with Python 3.14, `ty`, Makefile 2.4.1, and the `product-download` plan.
+- 2026-12-22: Target architecture confirmed (pending `product-download` and stage 03 findings): retire `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc-stac`; emit COGs (TorchGeo-ready) and chunked CF-annotated Zarrs (PyTorch `DataLoader`-ready) with local sidecar `pystac.Item` JSONs for both downloaded and processed products; keep `geospatial-tools` free of `torch`/`torchgeo` deps; track GeoParquet (`stac-geoparquet` bulk STAC index and vector sample footprints) in Parking Lot.
+- 2026-12-22: Stage 01 details confirmed: move `download_and_process_sentinel2_asset` into `sentinel_2_best_products.py` alongside `BestProductsForFeatures`, and remove old catalog subpackage `__init__.py` re-exports of moved sensor classes.
+- 2026-12-21: Transfer code belongs to the `product-download` plan (confirmed 2026-12-22).
+- 2026-12-22: Stage 03 marked `parallel-ok` and `rslearn` scoped to benchmark-only due to `torch` core dependency and lack of a local-file mode (confirmed 2026-12-22).
+- 2026-12-22: `StacSearch` (`stac/core.py`) role narrows once `product-download` stage 02 extracts transfer logic and retires `Asset` / `AssetSubItem`: becomes a pure single-catalog STAC search client (no S3 client, no download caches); tracked in Parking Lot so stages 01-02 do not touch download code.
+- 2026-12-22: Layered architecture agreed: (1) slim single-catalog `StacSearch` + sensor wrappers, (2) `product-download` transfer -> local `pystac.Item` sidecars, (3) `odc-stac` by-product/by-cube assembly -> COG/Zarr + local `pystac.Item`, (4) config-driven multi-sensor manifest + cube composer parked until after stage 06 proof script. Layers 1-3 stay stateless and use plain serializable inputs (`TargetGrid`, sensor/product/band specs) so layer 4 composes cleanly above them later.
