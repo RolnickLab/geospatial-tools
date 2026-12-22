@@ -53,7 +53,7 @@ Entry points: the collection wrappers (`Sentinel1Search`, `Sentinel2Search`, `Se
 - **PC signatures can expire before download.** Hrefs are signed when the search runs (`core.py:65`); there is no re-signing before download, so a long gap between search and download can fail. Token lifetime: unverified, check in TASK-002.
 - **No sidecar metadata.** The `pystac.Item` is kept in memory on `AssetSubItem.asset` (`core.py:194`); nothing is written next to the files, so provenance is lost once the Python object is gone.
 - **File suffix guess.** When the href path has no suffix, the file is named `.tif` (`core.py:806`), which mislabels non-GeoTIFF assets.
-- **USGS downloads blocked.** No M2M credentials; path untested end to end.
+- **USGS downloads blocked.** STAC asset hrefs redirect to the ERS login page even with the M2M `X-Auth-Token`; only the M2M download flow works (TASK-011, §3.3).
 
 ### 1.4 Baseline scores
 
@@ -128,7 +128,7 @@ Async library and CLI that downloads the assets of pystac Items, ItemCollections
 | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1 Raw files                  | pass    | Downloads assets as-is; include / exclude by asset key                                                                                                                                                                                                                                                                             |
 | M2 pystac boundary            | pass    | Takes and returns `pystac.Item` / `ItemCollection` with hrefs rewritten to local paths (API)                                                                                                                                                                                                                                       |
-| M3 HTTPS for every source     | partial | PC: built-in client. CDSE: `Config.alternate_assets=["https"]` selects `asset.extra_fields["alternate"]["https"]["href"]` (source `_functions.py:602-621`), with a bearer token via `http_headers` or the OAuth2 middleware. USGS: no client (EROS client removed in 0.2.x); header-only auth across the login redirect unverified |
+| M3 HTTPS for every source     | partial | PC: built-in client. CDSE: `Config.alternate_assets=["https"]` selects `asset.extra_fields["alternate"]["https"]["href"]` (source `_functions.py:602-621`), with a bearer token via `http_headers` or the OAuth2 middleware. USGS: no client (EROS client removed in 0.2.x); STAC hrefs redirect to ERS login: M2M headers ignored |
 | M4 Installs, no conflicts     | pass    | Resolves cleanly                                                                                                                                                                                                                                                                                                                   |
 | M5 Non-interactive auth       | pass    | PC none; `EARTHDATA_PAT`; `OAUTH2_*` env vars with `password` or `client_credentials` grants (API); fit with CDSE's `cdse-public` client unverified                                                                                                                                                                                |
 | Retries                       | pass    | `http_max_attempts` / `s3_max_attempts` default 10                                                                                                                                                                                                                                                                                 |
@@ -154,13 +154,13 @@ Unified search and download over many providers with its own product model (`EOP
 - `LANDSAT_C2L1`: planetary_computer (MSS only, see 2.1), usgs_satapi_aws
 - `LANDSAT_C2L2`: earth_search, planetary_computer
 
-The `usgs` M2M provider is not listed without credentials (providers needing auth for search are pruned, per configure docs).
+The `usgs` M2M provider is not listed without credentials (providers needing auth for search are pruned, per configure docs). With credentials, `LANDSAT_C2L1` maps to M2M `landsat_ot_c2_l1`; downloads are whole bundles only (TASK-011, §3.3).
 
 | Criterion                     | Score   | Evidence                                                                                                                                                            |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1 Raw files                  | pass    | Whole product by default (archive extracted unless `extract: false`); per asset via `download(product, asset=<regex>)`                                              |
 | M2 pystac boundary            | partial | Own `EOProduct` model; `EOProduct.from_pystac`, `SearchResult.from_pystac` and `as_pystac_object` exist (introspected); round-trip fidelity with our items untested |
-| M3 HTTPS for every source     | pass    | cop_dataspace downloads via HTTPS OData; PC anonymous; USGS via M2M provider (unverified, needs `eodag[usgs]`)                                                      |
+| M3 HTTPS for every source     | pass    | cop_dataspace downloads via HTTPS OData; PC anonymous; USGS via M2M provider (`eodag[usgs]`, bundles only, verified on R6 in TASK-011)                              |
 | M4 Installs, no conflicts     | pass    | Resolves cleanly, also with `[usgs]`                                                                                                                                |
 | M5 Non-interactive auth       | pass    | `EODAG__<PROVIDER>__AUTH__CREDENTIALS__<KEY>` env vars or YAML; creodias TOTP is the exception                                                                      |
 | Retries                       | partial | Retries ordering of offline products (`wait` / `timeout`); HTTP retry count not documented                                                                          |
@@ -232,7 +232,7 @@ Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO
     - CDSE HTTPS (baseline, stac-asset): `COPERNICUS_USERNAME`, `COPERNICUS_PASSWORD` (token from `cdse-public`); stac-asset may instead use `OAUTH2_GRANT=password`, `OAUTH2_TOKEN_URL`, `OAUTH2_CLIENT_ID=cdse-public`, `OAUTH2_USERNAME`, `OAUTH2_PASSWORD`.
     - CDSE S3: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `COPERNICUS_S3_ENDPOINT` (keys from the CDSE S3 key manager).
     - eodag: `EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME` / `__PASSWORD`; `EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID` / `__AWS_SECRET_ACCESS_KEY`.
-    - R6: blocked (`USGS_USERNAME`, `USGS_TOKEN`, or a paying AWS account for `s3://usgs-landsat`).
+    - R6 USGS M2M: `USGS_USERNAME`, `USGS_TOKEN` (application token; the account needs M2M download access, root README). eodag `usgs`: `EODAG__USGS__API__CREDENTIALS__USERNAME` / `__PASSWORD` (the token).
 - **TASK-005**: CDSE token for R5 (same as TASK-004).
 - **TASK-006**: Sentinel Hub OAuth client id and secret; openEO client credentials (or a one-time interactive login); Earth Engine registered Cloud project plus service account key.
 
@@ -359,10 +359,18 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R6                 | stac-asset | product     | HTTPS    | **0/3**: HTTP 403 `DAT-ZIP-608`                              | 1-2      | 0           | same                                                      |
 | R6                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
 | R6                 | eodag      | all         | both     | not supported: no CDSE Landsat collection in eodag           | 0        | 0           | same                                                      |
+| R6 USGS M2M        | m2m script | asset       | HTTPS    | 3/3 ok                                                       | 11-12    | 192-198     | skips (2 s)                                               |
+| R6                 | m2m script | product     | HTTPS    | 3/3 ok (bundle `.tar`)                                       | 30-33    | 1222-1314   | skips (2-4 s)                                             |
+| R6                 | eodag usgs | product     | HTTPS    | 3/3 ok (bundle, extracted)                                   | 54-59    | 1222-1314   | **downloads again** (54-59 s)                             |
+| R6                 | eodag usgs | asset       | HTTPS    | not offered (bundle only)                                    | -        | -           | -                                                         |
+| R6                 | baseline   | all         | HTTPS    | fails (paper): STAC hrefs redirect to ERS login              | -        | -           | -                                                         |
+| R6                 | stac-asset | all         | HTTPS    | not supported (paper): no M2M step                           | -        | -           | -                                                         |
 
 Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
 
 R6 (TASK-010, 2026-12-22): CDSE `landsat-c2-l1-oli-tirs` has the same Landsat 8 scenes as R3 (paths 014/015, rows 028/029, July 2024), but CDSE restricts their download. The token is valid (the same request on an S2 asset answers 206) and the product is online (OData `Online: true`); Landsat answers `DAT-ZIP-608` "Access forbidden" over HTTPS and `AccessDenied` over S3. CDSE: "Remote download is restricted to Copernicus Services and Collaborative Ground Segments on request"; "Access to the Landsat data is available to all users via the CDSE streamlined access services openEO and SentinelHub APIs" ([CDSE news, 2026-07-07](https://dataspace.copernicus.eu/news/2026-7-7-landsat-8-collection-2-level-1-now-available-full-coverage-2015-copernicus-data-space), [Landsat-8 docs](https://documentation.dataspace.copernicus.eu/Data/ComplementaryData/Landsat8.html)). eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`; its `from_pystac` fallback builds a generic provider that fails before any request (`MisconfiguredError: Incompatible auth plugin`). Raw log: [`spikes/results/2026-12-22-r6.txt`](spikes/results/2026-12-22-r6.txt).
+
+R6 from USGS M2M (TASK-011, 2026-12-22): same 3 scenes, dataset `landsat_ot_c2_l1`, account with M2M download access and an application token. `download-request` returns signed `landsatlook.usgs.gov` URLs that need no header and honor `Range`. Per-band files are the bundle's GeoTIFFs (88-104 MB each). Bundles are plain `.tar` (24 files: 11 bands, QA, angle bands, MTL, thumbnails and the scene's USGS STAC JSON). The first product run flagged size mismatches: `download-options` `filesize` under-reports bundles by 160-220 KB, while the tars were complete; the script now checks `Content-Length` and the product cells were rerun. eodag's `usgs` provider (`LANDSAT_C2L1`) takes the application token as its password, downloads the bundle as `<id>.tar.gz` (a plain tar), extracts it to `<id>.tar/` and keeps the archive (twice the disk); its `.downloaded` record does not match on rerun, so it downloads again. Baseline and stac-asset are on paper: both fetch STAC hrefs, which redirect to the ERS login page (KNOWLEDGE.md). Raw log: [`spikes/results/2026-12-22-r6-usgs.txt`](spikes/results/2026-12-22-r6-usgs.txt).
 
 ### 3.4 Interrupt behavior on CDSE (R5)
 
@@ -410,6 +418,12 @@ CDSE Landsat C2 L1 (R6, TASK-010):
 
 - **No download for general accounts**, on any tool or transfer: Landsat L1 is in the CDSE catalog but its download is reserved for Copernicus Services. A Landsat 8/9 L1 source for raw files is still missing; openEO and Sentinel Hub are the only open CDSE routes (server-side, §5).
 - The baseline fails silently again (S3 path returns no files and no error).
+
+USGS Landsat C2 L1 (R6, TASK-011):
+
+- **USGS M2M is the raw-file Landsat 8/9 L1 source**: per band (about 17 MB/s here) and as bundles (about 40 MB/s), with a free ERS account once M2M download access is granted. HTTPS only, no S3.
+- No tool on the shortlist covers it well: eodag fetches bundles only, re-downloads on rerun and doubles disk use; stac-asset and the baseline cannot pass the login redirect. Per-band M2M download is a small in-house client (about 150 lines in the spike).
+- Each bundle carries a USGS STAC item, but with remote hrefs, projection v1.0.0 and no raster extension: a stage 02 sidecar would rewrite hrefs and add `nodata` / `data_type`.
 
 ## 4. Streaming spikes
 

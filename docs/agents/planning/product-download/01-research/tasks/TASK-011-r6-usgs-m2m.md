@@ -22,12 +22,12 @@ Download the 3 R6 items from USGS through the M2M API, per band and as product b
 
 ## 3. Subtasks
 
-- [ ] 1. Create `spikes/usgs_m2m_download.py`: `--granularity asset` downloads the row's bands (`B4`, `B5`) from `secondaryDownloads`, `product` downloads the bundle; rerun skips files whose size matches `download-options`; removes its scene list and logs out at the end.
-- [ ] 2. Teach `check_output` to validate `.tar` bundles (`tarfile.is_tarfile`).
-- [ ] 3. Run asset and product cells, each twice (first run and rerun), into `spikes/results/2026-12-22-r6-usgs.txt`.
-- [ ] 4. Run eodag's `usgs` provider on the same 3 items (whole product; per band if eodag offers it), first run and rerun; record its Landsat C2 L1 product type id. If it fails, record the verbatim error.
-- [ ] 5. Add the R6 USGS rows to `RESEARCH.md` §3.3 (baseline and stac-asset on paper: STAC hrefs redirect to the ERS login page); update §2.1, §2.2 (eodag USGS), §3.5; update KNOWLEDGE.md and the README how-to.
-- [ ] 6. Close the PLAN.md §8 open question and record the answer in Decisions & Learnings.
+- [x] 1. Create `spikes/usgs_m2m_download.py`: `--granularity asset` downloads the row's bands (`B4`, `B5`) from `secondaryDownloads`, `product` downloads the bundle; rerun skips files whose size matches `download-options`; removes its scene list and logs out at the end.
+- [x] 2. Teach `check_output` to validate `.tar` bundles (`tarfile.is_tarfile`).
+- [x] 3. Run asset and product cells, each twice (first run and rerun), into `spikes/results/2026-12-22-r6-usgs.txt`.
+- [x] 4. Run eodag's `usgs` provider on the same 3 items (whole product; per band if eodag offers it), first run and rerun; record its Landsat C2 L1 product type id. If it fails, record the verbatim error.
+- [x] 5. Add the R6 USGS rows to `RESEARCH.md` §3.3 (baseline and stac-asset on paper: STAC hrefs redirect to the ERS login page); update §2.1, §2.2 (eodag USGS), §3.5; update KNOWLEDGE.md and the README how-to.
+- [x] 6. Close the PLAN.md §8 open question and record the answer in Decisions & Learnings.
 
 ## 4. Requirements & Constraints
 
@@ -37,11 +37,11 @@ Download the 3 R6 items from USGS through the M2M API, per band and as product b
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Every R6 USGS cell in §3.3 (script asset, script product, eodag product, baseline and stac-asset on paper) is filled: ok with details, verbatim error, "not supported" or "not offered", with first-run and rerun behavior.
-- [ ] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
-- [ ] AC-3: PLAN.md §8 open question answered and closed, with the answer in Decisions & Learnings.
-- [ ] AC-4: No token, API key or signed query string in outputs, `RESEARCH.md`, README or results.
-- [ ] AC-5: Pre-commit passes; no em dashes.
+- [x] AC-1: Every R6 USGS cell in §3.3 (script asset, script product, eodag product, baseline and stac-asset on paper) is filled: ok with details, verbatim error, "not supported" or "not offered", with first-run and rerun behavior.
+- [x] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
+- [x] AC-3: PLAN.md §8 open question answered and closed, with the answer in Decisions & Learnings.
+- [x] AC-4: No token, API key or signed query string in outputs, `RESEARCH.md`, README or results.
+- [x] AC-5: Pre-commit passes; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -65,3 +65,8 @@ uv run pre-commit run --files $S/*.py $S/README.md $S/results/* docs/agents/plan
     ```
 
 **Deviations:**
+
+- M2M quirks found while running: `download-request` labels are capped at 50 characters (the script uses a hash of the file name), and `download-options` `filesize` under-reports bundles by 160-220 KB. The first product run flagged that mismatch on complete tars; the script now checks `Content-Length` and skips files that exist (atomic rename), the tars were deleted and the product cells rerun. The raw log keeps both runs.
+- `eodag_download.py` gained `--provider usgs` (search by id on eodag's `usgs` provider) and the `EODAG__USGS__API__CREDENTIALS__*` mapping. eodag USGS asset granularity is not offered (bundle only, from its `UsgsApi.download` code), so only product cells ran.
+- Found: each bundle holds the scene's USGS STAC JSON (remote hrefs, projection v1.0.0, no raster extension), recorded in §3.5 for the stage 02 sidecar contract.
+- TASK-006 subtask 3 updated: R6 now has a raw reference (USGS band files).

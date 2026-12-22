@@ -1,0 +1,33 @@
+### R6 usgs-m2m asset https [first] (run earlier)
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 11.6 | 191.9 | 2 x .tif | no |
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 11.4 | 197.5 | 2 x .tif | no |
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 10.8 | 195.3 | 2 x .tif | no |
+### R6 usgs-m2m asset https [rerun] 14:47:59
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok (2 of 2 already on disk, skipped) | 1.9 | 191.9 | 2 x .tif | no |
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok (2 of 2 already on disk, skipped) | 1.8 | 197.5 | 2 x .tif | no |
+| usgs-m2m | M2M stable | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok (2 of 2 already on disk, skipped) | 1.9 | 195.3 | 2 x .tif | no |
+### R6 usgs-m2m product https [first] 14:48:09
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | LC08_L1TP_014028_20240701_20240711_02_T1.tar: 1221800448 of 1221641951 bytes | 73.1 | 1221.8 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | LC08_L1TP_014029_20240701_20240711_02_T1.tar: 1283902464 of 1283679062 bytes | 77.3 | 1283.9 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | LC08_L1TP_015028_20240708_20240718_02_T1.tar: 1313737216 of 1313545374 bytes | 77.3 | 1313.7 | 1 x .tar | no |
+### R6 usgs-m2m product https [rerun] 14:52:03
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | LC08_L1TP_014028_20240701_20240711_02_T1.tar: 1221800448 of 1221641951 bytes | 32.1 | 1221.8 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | LC08_L1TP_014029_20240701_20240711_02_T1.tar: 1283902464 of 1283679062 bytes | 34.1 | 1283.9 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | LC08_L1TP_015028_20240708_20240718_02_T1.tar: 1313737216 of 1313545374 bytes | 33.8 | 1313.7 | 1 x .tar | no |
+### Note: the product runs above compared sizes with download-options filesize, which under-reports bundles; the tars were intact (24 members each). Fixed to check Content-Length; tars deleted and product cells rerun below.
+### R6 usgs-m2m product https [first, after fix] 14:54:51
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 29.7 | 1221.8 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 32.7 | 1283.9 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 33.2 | 1313.7 | 1 x .tar | no |
+### R6 usgs-m2m product https [rerun, after fix] 14:56:35
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok (1 of 1 already on disk, skipped) | 3.7 | 1221.8 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok (1 of 1 already on disk, skipped) | 2.2 | 1283.9 | 1 x .tar | no |
+| usgs-m2m | M2M stable | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok (1 of 1 already on disk, skipped) | 2.0 | 1313.7 | 1 x .tar | no |
+### R6 eodag usgs product https [first] 14:56:48
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok (eodag usgs search by id) | 55.6 | 1221.8 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok (eodag usgs search by id) | 59.3 | 1283.9 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok (eodag usgs search by id) | 58.0 | 1313.7 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |
+### R6 eodag usgs product https [rerun] 14:59:45
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | ok (eodag usgs search by id) | 55.0 | 1221.8 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | ok (eodag usgs search by id) | 53.6 | 1283.9 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | ok (eodag usgs search by id) | 59.1 | 1313.7 | 2 x .jpeg, 2 x .json, 17 x .tif, 2 x .txt, 1 x .xml | no |

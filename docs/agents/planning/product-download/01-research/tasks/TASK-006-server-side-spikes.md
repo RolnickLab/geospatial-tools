@@ -29,7 +29,7 @@
 
 - [ ] 1. Confirm accounts and credentials for each service; if one is missing, record "not run: no credentials" and ask the user before continuing.
 - [ ] 2. Create `spikes/server_openeo.py`, `spikes/server_sentinelhub.py`, `spikes/server_earthengine.py`, each writing GeoTIFFs to `data/spikes/<service>/`.
-- [ ] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics. R6 has no raw reference (download blocked): record CRS, resolution, nodata and value range only, and compare services with each other.
+- [ ] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics. R6: compare with the USGS M2M band files (TASK-011, `data/spikes/r6-usgs/<item id>/<item id>_B4.TIF`, `_B5.TIF`) windowed to `STREAM_AOI`.
 - [ ] 4. Record quota usage per request and account setup steps.
 - [ ] 5. Fill `RESEARCH.md` §5 (V1-V4 per service) and add README how-tos.
 

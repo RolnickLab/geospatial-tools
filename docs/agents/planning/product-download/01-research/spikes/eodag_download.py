@@ -5,7 +5,7 @@ Run from the repo root with `uv run --with eodag --env-file .env`, see the READM
 
 PC items go through `EOProduct.from_pystac` (eodag recognizes them). CDSE STAC items are not recognized by `from_pystac`
 (it falls back to a generic provider with AWS auth), so CDSE rows are found again by id through eodag's own search on
-the `cop_dataspace` / `cop_dataspace_s3` providers.
+the `cop_dataspace` / `cop_dataspace_s3` providers. `--provider usgs` finds Landsat rows by id on USGS M2M instead.
 """
 
 import importlib.metadata
@@ -35,6 +35,8 @@ TOOL = "eodag"
 # eodag collection ids for rows searched through eodag itself (CDSE).
 EODAG_COLLECTIONS = {"R4": "S2_MSI_L1C", "R5": "S2_MSI_L2A", "R8": "S3_EFR"}
 CDSE_PROVIDERS = {"https": "cop_dataspace", "s3": "cop_dataspace_s3"}
+# eodag collection ids on its `usgs` provider (M2M; downloads the product bundle only).
+USGS_COLLECTIONS = {"R6": "LANDSAT_C2L1"}
 # eodag renames asset keys on import (e.g. PC "vv" -> "VV", Landsat and Sentinel-3 keys -> file names, CDSE
 # "B04_10m" -> "B04"), so the row's STAC keys are mapped to eodag regex fragments here.
 EODAG_ASSET_PATTERNS = {
@@ -53,6 +55,9 @@ EODAG_CREDENTIALS = {
     "EODAG__COP_DATASPACE__AUTH__CREDENTIALS__PASSWORD": "COPERNICUS_PASSWORD",
     "EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID": "AWS_ACCESS_KEY_ID",
     "EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_SECRET_ACCESS_KEY": "AWS_SECRET_ACCESS_KEY",
+    # The `usgs` package behind eodag sends this "password" to M2M `login-token`, so it takes the application token.
+    "EODAG__USGS__API__CREDENTIALS__USERNAME": "USGS_USERNAME",
+    "EODAG__USGS__API__CREDENTIALS__PASSWORD": "USGS_TOKEN",
 }
 
 
@@ -65,13 +70,21 @@ def set_eodag_credentials() -> None:
         os.environ.setdefault(eodag_name, value)
 
 
-def to_product(dag: EODataAccessGateway, item: pystac.Item, row: str, transfer: str) -> tuple[EOProduct, str]:
+def to_product(
+    dag: EODataAccessGateway, item: pystac.Item, row: str, transfer: str, provider: str | None
+) -> tuple[EOProduct, str]:
     """
     Turn a pystac item into an eodag product.
 
     Returns:
         The product and how it was obtained ("from_pystac" or "eodag search by id").
     """
+    if provider == "usgs":
+        usgs_results = dag.search(id=item.id, provider=provider, collection=USGS_COLLECTIONS[row])
+        if len(usgs_results) == 0:
+            raise LookupError(f"eodag usgs search by id found nothing for {item.id}")
+        usgs_product = usgs_results[0]
+        return usgs_product, "eodag usgs search by id"
     # eodag has no CDSE Landsat collection (R6), so that row can only go through the generic STAC provider.
     if ROWS[row].catalog_url != CDSE_STAC_URL or row not in EODAG_COLLECTIONS:
         product = EOProduct.from_pystac(item, dag=dag)
@@ -102,6 +115,7 @@ def main(
     out: Annotated[Path, typer.Option(help="Output directory.")] = Path("data/spikes/eodag"),
     granularity: Annotated[str, typer.Option(help="asset or product.")] = "asset",
     transfer: Annotated[str, typer.Option(help="https or s3 (s3 only for CDSE rows).")] = "https",
+    provider: Annotated[str | None, typer.Option(help="usgs: find Landsat rows on USGS M2M.")] = None,
 ) -> None:
     """Download the row's items with eodag and print one Markdown result row per item."""
     version = importlib.metadata.version("eodag")
@@ -123,7 +137,7 @@ def main(
         start = time.perf_counter()
         how = "-"
         try:
-            product, how = to_product(dag=dag, item=item, row=row, transfer=transfer)
+            product, how = to_product(dag=dag, item=item, row=row, transfer=transfer, provider=provider)
             files = download_product(product=product, granularity=granularity, patterns=patterns, item_dir=item_dir)
             result = check_files(files=files, expected_count=len(assets))
             if granularity == "asset" and len(product.assets) == 0:

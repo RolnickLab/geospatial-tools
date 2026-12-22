@@ -5,6 +5,7 @@ Throwaway research code: never imported by `src/`. See the README in this folder
 """
 
 import re
+import tarfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -169,6 +170,11 @@ def check_output(path: Path) -> str:  # noqa: PLR0911  # one guard clause per fo
         if zipfile.is_zipfile(path):
             return "ok"
         return "invalid zip"
+    # USGS M2M product bundles. Reads the first header only: callers compare sizes to catch truncation.
+    if suffix == ".tar":
+        if tarfile.is_tarfile(path):
+            return "ok"
+        return "invalid tar"
     if suffix == ".nc":
         if head.startswith(NETCDF_SIGNATURES):
             return "ok"

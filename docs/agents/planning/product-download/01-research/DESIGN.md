@@ -134,7 +134,7 @@ Each step becomes one task file in `tasks/`. Steps 9 to 11 were added later: ste
 8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
 9. ✅ **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
 10. ✅ **Run R6 on CDSE**: Landsat C2 L1 from CDSE `landsat-c2-l1-oli-tirs` with the three download tools, results in RESEARCH.md §3.3; answers the PLAN.md §8 open question. Feeds step 7.
-11. **Run R6 on USGS M2M**: Landsat C2 L1 per band and as bundles from USGS M2M, with a new spike script and eodag's `usgs` provider, results in RESEARCH.md §3.3; answers the USGS M2M open question in PLAN.md §8. Feeds steps 6 and 7.
+11. ✅ **Run R6 on USGS M2M**: Landsat C2 L1 per band and as bundles from USGS M2M, with a new spike script and eodag's `usgs` provider, results in RESEARCH.md §3.3; answers the USGS M2M open question in PLAN.md §8. Feeds steps 6 and 7.
 
 ## 5. ⏭️ Next Step
 

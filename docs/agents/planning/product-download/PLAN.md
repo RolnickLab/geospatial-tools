@@ -67,7 +67,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 8. Open Questions
 
-- [ ] USGS M2M access for Landsat C2 L1 raw files: activate the M2M download role on the USGS ERS account and create an application token (owner: user, done 2026-12-22), then integrate the token and spike R6 from USGS (owner: agent, TASK-011; blocks: a raw-file Landsat 8/9 L1 source, `stac-architecture` stage 05).
+- [x] USGS M2M access for Landsat C2 L1 raw files: activate the M2M download role on the USGS ERS account and create an application token (owner: user, done 2026-12-22), then integrate the token and spike R6 from USGS (owner: agent, TASK-011; blocks: a raw-file Landsat 8/9 L1 source, `stac-architecture` stage 05).
 
 ## 9. Decisions & Learnings
 
@@ -92,3 +92,6 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-22: R6 Landsat L1 added to TASK-006 (openEO, Sentinel Hub, Earth Engine). USGS M2M (account activation, then token integration and an R6 spike) is the remaining raw-file route; tracked in Open Questions.
 - 2026-12-22: USGS M2M download works with the user's ERS account (permissions `user`, `download`, `order`): `download-request` returns signed `landsatlook.usgs.gov` URLs for per-band files and the product bundle, readable with a plain GET. USGS M2M is a raw-file Landsat 8/9 L1 source; the R6 USGS spike remains (Open Questions). Token setup documented in the root `README.md`.
 - 2026-12-22: R6 USGS M2M spike added as TASK-011 (new script and eodag `usgs` provider), in PR 3 before TASK-006. The user accepted PR 3 going to about 840 counted lines (over the 800 recommended limit, under the 1200 cap) so TASK-007 scores R6 with a raw-file source.
+- 2026-12-22 (TASK-011): USGS M2M is the raw-file Landsat 8/9 L1 source: per-band files and bundles download with a free ERS account once M2M download access is granted (HTTPS only). eodag `usgs` fetches bundles only and re-downloads on rerun; stac-asset and the baseline cannot pass the STAC href login redirect. Closes the USGS M2M open question; answers `stac-architecture` stage 05's need for a raw Landsat L1 source.
+- 2026-12-22: Evaluate a two-path design in TASK-007 / TASK-008: (A) full product download, (B) subset by time, bbox and bands, written as native-grid raw files with the same sidecar format. Which path is cheap depends on the source format (COG streams well, JP2 in SAFE does not, §4). ESPA dropped (Level-2 only, per scene, no mosaics). Windowed reads on M2M signed URLs are a candidate path B source for Landsat L1.
+- 2026-12-22: PR split: PR 3 (`stac-download-research-3`) ends at TASK-011 (about 625 counted lines); TASK-006 to TASK-008 move to PR 4 on `stac-download-research-4`, so neither PR passes 800.

@@ -13,6 +13,7 @@
     - TASK-005: §4 streaming results per format.
     - TASK-006: §5 server-side results per service.
     - TASK-010: R6 (Landsat C2 L1) download results on CDSE in §3.3.
+    - TASK-011: R6 download results from USGS M2M in §3.3 and §3.5 (M2M script per band and bundle, eodag `usgs` bundle).
     - TASK-009: §8 consumer map and, per option (keep and extend baseline, wrap stac-asset, wrap eodag), I1 consumer impact, I2 adoption changes, I3 build-in-house cost per missing feature, I4 ownership after, as counted-line ranges.
 - **Key files:** `01-research/RESEARCH.md`, `PLAN.md` (Constraints, Stage Contracts 01 → 02).
 - **Relevant skills:** `geospatial`, `software-dev`.
@@ -25,6 +26,7 @@
 - [ ] 3. State where streaming fits (per format) and where server-side services fit.
 - [ ] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost from §8: adopt-vs-build counted-line ranges per option).
 - [ ] 5. List findings that need HPC confirmation (for the Parking Lot item).
+- [ ] 6. Evaluate a two-path design: (A) full product download, (B) subset by time, bbox and bands written as native-grid raw files with the same sidecar format. For each source and format, state which paths are feasible and at what cost (§3, §4, §5), and whether stage 02 should offer both.
 
 ## 4. Requirements & Constraints
 
@@ -38,6 +40,7 @@
 - [ ] AC-2: §6 names exactly one recommended option with at least one trade-off accepted and one rejected alternative.
 - [ ] AC-3: §6 answers the granularity question per provider.
 - [ ] AC-4: §6 lists findings needing HPC confirmation.
+- [ ] AC-5: §6 has a source × path feasibility table (path A, path B) with evidence per cell and a recommendation on offering both paths.
 - [ ] AC-5: Pre-commit passes; no em dashes.
 
 ## 6. Testing & Validation

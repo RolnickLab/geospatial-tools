@@ -6,7 +6,7 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 
 - Run every command from the repo root, with the project environment (`uv sync` done once).
 - Candidate tools are not project dependencies: `uv run --with <package>` adds them for one run.
-- Credentials: CDSE rows (R4, R5, R6, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 is Landsat C2 L1 from CDSE: general accounts get HTTP 403 / S3 `AccessDenied` (download reserved for Copernicus Services, RESEARCH.md §3.3); USGS (M2M credentials) is not run.
+- Credentials: CDSE rows (R4, R5, R6, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 is Landsat C2 L1 from CDSE: general accounts get HTTP 403 / S3 `AccessDenied` (download reserved for Copernicus Services, RESEARCH.md §3.3); it runs from USGS M2M instead (see [USGS M2M](#usgs-m2m), needs `USGS_USERNAME` / `USGS_TOKEN`).
 - Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`. A full run of every script takes tens of GB (Sentinel-1 GRD assets are about 800 MB each).
 - Spike rows (catalog, collection, area, dates, assets, whole-product asset) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
 - Each script prints a Markdown table, one row per item, ready to paste into RESEARCH.md §3. Rerun behavior and the command are added by hand.
@@ -58,6 +58,20 @@ uv run --with eodag --env-file .env python docs/agents/planning/product-download
 - eodag renames asset keys, so the script maps each row's keys to eodag's (`EODAG_ASSET_PATTERNS`).
 - Expected output: 3 table rows; files land in `--out/<item id>/<product title>/`, plus a `.downloaded` record eodag uses to skip finished products.
 - CDSE over HTTPS (`cop_dataspace`) has no per-asset entries: `--granularity asset` downloads the whole product, and the result says so.
+- `--provider usgs` (R6 only, add `--with 'eodag[usgs]'`): finds each item by id on eodag's `usgs` provider (`LANDSAT_C2L1`) and downloads the product bundle, extracted. `USGS_TOKEN` goes in eodag's password field: the `usgs` package sends it to M2M `login-token`. eodag stores the M2M API key in `~/.usgs`.
+
+## USGS M2M
+
+Downloads R6 (Landsat C2 L1) from USGS through the M2M API: per band (`B4`, `B5`) or as product bundles (`.tar`, about 1.2-1.3 GB). Needs an ERS account with M2M download access and an application token (root README, "USGS Landsat (M2M API)").
+
+```bash
+uv run --env-file .env python docs/agents/planning/product-download/01-research/spikes/usgs_m2m_download.py --row R6 --granularity asset --out data/spikes/r6-usgs
+```
+
+- Items come from the R6 CDSE search: Landsat display ids are the same in both catalogs.
+- Flow: `scene-list-add`, `download-options`, `download-request` per file, then a plain GET on the signed URL it returns. HTTPS only.
+- Expected output: 3 table rows with `ok`; asset runs take about 11 s per item (2 `.tif`, about 190 MB), product runs about 75 s per item. A rerun skips files already on disk.
+- Files land in `--out/<item id>/`. No sidecar is written; each bundle contains the item's USGS STAC JSON (`_stac.json`, remote hrefs).
 
 ## Streaming: GDAL windowed reads
 

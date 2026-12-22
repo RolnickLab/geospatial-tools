@@ -45,6 +45,10 @@
         under `secondaryDownloads` (e.g. `..._B4.TIF`, 88 MB) → `download-request` returns `availableDownloads[].url` on
         `landsatlook.usgs.gov`. That URL is signed: a plain GET with no header works and honors `Range` (HTTP 206). Keep
         its query string out of logs.
+    - M2M quirks: `download-request` labels are capped at 50 characters (`INPUT_INVALID`); `download-options`
+        `filesize` under-reports bundles by 160-220 KB, so check `Content-Length` instead. Each bundle `.tar` holds the
+        scene's USGS STAC item (`<display id>_stac.json`, remote hrefs, projection v1.0.0, no raster extension).
+    - eodag's `usgs` provider takes the application token as its password (the `usgs` package calls `login-token`).
 
 ## Known Issues & Fixes
 
