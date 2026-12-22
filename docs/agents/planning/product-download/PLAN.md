@@ -67,7 +67,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 8. Open Questions
 
-- [ ] Can CDSE `landsat-c2-l1-oli-tirs` (late-2025 Landsat 8/9 Level-1 scenes found by `stac-architecture` over Alberta and Switzerland) be downloaded over HTTPS/S3? (owner: TASK-010, blocks: R6 alternative and `stac-architecture` stage 05)
+- None open.
 
 ## 9. Decisions & Learnings
 
@@ -88,3 +88,4 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.
 - 2026-12-22: Cross-plan input from `stac-architecture`: target direction (pending research and stage 03 findings) retires `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc.stac.load()` outputting COGs and Zarrs with local sidecar `pystac.Item` JSONs (compatible with PyTorch/TorchGeo and future `stac-geoparquet` bulk indexing). Local sidecar `pystac.Item` JSONs with local hrefs, original STAC asset keys, and intact `proj:*` / `raster:bands` metadata are Frozen in §6. Consequence for `StacSearch` (`stac/core.py`): once stage 02 extracts transfer logic and retires `Asset`, `StacSearch` narrows to a pure STAC search client (dropping eager S3 client and download asset caches). Also added CDSE `landsat-c2-l1-oli-tirs` as an untested R6 candidate (§8) and noted that `stac-architecture` stage 03 covers `odc-stac` / `rslearn` cube evaluation.
 - 2026-12-22: CDSE `landsat-c2-l1-oli-tirs` starts 2014-12-14 and has 3 Landsat 8/9 L1TP items over the spike AOI in July 2024, so R6 moves to CDSE (TASK-010, run before TASK-005). TASK-010 and TASK-005 to 008 form the third PR, on branch `stac-download-research-3`.
+- 2026-12-22 (TASK-010): CDSE Landsat C2 L1 cannot be downloaded with a general account (HTTP 403 `DAT-ZIP-608`, S3 `AccessDenied`); download is reserved for Copernicus Services and Collaborative Ground Segments. Closes the open question: no free Landsat 8/9 L1 raw-file source is known; openEO and Sentinel Hub process it server-side for all users. This is the answer `stac-architecture` stage 05 was blocked on.

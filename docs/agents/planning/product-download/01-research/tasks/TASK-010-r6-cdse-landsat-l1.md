@@ -21,11 +21,11 @@ R6 moves from USGS (desk only) to CDSE `landsat-c2-l1-oli-tirs`, and baseline, s
 
 ## 3. Subtasks
 
-- [ ] 1. Point `ROWS["R6"]` at CDSE: `landsat-c2-l1-oli-tirs`, assets `B4`, `B5`, `product_asset="Product"`.
-- [ ] 2. Find eodag's collection id for Landsat C2 L1 on `cop_dataspace` / `cop_dataspace_s3` and its asset names; add R6 to `EODAG_COLLECTIONS` and `EODAG_ASSET_PATTERNS`. If eodag has none, record "not supported" with the evidence.
-- [ ] 3. Add R6 to the CDSE loop in `run_matrix.sh` and run the R6 cells (each twice: first run and rerun) into `spikes/results/2026-12-22-r6.txt`.
-- [ ] 4. Add R6 rows to `RESEARCH.md` §3.3; update §2.1 and §3.5 where R6 differs from R4 / R5 / R8; update KNOWLEDGE.md (CDSE Landsat L1 quirks).
-- [ ] 5. Answer the PLAN.md §8 open question and record it in Decisions & Learnings; update README (R6 no longer skipped).
+- [x] 1. Point `ROWS["R6"]` at CDSE: `landsat-c2-l1-oli-tirs`, assets `B4`, `B5`, `product_asset="Product"`.
+- [x] 2. Find eodag's collection id for Landsat C2 L1 on `cop_dataspace` / `cop_dataspace_s3` and its asset names; add R6 to `EODAG_COLLECTIONS` and `EODAG_ASSET_PATTERNS`. If eodag has none, record "not supported" with the evidence.
+- [x] 3. Add R6 to the CDSE loop in `run_matrix.sh` and run the R6 cells (each twice: first run and rerun) into `spikes/results/2026-12-22-r6.txt`.
+- [x] 4. Add R6 rows to `RESEARCH.md` §3.3; update §2.1 and §3.5 where R6 differs from R4 / R5 / R8; update KNOWLEDGE.md (CDSE Landsat L1 quirks).
+- [x] 5. Answer the PLAN.md §8 open question and record it in Decisions & Learnings; update README (R6 no longer skipped).
 
 ## 4. Requirements & Constraints
 
@@ -35,11 +35,11 @@ R6 moves from USGS (desk only) to CDSE `landsat-c2-l1-oli-tirs`, and baseline, s
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Every R6 tool × granularity × transfer cell in §3.3 is filled: ok with details, verbatim error, "not supported" or "not offered", with first-run and rerun behavior.
-- [ ] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
-- [ ] AC-3: PLAN.md §8 open question answered and closed, with the answer in Decisions & Learnings.
-- [ ] AC-4: No token or signed query string in outputs, `RESEARCH.md` or README.
-- [ ] AC-5: Pre-commit passes; no em dashes.
+- [x] AC-1: Every R6 tool × granularity × transfer cell in §3.3 is filled: ok with details, verbatim error, "not supported" or "not offered", with first-run and rerun behavior.
+- [x] AC-2: Every downloaded file passes `check_output`, or the cell records why not.
+- [x] AC-3: PLAN.md §8 open question answered and closed, with the answer in Decisions & Learnings.
+- [x] AC-4: No token or signed query string in outputs, `RESEARCH.md` or README.
+- [x] AC-5: Pre-commit passes; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -63,4 +63,10 @@ uv run pre-commit run --files $S/*.py $S/*.sh $S/README.md $S/results/* docs/age
     git commit -m "Run R6 Landsat C2 L1 download spikes on CDSE (closes TASK-010)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`, so `eodag_download.py` falls back to `from_pystac` for rows without one; that path fails before any request. Recorded as "not supported".
+- No file was downloaded (every cell failed on access), so AC-2 holds trivially: each cell records why.
+- Root cause checked beyond the matrix: same token answers 206 on an S2 asset, OData shows the product online, CDSE pages state the download restriction.
+- R6 cells ran from a scratch copy of `run_matrix.sh`'s `run()` (R6 only); `run_matrix.sh` now includes R6 in its CDSE loop.
+- Harness fix: `result_row` joins multi-line errors onto one line (stac-asset's aiohttp errors split rows and dropped the time column in the R6 log, so §3.3 gives those times as "\<5").

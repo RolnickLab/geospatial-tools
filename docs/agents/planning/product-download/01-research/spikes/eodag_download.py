@@ -43,6 +43,7 @@ EODAG_ASSET_PATTERNS = {
     "R3": (r".*_SR_B4\.TIF", r".*_SR_B5\.TIF"),
     "R4": ("B04", "B08"),
     "R5": ("B04", "B08"),
+    "R6": (r"B4\.TIF", r"B5\.TIF"),
     "R7": (r"chl_nn\.nc", r"iwv\.nc"),
     "R8": (r"Oa08_radiance\.nc", r"Oa17_radiance\.nc"),
 }
@@ -71,7 +72,8 @@ def to_product(dag: EODataAccessGateway, item: pystac.Item, row: str, transfer: 
     Returns:
         The product and how it was obtained ("from_pystac" or "eodag search by id").
     """
-    if ROWS[row].catalog_url != CDSE_STAC_URL:
+    # eodag has no CDSE Landsat collection (R6), so that row can only go through the generic STAC provider.
+    if ROWS[row].catalog_url != CDSE_STAC_URL or row not in EODAG_COLLECTIONS:
         product = EOProduct.from_pystac(item, dag=dag)
         return product, "from_pystac"
     results = dag.search(id=item.id, provider=CDSE_PROVIDERS[transfer], collection=EODAG_COLLECTIONS[row])

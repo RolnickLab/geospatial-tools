@@ -1,0 +1,77 @@
+### R6 baseline asset s3 [first] 11:57:03
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | 0 of 2 assets downloaded | 2.0 | 0.0 |  | no |
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | 0 of 2 assets downloaded | 1.1 | 0.0 |  | no |
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | 0 of 2 assets downloaded | 1.0 | 0.0 |  | no |
+### R6 baseline asset s3 [rerun] 11:57:11
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | 0 of 2 assets downloaded | 6.8 | 0.0 |  | no |
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | 0 of 2 assets downloaded | 0.9 | 0.0 |  | no |
+| baseline | 0.2.1 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | 0 of 2 assets downloaded | 1.0 | 0.0 |  | no |
+### R6 baseline product s3 [first] 11:57:23
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | 0 of 1 assets downloaded | 6.3 | 0.0 |  | no |
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | 0 of 1 assets downloaded | 0.9 | 0.0 |  | no |
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | 0 of 1 assets downloaded | 0.8 | 0.0 |  | no |
+### R6 baseline product s3 [rerun] 11:57:35
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | 0 of 1 assets downloaded | 6.2 | 0.0 |  | no |
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | 0 of 1 assets downloaded | 0.8 | 0.0 |  | no |
+| baseline | 0.2.1 | product | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | 0 of 1 assets downloaded | 0.8 | 0.0 |  | no |
+### R6 stac-asset asset https [first] 11:57:46
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(906af0fe-a41f-421b-8a46-2ce500f5a3c3)/Nodes(LC08_L1TP_014028_20240701_20240711_02_T1)/Nodes(LC08_L1TP_014028_20240701_20240711_02_T1_B4.TIF)/$value'
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(5b719451-c4d1-4aa6-a6e9-8f4388f6516c)/Nodes(LC08_L1TP_014029_20240701_20240711_02_T1)/Nodes(LC08_L1TP_014029_20240701_20240711_02_T1_B5.TIF)/$value'
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(a6677bce-aa23-49dc-b7b9-91756369beb8)/Nodes(LC08_L1TP_015028_20240708_20240718_02_T1)/Nodes(LC08_L1TP_015028_20240708_20240718_02_T1_B4.TIF)/$value'
+### R6 stac-asset asset https [rerun] 11:58:01
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(906af0fe-a41f-421b-8a46-2ce500f5a3c3)/Nodes(LC08_L1TP_014028_20240701_20240711_02_T1)/Nodes(LC08_L1TP_014028_20240701_20240711_02_T1_B4.TIF)/$value'
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(5b719451-c4d1-4aa6-a6e9-8f4388f6516c)/Nodes(LC08_L1TP_014029_20240701_20240711_02_T1)/Nodes(LC08_L1TP_014029_20240701_20240711_02_T1_B5.TIF)/$value'
+| stac-asset | 0.4.8 | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(a6677bce-aa23-49dc-b7b9-91756369beb8)/Nodes(LC08_L1TP_015028_20240708_20240718_02_T1)/Nodes(LC08_L1TP_015028_20240708_20240718_02_T1_B4.TIF)/$value'
+### R6 stac-asset product https [first] 11:58:15
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(906af0fe-a41f-421b-8a46-2ce500f5a3c3)/$value' | 1.1 | 0.0 |  | no |
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(5b719451-c4d1-4aa6-a6e9-8f4388f6516c)/$value' | 2.0 | 0.0 |  | no |
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(a6677bce-aa23-49dc-b7b9-91756369beb8)/$value' | 2.1 | 0.0 |  | no |
+### R6 stac-asset product https [rerun] 11:58:22
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(906af0fe-a41f-421b-8a46-2ce500f5a3c3)/$value' | 1.0 | 0.0 |  | no |
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(5b719451-c4d1-4aa6-a6e9-8f4388f6516c)/$value' | 2.0 | 0.0 |  | no |
+| stac-asset | 0.4.8 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: ClientResponseError: 403, message='Forbidden', url='https://download.dataspace.copernicus.eu/odata/v1/Products(a6677bce-aa23-49dc-b7b9-91756369beb8)/$value' | 2.1 | 0.0 |  | no |
+### R6 eodag asset https [first] 11:58:30
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.2 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag asset https [rerun] 11:58:34
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag product https [first] 11:58:37
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag product https [rerun] 11:58:41
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | product | HTTPS | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 stac-asset asset s3 [first] 11:58:44
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+### R6 stac-asset asset s3 [rerun] 11:58:49
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+| stac-asset | 0.4.8 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: DownloadError: AccessDenied: An error occurred (AccessDenied) when calling the GetObject operation: AccessDenied
+### R6 stac-asset product s3 [first] 11:58:54
+| stac-asset | 0.4.8 | product | S3 | - | not offered: product asset has no S3 href | - | - | - | - |
+### R6 stac-asset product s3 [rerun] 11:58:55
+| stac-asset | 0.4.8 | product | S3 | - | not offered: product asset has no S3 href | - | - | - | - |
+### R6 eodag asset s3 [first] 11:58:57
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.2 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag asset s3 [rerun] 11:59:01
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | asset | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag product s3 [first] 11:59:05
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### R6 eodag product s3 [rerun] 11:59:08
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_014028_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.1 | 0.0 |  | no |
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_014029_20240701_20240711_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+| eodag | 4.12.1 | product | S3 | LC08_L1TP_015028_20240708_20240718_02_T1 | error: MisconfiguredError: Incompatible auth plugin: <class 'boto3.resources.factory.s3.ServiceResource'> (from_pystac) | 0.0 | 0.0 |  | no |
+### DONE 11:59:12

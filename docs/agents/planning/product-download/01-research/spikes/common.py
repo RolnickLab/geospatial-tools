@@ -56,7 +56,8 @@ ROWS: dict[str, Row] = {
     "R3": Row(PC_STAC_URL, "landsat-c2-l2", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
     "R4": Row(CDSE_STAC_URL, "sentinel-2-l1c", AOI_BBOX, SUMMER_2024, ("B04", "B08"), product_asset="Product"),
     "R5": Row(CDSE_STAC_URL, "sentinel-2-l2a", AOI_BBOX, SUMMER_2024, ("B04_10m", "B08_10m"), product_asset="Product"),
-    "R6": Row(USGS_STAC_URL, "landsat-c2l1", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
+    # CDSE serves Landsat L1 downloads to Copernicus Services only: general accounts get HTTP 403 / S3 AccessDenied.
+    "R6": Row(CDSE_STAC_URL, "landsat-c2-l1-oli-tirs", AOI_BBOX, SUMMER_2024, ("B4", "B5"), product_asset="Product"),
     "R7": Row(PC_STAC_URL, "sentinel-3-olci-wfr-l2-netcdf", AOI_BBOX, SUMMER_2024, ("chl-nn", "iwv")),
     "R8": Row(
         CDSE_STAC_URL,
@@ -239,8 +240,10 @@ def result_row(
 ) -> str:
     """Format one Markdown table row for RESEARCH.md §3 (columns in `RESULT_HEADER`)."""
     size_mb, summary = describe_files(files)
+    # Some library errors span several lines; one table row per item needs them on one line.
+    one_line_result = " ".join(result.split())
     row = (
-        f"| {tool} | {version} | {granularity} | {transfer} | {item_id} | {result} "
+        f"| {tool} | {version} | {granularity} | {transfer} | {item_id} | {one_line_result} "
         f"| {wall_time_s:.1f} | {size_mb:.1f} | {summary} | {sidecar} |"
     )
     return row

@@ -23,6 +23,9 @@
     - Paging through search results can return HTTP 429 `{"error":"WAF","message":"Rate limit exceeded"}`. Ask for
         all needed items in one page (`limit`).
     - Quotas: 4 concurrent download connections per user; access tokens last 10 minutes (CDSE Quotas page).
+    - Landsat C2 L1 (`landsat-c2-l1-oli-tirs`, Landsat 8 from 2015, 9 from 2021) is searchable, but download is reserved for
+        Copernicus Services and Collaborative Ground Segments: general accounts get HTTP 403 `DAT-ZIP-608` "Access forbidden"
+        over HTTPS and `AccessDenied` over S3 (reproduced 2026-12-22). openEO and Sentinel Hub can process it for all users.
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
     - Implementation: `src/geospatial_tools/stac/copernicus/auth.py` and `src/geospatial_tools/stac/copernicus/constants.py`
 

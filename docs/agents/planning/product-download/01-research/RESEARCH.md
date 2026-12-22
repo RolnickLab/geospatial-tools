@@ -114,7 +114,7 @@ Findings:
 - **Whole products are offered by CDSE only**, as one zip asset. PC and USGS expose individual files only.
 - **CDSE limits** ([Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html)): 4 concurrent download connections per user at 20 MB/s each, 12 TB per rolling 30 days, 2,000 S3 requests per minute, 50,000 direct HTTP COG requests per month; access tokens last 10 minutes, refreshable for 60 minutes.
 - **PC SAS tokens**: the token endpoint (`/api/sas/v1/token/sentinel2l2a01/sentinel2-l2`) returned `msft:expiry` 45 minutes after the request time. Full lifetime and re-signing guidance: unverified (the docs page renders with JavaScript).
-- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). Cross-plan note (`stac-architecture`, 2026-12-21): CDSE collection `landsat-c2-l1-oli-tirs` returned late-2025 Landsat 8/9 Level-1 scenes over Alberta and Switzerland, but HTTPS/S3 downloadability is untested (tracked in PLAN.md §8). Until tested, R6 stays desk-only.
+- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). Cross-plan note (`stac-architecture`, 2026-12-21): CDSE collection `landsat-c2-l1-oli-tirs` returned late-2025 Landsat 8/9 Level-1 scenes over Alberta and Switzerland, but download is restricted to Copernicus Services: general accounts get HTTP 403 / S3 `AccessDenied`, and all users can process it through openEO and Sentinel Hub (TASK-010, §3.3).
 
 ### 2.2 Download candidates
 
@@ -352,9 +352,17 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R8                 | eodag      | asset       | S3       | 3/3 ok                                                       | 5        | 56          | **downloads again** into a second layout                  |
 | R8                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 85-155   | 894         | skips (1-3 s)                                             |
 | R8                 | eodag      | product     | S3       | 3/3 ok                                                       | 29-32    | 894         | skips (1-2 s)                                             |
-| R6 USGS Landsat L1 | all        | -           | -        | not run: no M2M credentials, no free alternative (§2.1)      | -        | -           | -                                                         |
+| R6 CDSE Landsat L1 | baseline   | asset       | S3       | **0/3, silent**: "0 of 2 assets downloaded"                  | 1-2      | 0           | same                                                      |
+| R6                 | baseline   | product     | S3       | **0/3, silent**                                              | 1-6      | 0           | same                                                      |
+| R6                 | stac-asset | asset       | HTTPS    | **0/3**: HTTP 403 `DAT-ZIP-608` "Access forbidden"           | \<5      | 0           | same                                                      |
+| R6                 | stac-asset | asset       | S3       | **0/3**: S3 `AccessDenied` on GetObject                      | \<5      | 0           | same                                                      |
+| R6                 | stac-asset | product     | HTTPS    | **0/3**: HTTP 403 `DAT-ZIP-608`                              | 1-2      | 0           | same                                                      |
+| R6                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
+| R6                 | eodag      | all         | both     | not supported: no CDSE Landsat collection in eodag           | 0        | 0           | same                                                      |
 
 Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
+
+R6 (TASK-010, 2026-12-22): CDSE `landsat-c2-l1-oli-tirs` has the same Landsat 8 scenes as R3 (paths 014/015, rows 028/029, July 2024), but CDSE restricts their download. The token is valid (the same request on an S2 asset answers 206) and the product is online (OData `Online: true`); Landsat answers `DAT-ZIP-608` "Access forbidden" over HTTPS and `AccessDenied` over S3. CDSE: "Remote download is restricted to Copernicus Services and Collaborative Ground Segments on request"; "Access to the Landsat data is available to all users via the CDSE streamlined access services openEO and SentinelHub APIs" ([CDSE news, 2026-07-07](https://dataspace.copernicus.eu/news/2026-7-7-landsat-8-collection-2-level-1-now-available-full-coverage-2015-copernicus-data-space), [Landsat-8 docs](https://documentation.dataspace.copernicus.eu/Data/ComplementaryData/Landsat8.html)). eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`; its `from_pystac` fallback builds a generic provider that fails before any request (`MisconfiguredError: Incompatible auth plugin`). Raw log: [`spikes/results/2026-12-22-r6.txt`](spikes/results/2026-12-22-r6.txt).
 
 ### 3.4 Interrupt behavior on CDSE (R5)
 
@@ -397,6 +405,11 @@ Baseline (project code):
 - **CDSE reruns download everything again** over S3 (no skip-if-exists in `download_url_s3`).
 - **Whole products fail silently**: the S3 path cannot fetch the HTTPS OData href; the result is an `Asset` with no files and one log line.
 - CDSE over S3 is 2 to 3 times faster than CDSE over HTTPS in these runs, so S3 is worth keeping where egress allows (HPC still untested, PLAN.md Parking Lot).
+
+CDSE Landsat C2 L1 (R6, TASK-010):
+
+- **No download for general accounts**, on any tool or transfer: Landsat L1 is in the CDSE catalog but its download is reserved for Copernicus Services. A Landsat 8/9 L1 source for raw files is still missing; openEO and Sentinel Hub are the only open CDSE routes (server-side, §5).
+- The baseline fails silently again (S3 path returns no files and no error).
 
 ## 4. Streaming spikes
 

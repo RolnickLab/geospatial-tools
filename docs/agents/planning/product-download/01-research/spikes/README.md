@@ -6,7 +6,7 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 
 - Run every command from the repo root, with the project environment (`uv sync` done once).
 - Candidate tools are not project dependencies: `uv run --with <package>` adds them for one run.
-- Credentials: CDSE rows (R4, R5, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 (USGS) needs M2M credentials and is not run.
+- Credentials: CDSE rows (R4, R5, R6, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 is Landsat C2 L1 from CDSE: general accounts get HTTP 403 / S3 `AccessDenied` (download reserved for Copernicus Services, RESEARCH.md §3.3); USGS (M2M credentials) is not run.
 - Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`. A full run of every script takes tens of GB (Sentinel-1 GRD assets are about 800 MB each).
 - Spike rows (catalog, collection, area, dates, assets, whole-product asset) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
 - Each script prints a Markdown table, one row per item, ready to paste into RESEARCH.md §3. Rerun behavior and the command are added by hand.
@@ -53,7 +53,7 @@ Downloads each item with eodag.
 uv run --with eodag --env-file .env python docs/agents/planning/product-download/01-research/spikes/eodag_download.py --row R5 --granularity product --out data/spikes/eodag
 ```
 
-- PC rows: the pystac item is converted with `EOProduct.from_pystac`. CDSE rows: eodag does not recognize CDSE STAC items, so the script finds each item again by id with eodag's own search (`cop_dataspace` for HTTPS, `cop_dataspace_s3` for S3). The `result` column says which path was used.
+- PC rows: the pystac item is converted with `EOProduct.from_pystac`. CDSE rows: eodag does not recognize CDSE STAC items, so the script finds each item again by id with eodag's own search (`cop_dataspace` for HTTPS, `cop_dataspace_s3` for S3). R6 has no eodag collection on those providers, so it goes through `from_pystac` too (eodag's generic STAC provider). The `result` column says which path was used.
 - Credentials: the script copies the project's variables to the names eodag reads (`EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME`, and so on), unless those are already set.
 - eodag renames asset keys, so the script maps each row's keys to eodag's (`EODAG_ASSET_PATTERNS`).
 - Expected output: 3 table rows; files land in `--out/<item id>/<product title>/`, plus a `.downloaded` record eodag uses to skip finished products.
