@@ -97,6 +97,24 @@ GEO_LOG_LEVEL=WARNING uv run --with odc-stac --env-file .env python docs/agents/
 - Expected output: 3 table rows with `ok: 2 bands, ...`. R1 prints `float32, nodata None` and lists `nodata, data_type` as missing; R5 prints `uint16, nodata 0` and no gaps.
 - Writes nothing to disk.
 
+## Server-side: Sentinel Hub, openEO, Earth Engine
+
+Ask each service for the 3 items of R5 (S2 L2A `B04`, `B08`) or R6 (Landsat C2 L1 `B4`, `B5`) over `STREAM_AOI`, on the exact grid of the raw reference, then compare pixel by pixel.
+
+```bash
+S=docs/agents/planning/product-download/01-research/spikes
+GEO_LOG_LEVEL=WARNING uv run --env-file .env python $S/server_sentinelhub.py --row R5
+GEO_LOG_LEVEL=WARNING uv run --with openeo --env-file .env python $S/server_openeo.py --row R5
+GEO_LOG_LEVEL=WARNING uv run --with earthengine-api --env-file .env python $S/server_earthengine.py --row R6 --project <cloud project>
+```
+
+- Prerequisites: the raw references from earlier spikes, `data/spikes/streaming-https/<item id>_subset.tif` (R5, `streaming_windowed.py --transfer https --write-cog --out data/spikes/streaming-https`) and `data/spikes/r6-usgs/<item id>/` with band files and bundle (R6, `usgs_m2m_download.py` with `--granularity asset` and `product`).
+- Sentinel Hub and openEO (CDSE): default `--auth password` uses `COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD` (`cdse-public` token). `--auth client` uses an OAuth client created on the [CDSE dashboard](https://shapps.dataspace.copernicus.eu/dashboard/) (User settings, OAuth clients), in `SCI_HUB_CLIENT_ID` / `SCI_HUB_CLIENT_SECRET`. The secret is shown only once, at creation: if lost, create a new client.
+- Earth Engine: a Cloud project registered for Earth Engine (`--project` or `EE_PROJECT`) and Application Default Credentials (`gcloud auth application-default login`, or a service account key in `GOOGLE_APPLICATION_CREDENTIALS`).
+- openEO prints "not offered" for R6 (no Landsat Level-1 collection on CDSE). Sentinel Hub returns Landsat as TOA reflectance; the script converts the USGS DN with the bundle's MTL to compare.
+- Expected output: 3 table rows with `ok`, the output grid, the per-band difference with the raw pixels, and "first run", then "same pixels" on a rerun. Each request is a few hundred pixels: about 0.3 Sentinel Hub processing units.
+- Files land in `--out/<row>/<item id>.tif`.
+
 ## Full matrix
 
 `run_matrix.sh <log file>` runs every cell twice, then the interrupt tests. It needs tens of GB and a few hours; logs of the 2026-12-21 run are in `results/`.

@@ -31,6 +31,15 @@
         Copernicus Services and Collaborative Ground Segments: general accounts get HTTP 403 `DAT-ZIP-608` "Access forbidden"
         over HTTPS and `AccessDenied` over S3 (reproduced 2026-12-22). openEO and Sentinel Hub can process it for all users.
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
+    - Sentinel Hub and openEO accept a `cdse-public` password-grant token as well as dashboard OAuth clients; openEO needs
+        `authenticate_oidc_access_token(..., provider_id="CDSE")` for it (checked 2026-12-22).
+    - S2 L2A from Sentinel Hub, openEO and Earth Engine (`S2_SR_HARMONIZED`) is harmonized by default: values are 1000
+        lower than the JP2 (baseline 04.00+). Sentinel Hub gives raw values with `processing.harmonizeValues: false`.
+    - Sentinel Hub `landsat-ot-l1` serves bands in REFLECTANCE units only (sun-corrected TOA), no DN; CDSE openEO lists
+        no Landsat Level-1 collection. Both CDSE services mosaic same-day tiles or scenes: a request picks a day, not a
+        product.
+    - Dashboard OAuth client secrets are shown only once, at creation; a lost secret means creating a new client
+        (`unauthorized_client` on the token endpoint otherwise).
     - Implementation: `src/geospatial_tools/stac/copernicus/auth.py` and `src/geospatial_tools/stac/copernicus/constants.py`
 - **USGS Landsat (`landsatlook.usgs.gov/stac-server`):** search is anonymous; downloads need the M2M API (checked 2026-12-22).
     - M2M `login-token` takes `USGS_USERNAME` plus an ERS application token (`USGS_TOKEN`). An account with only the `user`

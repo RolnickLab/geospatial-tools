@@ -218,10 +218,10 @@ odc-stac: lazy Dask loading, `patch_url`, output `crs` / `resolution`; no auth-h
 | Criterion                | openEO (CDSE)                                                                                          | Sentinel Hub (CDSE)                                                   | Earth Engine                                                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Client                   | `openeo` 0.55.1, Apache-2.0                                                                            | `sentinelhub` 3.12.1, MIT                                             | `earthengine-api` 1.7.57, Apache-2.0                                                                                                                               |
-| V1 Fidelity              | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+| V1 Fidelity              | §5                                                                                                     | §5                                                                    | §5                                                                                                                                                                 |
 | V2 Quotas / cost / setup | 10,000 credits per month (temporary boost); 2 concurrent sync and 2 batch jobs; 12 requests per minute | 10,000 processing units and 10,000 requests per month; 300 per minute | Noncommercial Cloud project registration with eligibility check and periodic reverification; free EECU quota then restricted mode; download size limits unverified |
 | V3 Non-interactive auth  | OIDC client credentials ("experimental"; clients from the Sentinel Hub dashboard)                      | OAuth client credentials (dashboard, up to 10 clients)                | Service account JSON or Application Default Credentials                                                                                                            |
-| V4 Reproducibility       | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+| V4 Reproducibility       | §5                                                                                                     | §5                                                                    | §5                                                                                                                                                                 |
 
 Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO/openEO.html), [client credentials](https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication/client_credentials.html), [Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html), [EE access](https://developers.google.com/earth-engine/guides/access), [EE service account](https://developers.google.com/earth-engine/guides/service_account).
 
@@ -234,7 +234,7 @@ Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO
     - eodag: `EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME` / `__PASSWORD`; `EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID` / `__AWS_SECRET_ACCESS_KEY`.
     - R6 USGS M2M: `USGS_USERNAME`, `USGS_TOKEN` (application token; the account needs M2M download access, root README). eodag `usgs`: `EODAG__USGS__API__CREDENTIALS__USERNAME` / `__PASSWORD` (the token).
 - **TASK-005**: CDSE token for R5 (same as TASK-004).
-- **TASK-006**: Sentinel Hub OAuth client id and secret; openEO client credentials (or a one-time interactive login); Earth Engine registered Cloud project plus service account key.
+- **TASK-006**: `COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD` (password-grant token, works for Sentinel Hub and openEO), or an OAuth client from the Sentinel Hub dashboard (`SCI_HUB_CLIENT_ID` / `SCI_HUB_CLIENT_SECRET`); Earth Engine: a registered Cloud project (`EE_PROJECT` or `--project`) and Application Default Credentials.
 
 ### 2.6 Proposed shortlist
 
@@ -468,7 +468,36 @@ GDAL windowed reads the bands one after the other; odc-stac reads them in parall
 
 ## 5. Server-side spikes
 
-openEO, Sentinel Hub and Earth Engine results (V1-V4). Filled in TASK-006.
+Local machine, 2026-12-22. Each service was asked for the 3 items of R5 (S2 L2A `B04`, `B08`) and R6 (Landsat 8 C2 L1 `B4`, `B5`) over `STREAM_AOI`, on the exact grid of the raw reference (CRS, transform, size), so outputs compare pixel by pixel. Raw references: TASK-005 subsets for R5, TASK-011 USGS band files for R6. Every cell ran twice. Raw log: [`spikes/results/2026-12-22-server.txt`](spikes/results/2026-12-22-server.txt).
+
+### 5.1 Results
+
+| Service      | Row | Result      | Time per item (s) | Quota per item | Output                         | vs raw                                                                     | Rerun       |
+| ------------ | --- | ----------- | ----------------- | -------------- | ------------------------------ | -------------------------------------------------------------------------- | ----------- |
+| Sentinel Hub | R5  | 3/3 ok      | 1.4-2.0           | 0.342 PU       | uint16, raw grid               | identical on 2/3; the T18TXR item gets the T18TWR pixels (same-day mosaic) | same pixels |
+| Sentinel Hub | R6  | 3/3 ok      | 1.1-1.5           | 0.076 PU       | float32 TOA reflectance        | equal to USGS DN converted with MTL on 2/3; 014028 gets 014029 (mosaic)    | same pixels |
+| openEO       | R5  | 3/3 ok      | 7-18              | not reported   | int16, nodata -32768, raw grid | raw minus 1000 (harmonized); T18TXR as above                               | same pixels |
+| openEO       | R6  | not offered | -                 | -              | -                              | no Landsat Level-1 collection (only `LANDSAT_BIMONTHLY_MOSAIC`)            | -           |
+| Earth Engine | R5  | 3/3 ok      | 13-15             | not reported   | uint16, nodata 0, raw grid     | raw minus 1000 on 3/3 (`S2_SR_HARMONIZED`)                                 | same pixels |
+| Earth Engine | R6  | 3/3 ok      | 1.0-1.4           | not reported   | uint16 DN, nodata 0, raw grid  | identical on 3/3                                                           | same pixels |
+
+### 5.2 Scores
+
+| Criterion                | openEO (CDSE)                                                             | Sentinel Hub (CDSE)                                                                               | Earth Engine                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| V1 Fidelity              | partial: exact grid, S2 values harmonized (offset removed); no Landsat L1 | pass for S2 with `harmonizeValues: false` (bit-identical); Landsat as TOA reflectance only, no DN | pass: exact grid, Landsat DN identical; S2 harmonized only (non-harmonized `S2_SR` deprecated) |
+| Item selection           | by day: same-day tiles are mosaicked                                      | by day: same-day tiles and scenes are mosaicked                                                   | by product id (`PRODUCT_ID`, `LANDSAT_PRODUCT_ID`)                                             |
+| V2 Quotas / cost / setup | credits per month (§2.4), no cost header on sync requests                 | 0.342 PU per 396 x 340 x 2 S2 request: the 10,000 requests per month bind before the PU quota     | Cloud project registered for noncommercial use; no per-request cost reported                   |
+| V3 Non-interactive auth  | pass: client credentials, or a `cdse-public` password-grant token         | pass: client credentials, or a `cdse-public` password-grant token                                 | pass: Application Default Credentials (gcloud); service account untested                       |
+| V4 Reproducibility       | pass: same pixels on rerun                                                | pass: same pixels on rerun                                                                        | pass: same pixels on rerun                                                                     |
+
+### 5.3 Findings
+
+- **Server-side subsets can equal the raw files.** Sentinel Hub (S2, raw values) and Earth Engine (Landsat DN) return bit-identical pixels on the raw grid, in 1-2 s per item. They are a path B source (subset by time, bbox and bands) where the format does not stream well (CDSE JP2, §4) or downloads are closed (CDSE Landsat L1).
+- **Defaults are not raw.** openEO and Earth Engine S2 L2A remove the processing-baseline offset (values 1000 lower than the JP2 from baseline 04.00); Sentinel Hub does too unless `harmonizeValues: false`. Sentinel Hub serves Landsat L1 as TOA reflectance only. A raw-file contract must pin these options or record them in the sidecar.
+- **The CDSE services pick a day, not a product.** Overlapping same-day tiles (S2 T18TWR / T18TXR) and scenes (Landsat rows 028 / 029) are mosaicked, so one requested item comes back with its neighbor's pixels. Earth Engine filters by product id.
+- **openEO on CDSE has no Landsat L1**, despite the CDSE note that Landsat is available through openEO and Sentinel Hub (§3.3).
+- Each service has its own request model (evalscript, process graph, `computePixels` with an Earth Engine image); none returns a STAC item, so a sidecar would be built from the source item plus the request.
 
 ## 6. Scoring and recommendation
 
