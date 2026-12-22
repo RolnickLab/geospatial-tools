@@ -23,13 +23,13 @@
     - Exploratory: no pytest tests; must pass pre-commit hooks.
 - **Recording format (fixed in TASK-003, `RESEARCH.md` §3):** one table per row with columns: tool, version, granularity, transfer, item id, result (ok / verbatim error), wall time, size, output layout and format, sidecar written, rerun behavior, command.
 - **Server-side criteria:** V1 output fidelity vs the raw product (values, CRS, resolution, nodata, processing baseline); V2 quotas, cost, account setup; V3 non-interactive auth (env vars or files, no browser flow); V4 reproducibility (same request later, same output).
-- **Services:** openEO via CDSE, Sentinel Hub Process API via CDSE, Earth Engine (needs a registered Google Cloud project; non-interactive auth via service account). Request: Sentinel-2 L2A, 2 bands, `STREAM_AOI`, the 3 dates of R5.
+- **Services:** openEO via CDSE, Sentinel Hub Process API via CDSE, Earth Engine (needs a registered Google Cloud project; non-interactive auth via service account). Requests: Sentinel-2 L2A, 2 bands, `STREAM_AOI`, the 3 dates of R5; and R6 Landsat 8/9 Collection 2 L1, bands red and NIR (`B4`, `B5`), `STREAM_AOI`, the 3 dates of R6 (added 2026-12-22: CDSE blocks Landsat L1 downloads for general accounts, so these services are the only open CDSE route, TASK-010). Earth Engine also serves Landsat C2 L1 (`LANDSAT/LC08/C02/T1`).
 
 ## 3. Subtasks
 
 - [ ] 1. Confirm accounts and credentials for each service; if one is missing, record "not run: no credentials" and ask the user before continuing.
 - [ ] 2. Create `spikes/server_openeo.py`, `spikes/server_sentinelhub.py`, `spikes/server_earthengine.py`, each writing GeoTIFFs to `data/spikes/<service>/`.
-- [ ] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics.
+- [ ] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics. R6 has no raw reference (download blocked): record CRS, resolution, nodata and value range only, and compare services with each other.
 - [ ] 4. Record quota usage per request and account setup steps.
 - [ ] 5. Fill `RESEARCH.md` §5 (V1-V4 per service) and add README how-tos.
 
@@ -41,7 +41,7 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Each service either produces outputs for the 3 dates that pass `check_output`, or §5 records the verbatim reason it did not run.
+- [ ] AC-1: Each service either produces outputs for the 3 dates of R5 and of R6 that pass `check_output`, or §5 records the verbatim reason it did not run.
 - [ ] AC-2: §5 has V1-V4 for each service with evidence, including value comparison against the raw subset.
 - [ ] AC-3: README how-to per script, including account setup and env vars.
 - [ ] AC-4: Pre-commit passes; no secrets; no em dashes.
@@ -53,6 +53,7 @@ S=docs/agents/planning/product-download/01-research/spikes
 uv run --with openeo python $S/server_openeo.py --row R5 --out data/spikes/openeo
 uv run --with sentinelhub python $S/server_sentinelhub.py --row R5 --out data/spikes/sentinelhub
 uv run --with earthengine-api python $S/server_earthengine.py --row R5 --out data/spikes/earthengine
+# repeat the three commands with --row R6
 # expect: 3 Markdown rows per run, result ok or a verbatim error
 uv run pre-commit run --files $S/*.py $S/README.md docs/agents/planning/product-download/01-research/RESEARCH.md   # expect: Passed
 ```
