@@ -10,10 +10,12 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pystac
 import pystac_client
 import rasterio
-from rasterio.windows import Window
+from rasterio.warp import transform_bounds
+from rasterio.windows import Window, from_bounds
 
 PC_STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 CDSE_STAC_URL = "https://stac.dataspace.copernicus.eu/v1"
@@ -25,6 +27,7 @@ AOI_BBOX = (-73.75, 45.45, -73.45, 45.65)
 # and server-side requests.
 STREAM_AOI = (-73.68, 45.515, -73.63, 45.545)
 SUMMER_2024 = "2024-07-01/2024-07-31"
+AOI_CRS = "EPSG:4326"
 
 DEFAULT_MAX_ITEMS = 3
 # Some items lack a requested asset (e.g. Sentinel-1 HH/HV scenes), so search wider and filter.
@@ -69,6 +72,8 @@ ROWS: dict[str, Row] = {
         ("Oa08_radianceData", "Oa17_radianceData"),
         product_asset="product",
     ),
+    # CDSE serves S1 GRD as COGs (item ids end in _COG); some scenes are HH/HV only, filtered out by search_items.
+    "R9": Row(CDSE_STAC_URL, "sentinel-1-grd", AOI_BBOX, SUMMER_2024, ("vv", "vh"), product_asset="Product"),
 }
 
 RESULT_HEADER = (
@@ -213,6 +218,26 @@ def check_files(files: list[Path], expected_count: int) -> str:
         result = "; ".join(problems)
         return result
     return "ok"
+
+
+def read_window(href: str, aoi: tuple[float, float, float, float]) -> tuple[np.ndarray, dict]:
+    """Read the AOI window of band 1 and return it with a GeoTIFF profile for that window."""
+    with rasterio.open(href) as dataset:
+        bounds = transform_bounds(AOI_CRS, dataset.crs, *aoi)
+        full = Window(col_off=0, row_off=0, width=dataset.width, height=dataset.height)
+        aoi_window = from_bounds(*bounds, transform=dataset.transform)
+        pixel_window = aoi_window.round_offsets().round_lengths()
+        window = pixel_window.intersection(full)
+        data = dataset.read(1, window=window)
+        profile = {
+            "crs": dataset.crs,
+            "transform": dataset.window_transform(window),
+            "width": window.width,
+            "height": window.height,
+            "dtype": data.dtype,
+            "nodata": dataset.nodata,
+        }
+    return data, profile
 
 
 def redact(text: str) -> str:

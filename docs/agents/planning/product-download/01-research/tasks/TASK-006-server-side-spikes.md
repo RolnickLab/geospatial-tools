@@ -27,11 +27,11 @@
 
 ## 3. Subtasks
 
-- [ ] 1. Confirm accounts and credentials for each service; if one is missing, record "not run: no credentials" and ask the user before continuing.
-- [ ] 2. Create `spikes/server_openeo.py`, `spikes/server_sentinelhub.py`, `spikes/server_earthengine.py`, each writing GeoTIFFs to `data/spikes/<service>/`.
-- [ ] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics. R6: compare with the USGS M2M band files (TASK-011, `data/spikes/r6-usgs/<item id>/<item id>_B4.TIF`, `_B5.TIF`) windowed to `STREAM_AOI`.
-- [ ] 4. Record quota usage per request and account setup steps.
-- [ ] 5. Fill `RESEARCH.md` §5 (V1-V4 per service) and add README how-tos.
+- [x] 1. Confirm accounts and credentials for each service; if one is missing, record "not run: no credentials" and ask the user before continuing.
+- [x] 2. Create `spikes/server_openeo.py`, `spikes/server_sentinelhub.py`, `spikes/server_earthengine.py`, each writing GeoTIFFs to `data/spikes/<service>/`.
+- [x] 3. Compare each output with the TASK-005 raw subset: CRS, resolution, nodata, per-band value difference statistics. R6: compare with the USGS M2M band files (TASK-011, `data/spikes/r6-usgs/<item id>/<item id>_B4.TIF`, `_B5.TIF`) windowed to `STREAM_AOI`.
+- [x] 4. Record quota usage per request and account setup steps.
+- [x] 5. Fill `RESEARCH.md` §5 (V1-V4 per service) and add README how-tos.
 
 ## 4. Requirements & Constraints
 
@@ -41,18 +41,18 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Each service either produces outputs for the 3 dates of R5 and of R6 that pass `check_output`, or §5 records the verbatim reason it did not run.
-- [ ] AC-2: §5 has V1-V4 for each service with evidence, including value comparison against the raw subset.
-- [ ] AC-3: README how-to per script, including account setup and env vars.
-- [ ] AC-4: Pre-commit passes; no secrets; no em dashes.
+- [x] AC-1: Each service either produces outputs for the 3 dates of R5 and of R6 that pass `check_output`, or §5 records the verbatim reason it did not run.
+- [x] AC-2: §5 has V1-V4 for each service with evidence, including value comparison against the raw subset.
+- [x] AC-3: README how-to per script, including account setup and env vars.
+- [x] AC-4: Pre-commit passes; no secrets; no em dashes.
 
 ## 6. Testing & Validation
 
 ```bash
 S=docs/agents/planning/product-download/01-research/spikes
-uv run --with openeo python $S/server_openeo.py --row R5 --out data/spikes/openeo
-uv run --with sentinelhub python $S/server_sentinelhub.py --row R5 --out data/spikes/sentinelhub
-uv run --with earthengine-api python $S/server_earthengine.py --row R5 --out data/spikes/earthengine
+uv run --with openeo --env-file .env python $S/server_openeo.py --row R5 --out data/spikes/openeo
+uv run --env-file .env python $S/server_sentinelhub.py --row R5 --out data/spikes/sentinelhub
+uv run --with earthengine-api --env-file .env python $S/server_earthengine.py --row R5 --project <cloud project> --out data/spikes/earthengine
 # repeat the three commands with --row R6
 # expect: 3 Markdown rows per run, result ok or a verbatim error
 uv run pre-commit run --files $S/*.py $S/README.md docs/agents/planning/product-download/01-research/RESEARCH.md   # expect: Passed
@@ -68,4 +68,11 @@ uv run pre-commit run --files $S/*.py $S/README.md docs/agents/planning/product-
     git commit -m "docs(research): server-side service spikes (closes TASK-006)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- Sentinel Hub is called through its REST Process API with `requests`, not the `sentinelhub` package: the service, not its SDK, is under test, and the project already depends on `requests`.
+- Auth: Sentinel Hub and openEO accept a `cdse-public` password-grant token (`COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD`) as well as the dashboard OAuth client (`SCI_HUB_CLIENT_ID` / `SCI_HUB_CLIENT_SECRET`, `--auth client`); both were run. Earth Engine runs on Application Default Credentials (gcloud) with project `bow-valley-inference`: the old `~/.config/earthengine/credentials` was rejected; a service account was not tested.
+- Each request asks for the raw reference's exact grid, so V1 compares pixel by pixel instead of on CRS, resolution and statistics only. Shared code is in `spikes/server_common.py`; `read_window` moved from `streaming_windowed.py` to `common.py` so the server scripts can reuse it.
+- R6 for openEO: not offered (no Landsat Level-1 collection on CDSE). R6 for Sentinel Hub: TOA reflectance only, compared with the USGS DN converted through the bundle's MTL coefficients.
+- Quota: Sentinel Hub reports processing units per request (`x-processingunits-spent`); openEO sync requests and Earth Engine report no cost.
+- The first client secret in `.env` was wrong (secrets are shown only once, at creation); the user created a new client. Quirk in KNOWLEDGE.md.

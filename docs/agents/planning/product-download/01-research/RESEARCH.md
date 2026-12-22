@@ -218,10 +218,10 @@ odc-stac: lazy Dask loading, `patch_url`, output `crs` / `resolution`; no auth-h
 | Criterion                | openEO (CDSE)                                                                                          | Sentinel Hub (CDSE)                                                   | Earth Engine                                                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Client                   | `openeo` 0.55.1, Apache-2.0                                                                            | `sentinelhub` 3.12.1, MIT                                             | `earthengine-api` 1.7.57, Apache-2.0                                                                                                                               |
-| V1 Fidelity              | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+| V1 Fidelity              | §5                                                                                                     | §5                                                                    | §5                                                                                                                                                                 |
 | V2 Quotas / cost / setup | 10,000 credits per month (temporary boost); 2 concurrent sync and 2 batch jobs; 12 requests per minute | 10,000 processing units and 10,000 requests per month; 300 per minute | Noncommercial Cloud project registration with eligibility check and periodic reverification; free EECU quota then restricted mode; download size limits unverified |
 | V3 Non-interactive auth  | OIDC client credentials ("experimental"; clients from the Sentinel Hub dashboard)                      | OAuth client credentials (dashboard, up to 10 clients)                | Service account JSON or Application Default Credentials                                                                                                            |
-| V4 Reproducibility       | TASK-006                                                                                               | TASK-006                                                              | TASK-006                                                                                                                                                           |
+| V4 Reproducibility       | §5                                                                                                     | §5                                                                    | §5                                                                                                                                                                 |
 
 Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO/openEO.html), [client credentials](https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication/client_credentials.html), [Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html), [EE access](https://developers.google.com/earth-engine/guides/access), [EE service account](https://developers.google.com/earth-engine/guides/service_account).
 
@@ -234,7 +234,7 @@ Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO
     - eodag: `EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME` / `__PASSWORD`; `EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID` / `__AWS_SECRET_ACCESS_KEY`.
     - R6 USGS M2M: `USGS_USERNAME`, `USGS_TOKEN` (application token; the account needs M2M download access, root README). eodag `usgs`: `EODAG__USGS__API__CREDENTIALS__USERNAME` / `__PASSWORD` (the token).
 - **TASK-005**: CDSE token for R5 (same as TASK-004).
-- **TASK-006**: Sentinel Hub OAuth client id and secret; openEO client credentials (or a one-time interactive login); Earth Engine registered Cloud project plus service account key.
+- **TASK-006**: `COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD` (password-grant token, works for Sentinel Hub and openEO), or an OAuth client from the Sentinel Hub dashboard (`SCI_HUB_CLIENT_ID` / `SCI_HUB_CLIENT_SECRET`); Earth Engine: a registered Cloud project (`EE_PROJECT` or `--project`) and Application Default Credentials.
 
 ### 2.6 Proposed shortlist
 
@@ -365,12 +365,18 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R6                 | eodag usgs | asset       | HTTPS    | not offered (bundle only)                                    | -        | -           | -                                                         |
 | R6                 | baseline   | all         | HTTPS    | fails (paper): STAC hrefs redirect to ERS login              | -        | -           | -                                                         |
 | R6                 | stac-asset | all         | HTTPS    | not supported (paper): no M2M step                           | -        | -           | -                                                         |
+| R9 CDSE S1 GRD     | stac-asset | asset       | HTTPS    | 3/3 ok (COG, GCPs, no CRS)                                   | 203-275  | 1224-1388   | skips (0 s)                                               |
+| R9                 | stac-asset | asset       | S3       | 3/3 ok                                                       | 79-90    | 1224-1388   | skips (0 s)                                               |
+| R9                 | stac-asset | product     | HTTPS    | 3/3 ok                                                       | 111-214  | 1231-1396   | skips (0 s)                                               |
+| R9                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
 
 Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
 
 R6 (TASK-010, 2026-12-22): CDSE `landsat-c2-l1-oli-tirs` has the same Landsat 8 scenes as R3 (paths 014/015, rows 028/029, July 2024), but CDSE restricts their download. The token is valid (the same request on an S2 asset answers 206) and the product is online (OData `Online: true`); Landsat answers `DAT-ZIP-608` "Access forbidden" over HTTPS and `AccessDenied` over S3. CDSE: "Remote download is restricted to Copernicus Services and Collaborative Ground Segments on request"; "Access to the Landsat data is available to all users via the CDSE streamlined access services openEO and SentinelHub APIs" ([CDSE news, 2026-07-07](https://dataspace.copernicus.eu/news/2026-7-7-landsat-8-collection-2-level-1-now-available-full-coverage-2015-copernicus-data-space), [Landsat-8 docs](https://documentation.dataspace.copernicus.eu/Data/ComplementaryData/Landsat8.html)). eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`; its `from_pystac` fallback builds a generic provider that fails before any request (`MisconfiguredError: Incompatible auth plugin`). Raw log: [`spikes/results/2026-12-22-r6.txt`](spikes/results/2026-12-22-r6.txt).
 
 R6 from USGS M2M (TASK-011, 2026-12-22): same 3 scenes, dataset `landsat_ot_c2_l1`, account with M2M download access and an application token. `download-request` returns signed `landsatlook.usgs.gov` URLs that need no header and honor `Range`. Per-band files are the bundle's GeoTIFFs (88-104 MB each). Bundles are plain `.tar` (24 files: 11 bands, QA, angle bands, MTL, thumbnails and the scene's USGS STAC JSON). The first product run flagged size mismatches: `download-options` `filesize` under-reports bundles by 160-220 KB, while the tars were complete; the script now checks `Content-Length` and the product cells were rerun. eodag's `usgs` provider (`LANDSAT_C2L1`) takes the application token as its password, downloads the bundle as `<id>.tar.gz` (a plain tar), extracts it to `<id>.tar/` and keeps the archive (twice the disk); its `.downloaded` record does not match on rerun, so it downloads again. Baseline and stac-asset are on paper: both fetch STAC hrefs, which redirect to the ERS login page (KNOWLEDGE.md). Raw log: [`spikes/results/2026-12-22-r6-usgs.txt`](spikes/results/2026-12-22-r6-usgs.txt).
+
+R9 (TASK-008 quick check, 2026-12-22): CDSE `sentinel-1-grd`, 3 IW GRDH VV/VH items, stac-asset only (the source was the question; the tools behave as on R4 / R5 / R8). CDSE serves S1 GRD as COGs (item ids end in `_COG`), about 0.6-0.7 GB per polarization, plus a `Product` zip (1.2-1.4 GB) over HTTPS only; some scenes over the AOI are HH/HV only. The COGs carry 210 GCPs (EPSG:4326) and no geotransform: `proj:code` is null and the assets have no `proj:transform`, so they are in radar geometry and need a GCP warp before any grid assembly. Assets declare `nodata: 0` and `data_type: uint16`. Throughput: HTTPS about 5-6 MB/s, S3 about 15 MB/s. Raw log: [`spikes/results/2026-12-22-r9.txt`](spikes/results/2026-12-22-r9.txt).
 
 ### 3.4 Interrupt behavior on CDSE (R5)
 
@@ -416,7 +422,7 @@ Baseline (project code):
 
 CDSE Landsat C2 L1 (R6, TASK-010):
 
-- **No download for general accounts**, on any tool or transfer: Landsat L1 is in the CDSE catalog but its download is reserved for Copernicus Services. A Landsat 8/9 L1 source for raw files is still missing; openEO and Sentinel Hub are the only open CDSE routes (server-side, §5).
+- **No download for general accounts**, on any tool or transfer: Landsat L1 is in the CDSE catalog but its download is reserved for Copernicus Services. openEO and Sentinel Hub were the only open CDSE routes (server-side, §5); the raw-file source is USGS M2M (TASK-011, below).
 - The baseline fails silently again (S3 path returns no files and no error).
 
 USGS Landsat C2 L1 (R6, TASK-011):
@@ -457,6 +463,7 @@ GDAL windowed reads the bands one after the other; odc-stac reads them in parall
 - **CDSE S2 L2A (R5): complete.** STAC 1.1 with raster v2: each asset has `proj:code`, `proj:shape`, `proj:transform`, `nodata: 0`, `data_type: uint16` (plus `raster:scale` 0.0001 and `raster:offset` -0.1). odc-stac loads uint16 with nodata 0.
 - **PC S2 L2A (R1): no `nodata` or `data_type`.** `proj:shape` and `proj:transform` are on the assets and `proj:code` on the item, but the raster extension is not used. odc-stac falls back to float32 with no nodata: twice the memory, and the 0 fill value is not masked unless the caller passes `dtype` and `nodata`.
 - **CDSE Landsat C2 L1 (R6 item, TASK-010):** `proj:*`, `raster:scale` and `raster:offset` per asset; no `nodata` or `data_type`.
+- **CDSE S1 GRD (R9 item, TASK-008):** `nodata: 0`, `data_type: uint16`, `proj:shape`, but `proj:code` null and no `proj:transform`: the COGs are georeferenced by GCPs only, so `odc.stac.load()` cannot place them without a warp (PC S1 GRD is also GCP-based).
 - **Sidecar items** (frozen stage 02 contract): odc-stac ignored `proj:*` until the item declared the projection and raster extensions in `stac_extensions` ("Failed to auto-guess CRS/resolution."). A multi-band asset loads as `<key>.1`, `<key>.2`, so keeping the original band keys means one asset per band.
 
 ### 4.4 Findings
@@ -468,15 +475,241 @@ GDAL windowed reads the bands one after the other; odc-stac reads them in parall
 
 ## 5. Server-side spikes
 
-openEO, Sentinel Hub and Earth Engine results (V1-V4). Filled in TASK-006.
+Local machine, 2026-12-22. Each service was asked for the 3 items of R5 (S2 L2A `B04`, `B08`) and R6 (Landsat 8 C2 L1 `B4`, `B5`) over `STREAM_AOI`, on the exact grid of the raw reference (CRS, transform, size), so outputs compare pixel by pixel. Raw references: TASK-005 subsets for R5, TASK-011 USGS band files for R6. Every cell ran twice. Raw log: [`spikes/results/2026-12-22-server.txt`](spikes/results/2026-12-22-server.txt).
+
+### 5.1 Results
+
+| Service      | Row | Result      | Time per item (s) | Quota per item | Output                         | vs raw                                                                     | Rerun       |
+| ------------ | --- | ----------- | ----------------- | -------------- | ------------------------------ | -------------------------------------------------------------------------- | ----------- |
+| Sentinel Hub | R5  | 3/3 ok      | 1.4-2.0           | 0.342 PU       | uint16, raw grid               | identical on 2/3; the T18TXR item gets the T18TWR pixels (same-day mosaic) | same pixels |
+| Sentinel Hub | R6  | 3/3 ok      | 1.1-1.5           | 0.076 PU       | float32 TOA reflectance        | equal to USGS DN converted with MTL on 2/3; 014028 gets 014029 (mosaic)    | same pixels |
+| openEO       | R5  | 3/3 ok      | 7-18              | not reported   | int16, nodata -32768, raw grid | raw minus 1000 (harmonized); T18TXR as above                               | same pixels |
+| openEO       | R6  | not offered | -                 | -              | -                              | no Landsat Level-1 collection (only `LANDSAT_BIMONTHLY_MOSAIC`)            | -           |
+| Earth Engine | R5  | 3/3 ok      | 13-15             | not reported   | uint16, nodata 0, raw grid     | raw minus 1000 on 3/3 (`S2_SR_HARMONIZED`)                                 | same pixels |
+| Earth Engine | R6  | 3/3 ok      | 1.0-1.4           | not reported   | uint16 DN, nodata 0, raw grid  | identical on 3/3                                                           | same pixels |
+
+### 5.2 Scores
+
+| Criterion                | openEO (CDSE)                                                             | Sentinel Hub (CDSE)                                                                               | Earth Engine                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| V1 Fidelity              | partial: exact grid, S2 values harmonized (offset removed); no Landsat L1 | pass for S2 with `harmonizeValues: false` (bit-identical); Landsat as TOA reflectance only, no DN | pass: exact grid, Landsat DN identical; S2 harmonized only (non-harmonized `S2_SR` deprecated) |
+| Item selection           | by day: same-day tiles are mosaicked                                      | by day: same-day tiles and scenes are mosaicked                                                   | by product id (`PRODUCT_ID`, `LANDSAT_PRODUCT_ID`)                                             |
+| V2 Quotas / cost / setup | credits per month (§2.4), no cost header on sync requests                 | 0.342 PU per 396 x 340 x 2 S2 request: the 10,000 requests per month bind before the PU quota     | Cloud project registered for noncommercial use; no per-request cost reported                   |
+| V3 Non-interactive auth  | pass: client credentials, or a `cdse-public` password-grant token         | pass: client credentials, or a `cdse-public` password-grant token                                 | pass: Application Default Credentials (gcloud); service account untested                       |
+| V4 Reproducibility       | pass: same pixels on rerun                                                | pass: same pixels on rerun                                                                        | pass: same pixels on rerun                                                                     |
+
+### 5.3 Findings
+
+- **Server-side subsets can equal the raw files.** Sentinel Hub (S2, raw values) and Earth Engine (Landsat DN) return bit-identical pixels on the raw grid, in 1-2 s per item. They are a path B source (subset by time, bbox and bands) where the format does not stream well (CDSE JP2, §4) or downloads are closed (CDSE Landsat L1).
+- **Defaults are not raw.** openEO and Earth Engine S2 L2A remove the processing-baseline offset (values 1000 lower than the JP2 from baseline 04.00); Sentinel Hub does too unless `harmonizeValues: false`. Sentinel Hub serves Landsat L1 as TOA reflectance only. A raw-file contract must pin these options or record them in the sidecar.
+- **The CDSE services pick a day, not a product.** Overlapping same-day tiles (S2 T18TWR / T18TXR) and scenes (Landsat rows 028 / 029) are mosaicked, so one requested item comes back with its neighbor's pixels. Earth Engine filters by product id.
+- **openEO on CDSE has no Landsat L1**, despite the CDSE note that Landsat is available through openEO and Sentinel Hub (§3.3).
+- Each service has its own request model (evalscript, process graph, `computePixels` with an Earth Engine image); none returns a STAC item, so a sidecar would be built from the source item plus the request.
 
 ## 6. Scoring and recommendation
 
-Comparison per track and the recommended option. Filled in TASK-007.
+Desk scores (§1.4, §2) updated with spike evidence (§3-§5). Options as in §8: **A** build in-house (extend the baseline), **B** wrap stac-asset, **C** wrap eodag.
+
+### 6.1 Download track
+
+| Criterion             | A: baseline                                    | B: stac-asset 0.4.8                                     | C: eodag 4.12.1                                                |
+| --------------------- | ---------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| M1 Raw files          | pass (§1.4)                                    | pass (§3.3)                                             | partial: extracts products, renames keys (§3.5)                |
+| M2 pystac boundary    | partial: stateful `StacSearch` (§1.4)          | pass: items in, items out (§2.2)                        | partial: `EOProduct`; `from_pystac` recognizes PC only (§3.5)  |
+| M3 HTTPS every source | fail: CDSE S3 only, USGS hrefs blocked (§1.4)  | partial: PC, CDSE by config; no USGS (§3.5)             | partial: PC, CDSE OData, USGS bundles only (§3.3)              |
+| M5 Headless auth      | partial: CDSE prompts with no TTY check (§1.4) | pass (§2.2)                                             | pass (§2.2, TASK-011)                                          |
+| Interrupt safety      | pass: `.partial` then rename (§3.2)            | **fail**: truncated files kept and skipped (§3.2, §3.4) | partial: products safe; per-asset S3 downloads again (§3.4)    |
+| Skip existing         | partial: HTTP yes, S3 no (§3.3)                | pass, existence only (§3.2)                             | partial: products yes; per-asset S3 and USGS no (§3.3)         |
+| Retries, timeouts     | fail (§1.4)                                    | pass, but 300 s default killed 2/9 products (§3.5)      | partial (§2.2)                                                 |
+| Concurrency           | fail (§1.4)                                    | pass (§3.2)                                             | pass (§2.2)                                                    |
+| Resume, checksum      | fail (§1.4)                                    | fail (§2.2)                                             | fail (§2.2)                                                    |
+| Sidecar item          | fail (§1.4)                                    | partial: drops remote hrefs and other assets (§3.2)     | fail (§3.5)                                                    |
+| Whole products        | **fails silently** (§3.5)                      | HTTPS only (§3.5)                                       | HTTPS and S3 (§3.3)                                            |
+| All-in cost (§8.6)    | about 550-930 lines                            | about 380-600 lines (+40-70 token refresh)              | about 530-850 lines                                            |
+| Ownership (§8.5)      | all transfer and auth code                     | workarounds on a pre-1.0 library, aiohttp stack         | two data models, growing key maps, second search per CDSE item |
+
+### 6.2 Streaming track
+
+| Format, source            | GDAL windowed                | odc-stac  | Fit (§4.2)                                                    |
+| ------------------------- | ---------------------------- | --------- | ------------------------------------------------------------- |
+| COG (PC; USGS Landsat)    | 1.7-3.5 s, 0.4-0.8% of bytes | 0.4-2.3 s | use: about 10 times faster than downloading                   |
+| JP2 in SAFE (CDSE S2)     | 27-52 s, 2-3% of bytes       | 9-17 s    | avoid: saves bytes, not time; download or server-side instead |
+| NetCDF in SEN3 (PC, CDSE) | desk only                    | desk only | avoid: small files, download them                             |
+
+Both stream with the same GDAL settings (§4.1). Token lifetime over long reads is untested (S3, §4.2). USGS Landsat C2 L1 bands are COGs and the M2M signed URLs answer range requests (TASK-011 probe), so windowed reads should work there too (untested).
+
+### 6.3 Server-side track
+
+| Service      | Raw fidelity (§5.1)                                                 | Selects        | Auth (§5.2)                    | Fit                                                                     |
+| ------------ | ------------------------------------------------------------------- | -------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| Sentinel Hub | S2 bit-identical (`harmonizeValues: false`); Landsat as reflectance | a day (mosaic) | client credentials or password | subsets of CDSE JP2 sources in 1-2 s; quota 10,000 requests per month   |
+| Earth Engine | Landsat DN bit-identical; S2 harmonized only                        | a product      | ADC or service account         | subsets of Landsat and other EE collections; needs a registered project |
+| openEO       | S2 harmonized; no Landsat L1                                        | a day (mosaic) | client credentials or password | processing workflows, not raw-file subsets                              |
+
+### 6.4 Per-asset vs whole product
+
+| Provider           | Per asset                       | Whole product             | Tools that handle it                                                      |
+| ------------------ | ------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| Planetary Computer | yes: one file per asset         | not offered               | all three, per asset                                                      |
+| CDSE (S1, S2, S3)  | yes: S3 hrefs, HTTPS alternates | `Product` zip, HTTPS only | baseline fails silently on products; stac-asset HTTPS; eodag HTTPS and S3 |
+| CDSE Landsat C2 L1 | blocked                         | blocked                   | none (§3.3)                                                               |
+| USGS M2M (Landsat) | yes: band files                 | `.tar` bundle             | M2M spike script both; eodag bundles only                                 |
+
+Answer: per asset is the default, because whole products are 3 to 16 times the size of the bands a request needs (§3.3); whole products stay an option where offered (CDSE, USGS) for users who archive or reprocess everything.
+
+### 6.5 Two paths: full product (A) and subset (B)
+
+Path B writes native-grid subsets (no resampling) as COGs with the same sidecar format as path A (§4.2 S5), so both stay raw files on disk.
+
+| Source, format           | Path A: full download                       | Path B: subset by time, bbox, bands                                                        |
+| ------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| PC COG (S2 L2A, S1, L2)  | per asset over HTTPS (§3.3)                 | client windowed reads, seconds per item (§4)                                               |
+| PC NetCDF (S3 OLCI)      | per asset, small files (§3.3)               | download, then subset locally                                                              |
+| CDSE S2 JP2              | per asset (S3 fastest), products over HTTPS | Sentinel Hub with raw values, 1-2 s, picks a day (§5); client windowed reads too slow (§4) |
+| CDSE S3 OLCI NetCDF      | per asset or product (§3.3)                 | download, then subset locally                                                              |
+| CDSE Landsat C2 L1       | blocked (§3.3)                              | Sentinel Hub, TOA reflectance only (§5)                                                    |
+| USGS Landsat C2 L1 (COG) | M2M per band or bundle (§3.3)               | windowed reads on M2M signed URLs (untested); Earth Engine, identical DN (§5)              |
+
+Recommendation: offer both paths behind one pystac API sharing one sidecar format. Path A is the base (every source has it except CDSE Landsat); path B is cheap only for COG sources and server-side services, so it should state per source which backend it uses.
+
+### 6.6 Recommendation
+
+**Build in-house (A), pystac-native**: download functions that take `pystac.Item`s and return local `pystac.Item`s with sidecars (the frozen stage 02 contract), replacing `StacSearch` download methods and, with `stac-architecture`, `Asset`.
+
+Why:
+
+- The hard parts are ours under every option: the USGS M2M client (no tool covers per-band downloads, §3.5), resume and checksums (no tool, §6.1), the sidecar with remote hrefs kept (B drops them, C has none), CDSE token refresh (unverified in B), and path B (GDAL or odc-stac, Sentinel Hub, Earth Engine clients).
+- What B would give for free is transport for PC and CDSE HTTPS (§8.4: about 60-100 lines plus retries and concurrency), and it comes with an interrupt bug we must wrap, a signing workaround on a library internal, and a pre-1.0 dependency.
+- With `Asset` retired (§8.1), consumers change the same way under every option, so I1 no longer separates them.
+
+Trade-off accepted: about 100-330 more lines than B all-in (§8.6, B with token refresh), and owning retries, concurrency and token refresh.
+
+Rejected: **B** for the reasons above; **C** because its product model breaks the pystac boundary (second search per CDSE item, key maps per collection) and it still leaves USGS bands, per-asset skip, resume and checksums to us.
+
+Not part of the choice: odc-stac and the server-side clients are path B backends, used under every option (`stac-architecture` stage 03 evaluates odc-stac).
+
+### 6.7 Findings that need HPC confirmation
+
+- S3 egress from HPC nodes (CDSE S3 path, the fastest CDSE route; PLAN.md Parking Lot).
+- Internet on compute nodes: DRAC Fir only, Mila jobs only; other DRAC clusters download on login nodes, where CPU and time limits apply to long whole-product downloads.
+- Reachability of USGS M2M, Sentinel Hub, openEO and Earth Engine from cluster IPs and proxies.
+- GDAL range reads through cluster proxies, and token expiry during long streamed reads (§4.2 S3).
+- Disk and inode use of whole products (1-1.3 GB each, eodag doubles it) on scratch.
 
 ## 7. Draft stage 02 contract
 
-Inputs, outputs, errors and auth for stage 02. Filled in TASK-008.
+Decided with the user on 2026-12-22 (TASK-008). Signatures and shapes only; names marked "(DESIGN)" are settled in the stage 02 DESIGN. Respects the frozen 01 → 02 contract: raw files on disk, pystac at the boundary, an HTTPS path for every source, local sidecar items with original asset keys and `proj:*` / raster metadata.
+
+### 7.1 Scope
+
+- **Stage 02 is path A** (full download: assets or whole products). Path B (subset by time, bbox and bands, native-grid COGs with the same sidecar) becomes stage 03, after `stac-architecture` stage 03 picks the assembly tool.
+- **First sources:** PC S2 L2A, S1 GRD, Landsat C2 L2, S3 OLCI L2; CDSE S2 L1C / L2A, S3 OLCI L1, S1 GRD (COG, checked in §3.3, R9); USGS Landsat C2 L1 through M2M.
+- **CDSE transfer:** HTTPS by default (`alternate.https` + bearer token); S3 opt-in where egress is known to work. Whole products are HTTPS only.
+
+### 7.2 Public API
+
+Stateless functions in `geospatial_tools.stac.download`, with plain keyword parameters so a later job config can map onto them. Asset keys are `str`, so the catalog StrEnums pass through unchanged.
+
+```python
+def download_items(
+    items: Iterable[pystac.Item],
+    asset_keys: Sequence[str] | Mapping[str, Sequence[str]],  # one list, or {collection id: keys}
+    out_dir: Path,
+    granularity: Literal["asset", "product"] = "asset",
+    transfer: Literal["https", "s3"] = "https",
+    extract: bool = False,  # unpack whole products next to the archive
+    catalog: str | None = None,  # overrides detection from the item's links
+    credentials: Mapping[str, object] | None = None,  # per-catalog settings objects (DESIGN)
+    max_workers: int | None = None,  # lowers the per-provider caps
+) -> DownloadResult: ...
+
+
+@dataclass(frozen=True)
+class DownloadFailure:
+    item_id: str
+    asset_key: str
+    reason: str
+    retryable: bool
+
+
+@dataclass(frozen=True)
+class DownloadResult:
+    items: pystac.ItemCollection  # local items, sidecars written
+    failures: list[DownloadFailure]
+    manifest_path: Path
+
+    def raise_for_failures(self) -> None: ...  # raises DownloadError listing the failures
+```
+
+- **Provider detection:** from the item's root or self link (PC, CDSE, USGS catalog URLs); `catalog=` overrides it for items read from files without links.
+- **Input validation before any transfer:** a collection missing from an `asset_keys` mapping, an unknown catalog, or missing credentials raise immediately. An item without a requested key becomes a non-retryable failure.
+
+### 7.3 On-disk layout
+
+```text
+<out_dir>/
+  manifest.json                     # ItemCollection of this call's local items
+  <collection id>/<item id>/
+    <original file name>            # per asset: last path segment of the href
+    <item id>.zip | <item id>.tar   # granularity="product" (CDSE OData "$value" renamed to <item id>.zip)
+    <product folder>/               # extract=True only
+    <item id>.json                  # sidecar
+```
+
+### 7.4 Sidecar item
+
+- Clone of the source item. `assets` lists the downloaded assets plus thumbnail and metadata assets (downloaded too, for inspection), with original keys and relative local hrefs.
+- Each local asset keeps its remote origin in `alternate` (alternate-assets extension), with query strings removed: no SAS signature or signed M2M URL is ever written. The item gets a `via` link to the source item.
+- Metadata gaps are filled from the downloaded file's header, never overwriting provider values: `data_type`, `nodata`, `proj:code`, `proj:shape`, `proj:transform`, `file:size`. GCP-georeferenced files (S1 GRD, §4.3) get no invented CRS or transform. The projection, raster, file and alternate-assets extensions are declared so `odc.stac.load()` reads them (§4.3).
+- Whole products: the product asset (original key, e.g. CDSE `Product`) points to the local archive; `extract=True` adds band assets with their original keys pointing inside the extracted folder, matched by the path in the source href (DESIGN).
+
+### 7.5 Error behavior
+
+- **Transient errors** (HTTP 429, 5xx, timeouts, connection resets) retry with exponential backoff, honoring `Retry-After` (default 5 attempts), then get one more pass at the end of the call, after the other assets.
+- **Auth errors:** HTTP 401 refreshes the CDSE token once; a PC 403 re-signs the href once.
+- **Permanent errors** (HTTP 403 forbidden, e.g. CDSE Landsat L1; 404; missing asset key) fail fast as non-retryable failures with the provider's message.
+- **Per-asset failures never raise**: they are listed in `DownloadResult.failures`; `raise_for_failures()` is there for callers who want an exception.
+- **Writes are atomic** (temp file in the target folder, then rename). Sizes are checked against `file:size` or `Content-Length`, and checksums against `file:checksum` when the catalog gives one (CDSE multihash: MD5 on products, SHA3-256 on assets). A mismatch deletes the file and retries.
+- **Reruns** skip files that exist and pass the size (and checksum) check, retry the rest, and rewrite the sidecars. Interrupted files restart from zero (resume is in the Parking Lot).
+- **Logging:** stdlib `logging` (PLAN.md §3); hrefs are logged without query strings.
+
+### 7.6 Auth configuration
+
+Kept in the existing auth modules (`copernicus/auth.py`, `usgs_landsat/auth.py`), extended with a pydantic-settings model each (new dependency) and the spike findings. Resolution order: explicit arguments, then environment variables, then `.env`, then a prompt only in an interactive session (TTY or Jupyter kernel), otherwise an error naming the missing variable.
+
+| Provider | Variables                                                              | Behavior                                                                                                          |
+| -------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| PC       | none                                                                   | Sign hrefs at download time, not at search time (SAS tokens expire, §2.1)                                         |
+| CDSE     | `COPERNICUS_USERNAME`, `COPERNICUS_PASSWORD`                           | `cdse-public` password grant; refresh before the 10-minute expiry and on 401                                      |
+| CDSE S3  | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `COPERNICUS_S3_ENDPOINT` | Only with `transfer="s3"`; no eager client at import or `StacSearch` init                                         |
+| USGS     | `USGS_USERNAME`, `USGS_TOKEN`                                          | M2M `login-token`, scene list, `download-request`, plain GET on the signed URL, logout; needs M2M download access |
+
+### 7.7 Concurrency
+
+A thread pool over (item, asset) pairs with per-provider caps: CDSE 4 (connection quota), USGS 2, PC 8. `max_workers` lowers them (login nodes).
+
+### 7.8 Current API during the transition
+
+`StacSearch.download_*`, `AbstractStacWrapper.download` and `download_and_process_sentinel2_asset` become thin wrappers: they call `download_items` and build `Asset` from the returned local items. Provider branches, `download_url_s3` and the eager S3 client go. `stac-architecture` removes the wrappers when it retires `Asset`.
+
+### 7.9 Delivery
+
+Three PRs, one provider slice each, about 1,300 counted lines in total:
+
+| PR  | Content                                                                                                                          | Estimate |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Core: `download_items`, layout, sidecar and metadata fill, atomic writes, size and checksum, retries, thread pool; PC end to end | 450-600  |
+| 2   | CDSE: auth settings, token refresh, HTTPS default, S3 opt-in, whole products and `extract`                                       | 350-450  |
+| 3   | USGS M2M client; thin wrappers over the current API                                                                              | 300-400  |
+
+Tests: integration tests against a local HTTP server fixture (real files in `tmp_path`) for retries, atomic writes, integrity, sidecars and reruns; a patched boto3 client for S3; one online test per provider, skipped without credentials.
+
+### 7.10 Cross-plan items (`stac-architecture`)
+
+- Its stage 01 (sensor module moves) merges before stage 02 edits `src/`; stage 02 DESIGN can start now.
+- Its stage 02 should provide project-wide canonical band StrEnums mapped to each catalog's enum; download takes the resolved keys.
+- Its stage 05 default "Landsat L1 from Copernicus" no longer holds: CDSE blocks the download (§3.3); the raw-file source is USGS M2M (§3.5).
+- Path B (stage 03 here) and its stage 04 both build on odc-stac: path B on the native grid from remote items, its stage 04 on a target grid from local items.
 
 ## 8. Integration: consumers and adopt vs build
 

@@ -1,0 +1,52 @@
+### sentinelhub R5 [first] 15:36:28
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 1.7 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 1.6 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean -21.75, max abs 336, equal 2%; b2: mean +20.67, max abs 308, equal 3% | first run |
+| sentinelhub | Process API v1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 2.0 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+### openeo R5 [first] 15:36:38
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 10.8 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | first run |
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 10.8 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1022, max abs 1336, equal 0%; b2: mean -979.3, max abs 1224, equal 0% | first run |
+| openeo | openeo 0.55.1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 13.9 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | first run |
+### earthengine R5 [first] 15:37:19
+| earthengine | earthengine-api 1.7.57 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 15.0 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | first run |
+| earthengine | earthengine-api 1.7.57 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 14.1 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | first run |
+| earthengine | earthengine-api 1.7.57 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 13.3 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | first run |
+### sentinelhub R6 [first] 15:38:07
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 1.4 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean -0.0009181, max abs 0.01941, equal 0%; b2: mean -0.00192, max abs 0.0344, equal 0% | first run |
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 1.3 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean +2.159e-07, max abs 0.001775, equal 100%; b2: mean +3.879e-07, max abs 0.00341, equal 100% | first run |
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 1.1 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+### openeo R6 [first] 15:38:14
+| openeo | openeo 0.55.1 | R6 | - | not offered: no Level-1 collection for this row | - | - | - | - | - |
+### earthengine R6 [first] 15:38:16
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 1.1 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 1.1 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 1.0 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | first run |
+### sentinelhub R5 [rerun] 15:38:24
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 1.8 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 1.4 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean -21.75, max abs 336, equal 2%; b2: mean +20.67, max abs 308, equal 3% | same pixels |
+| sentinelhub | Process API v1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 1.5 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+### openeo R5 [rerun] 15:38:33
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 17.7 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 7.0 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1022, max abs 1336, equal 0%; b2: mean -979.3, max abs 1224, equal 0% | same pixels |
+| openeo | openeo 0.55.1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 10.0 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+### earthengine R5 [rerun] 15:39:13
+| earthengine | earthengine-api 1.7.57 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 14.5 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+| earthengine | earthengine-api 1.7.57 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 14.4 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+| earthengine | earthengine-api 1.7.57 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 14.7 | - | EPSG:32618, 10 m, 396 x 340, uint16, nodata 0.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+### sentinelhub R6 [rerun] 15:40:03
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 1.5 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean -0.0009181, max abs 0.01941, equal 0%; b2: mean -0.00192, max abs 0.0344, equal 0% | same pixels |
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 1.2 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean +2.159e-07, max abs 0.001775, equal 100%; b2: mean +3.879e-07, max abs 0.00341, equal 100% | same pixels |
+| sentinelhub | Process API v1 | R6 | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 1.3 | 0.076 PU | EPSG:32618, 30 m, 132 x 113, float32, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+### openeo R6 [rerun] 15:40:10
+| openeo | openeo 0.55.1 | R6 | - | not offered: no Level-1 collection for this row | - | - | - | - | - |
+### earthengine R6 [rerun] 15:40:12
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_014028_20240701_20240711_02_T1 | ok | 1.2 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_014029_20240701_20240711_02_T1 | ok | 1.4 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+| earthengine | earthengine-api 1.7.57 | R6 | LC08_L1TP_015028_20240708_20240718_02_T1 | ok | 1.0 | - | EPSG:32618, 30 m, 132 x 113, uint16, nodata 0.0 | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+### sentinelhub R5 [client] 15:40:21
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 1.5 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+| sentinelhub | Process API v1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 1.8 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean -21.75, max abs 336, equal 2%; b2: mean +20.67, max abs 308, equal 3% | same pixels |
+| sentinelhub | Process API v1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 1.6 | 0.342 PU | EPSG:32618, 10 m, 396 x 340, uint16, nodata None | b1: mean +0, max abs 0, equal 100%; b2: mean +0, max abs 0, equal 100% | same pixels |
+### openeo R5 [client] 15:40:31
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TWR_20240703T200329 | ok | 7.8 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |
+| openeo | openeo 0.55.1 | R5 | S2B_MSIL2A_20240703T154819_N0510_R054_T18TXR_20240703T200329 | ok | 8.4 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1022, max abs 1336, equal 0%; b2: mean -979.3, max abs 1224, equal 0% | same pixels |
+| openeo | openeo 0.55.1 | R5 | S2A_MSIL2A_20240708T154941_N0510_R054_T18TWR_20240708T212851 | ok | 8.6 | - | EPSG:32618, 10 m, 396 x 340, int16, nodata -32768.0 | b1: mean -1000, max abs 1000, equal 0%; b2: mean -1000, max abs 1000, equal 0% | same pixels |

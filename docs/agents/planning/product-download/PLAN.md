@@ -6,11 +6,11 @@ Downloading STAC search results is a local implementation (`StacSearch._download
 
 ## 2. Outcome & Success Criteria
 
-- [ ] `01-research/RESEARCH.md` documents the current implementation, every candidate, and a score against the shared criteria (Section 3 of RESEARCH.md).
-- [ ] Spikes show, for the top 2-3 candidates, which source/level combinations download locally (HTTPS and S3 tested separately).
-- [ ] RESEARCH.md states where streaming access (windowed or lazy remote reads) beats whole-file download, per source format, with local spike evidence and documented HPC limits.
-- [ ] RESEARCH.md maps every consumer of downloaded products in the repo and estimates, per option, the repo changes needed to adopt a library against the work to build the missing features in-house.
-- [ ] The user picks one option (keep local, wrap a library behind a pystac-based API, or migrate) and it is recorded in Decisions & Learnings.
+- [x] `01-research/RESEARCH.md` documents the current implementation, every candidate, and a score against the shared criteria (Section 3 of RESEARCH.md).
+- [x] Spikes show, for the top 2-3 candidates, which source/level combinations download locally (HTTPS and S3 tested separately).
+- [x] RESEARCH.md states where streaming access (windowed or lazy remote reads) beats whole-file download, per source format, with local spike evidence and documented HPC limits.
+- [x] RESEARCH.md maps every consumer of downloaded products in the repo and estimates, per option, the repo changes needed to adopt a library against the work to build the missing features in-house.
+- [x] The user picks one option (keep local, wrap a library behind a pystac-based API, or migrate) and it is recorded in Decisions & Learnings.
 - [ ] Stage 02 delivers raw files on disk for the chosen sources and levels, through an API that takes and returns pystac objects.
 
 ## 3. Constraints
@@ -32,12 +32,13 @@ Downloading STAC search results is a local implementation (`StacSearch._download
 
 ## 5. Stages
 
-| #   | Slug          | Goal                                                   | Done when                                                     | Depends on | Status |
-| --- | ------------- | ------------------------------------------------------ | ------------------------------------------------------------- | ---------- | ------ |
-| 01  | research      | Document download options and recommend build vs adopt | RESEARCH.md approved and decision recorded in Section 9       | -          | active |
-| 02  | download-impl | Implement raw-file download per the stage 01 decision  | Chosen sources/levels download to disk via the new pystac API | 01         | later  |
+| #   | Slug          | Goal                                                                                                                                                                       | Done when                                                                                                             | Depends on                 | Status |
+| --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------ |
+| 01  | research      | Document download options and recommend build vs adopt                                                                                                                     | RESEARCH.md approved and decision recorded in Section 9                                                               | -                          | done   |
+| 02  | download-impl | Implement raw-file download per the stage 01 decision                                                                                                                      | Chosen sources/levels download to disk via the new pystac API                                                         | 01, `stac-architecture` 01 | next   |
+| 03  | subset-impl   | Path B: subsets by time, bbox and bands as native-grid COGs with the same sidecar (client windowed reads for COGs, Sentinel Hub / Earth Engine for JP2 and closed sources) | Every stage 02 source has a working path B backend writing native-grid COGs with sidecars through the same pystac API | 02, `stac-architecture` 03 | later  |
 
-Estimates: 01 is docs only (0 counted lines). 02 unknown until 01 decides; likely 400-1200 counted lines, so possibly 2 PRs (to confirm).
+Estimates: 01 is docs only (0 counted lines). 02 about 1,300 counted lines in 3 PRs, one provider slice each (RESEARCH.md §7.9). 03 unknown until its Phase 0.
 
 Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protocol) and `01-research/tasks/`, no SPEC.
 
@@ -48,7 +49,25 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a consumer map with adopt-vs-build estimates, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
 - **02 requires of 01:** Local evidence that each in-scope source works over HTTPS, and whether S3 works too; a list of findings that still need HPC confirmation; per-provider auth requirements; whether the chosen tool keeps pystac types at its boundary.
 - **Frozen:** Raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source; local sidecar `pystac.Item` JSONs with asset hrefs rewritten to local paths, original STAC asset keys preserved, and `proj:*` / `raster:bands` metadata intact (required downstream by `stac-architecture` stage 04 for `odc.stac.load()` by-product stacking and by-cube mosaicking/timeseries).
-- **Open:** Exact public API shape, on-disk directory layout and naming (including sidecar filename and whether remote hrefs are kept in `alternate`), and which sources/levels ship first.
+- **Open:** Exact public API shape, on-disk directory layout and naming (including sidecar filename and whether remote hrefs are kept in `alternate`), and which sources/levels ship first. **Resolved 2026-12-22** in RESEARCH.md §7 (draft contract, user decisions in §9).
+- **Delivered check (2026-12-22):** HTTPS evidence for every first source (§3.3, R9 for CDSE S1, TASK-011 for USGS), S3 evidence for CDSE (§3.3), HPC findings (§6.7), per-provider auth (§7.6), and the tool boundary answer (option A keeps pystac types, §6.6).
+
+### 02 → 03
+
+- **02 provides:** `geospatial_tools.stac.download` with `download_items` and `DownloadResult`, the on-disk layout and sidecar format (RESEARCH.md §7.3-7.4), provider detection, and the extended auth modules.
+- **Frozen:** one sidecar format for both paths (local hrefs, original keys, `alternate` remote origin, `via` link, metadata filled from the file).
+- **Open:** path B function signature, and which backend each source uses.
+
+### Shared stage order (with `stac-architecture`)
+
+| Order | Plan                | Stage                                                                     | Waits for                                     |
+| ----- | ------------------- | ------------------------------------------------------------------------- | --------------------------------------------- |
+| 1     | `stac-architecture` | 01 sensor-layout                                                          | -                                             |
+| 2     | `product-download`  | 02 download-impl (DESIGN may start before 1 merges; `src/` changes after) | `stac-architecture` 01                        |
+| 2     | `stac-architecture` | 02 sentinel2-multi-catalog; 03 grid-assembly-trial (parallel-ok)          | 01                                            |
+| 3     | `stac-architecture` | 04 product-and-cube-assembly                                              | 03, 02                                        |
+| 3     | `product-download`  | 03 subset-impl                                                            | `product-download` 02, `stac-architecture` 03 |
+| 4     | `stac-architecture` | 05 landsat-multi-catalog (Landsat L1 from USGS M2M), 06 snowgalileo-proof | 04, `product-download` 02                     |
 
 ### Cross-plan boundaries (`stac-architecture`)
 
@@ -58,12 +77,11 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 7. Parking Lot
 
-- Analysis-ready arrays / ML patches out of the box (odc-stac, stackstac, rslearn), as a parallel product reading the raw files and sidecar STAC items.
 - Bulk item handling at scale (rustac, stac-geoparquet).
 - HPC validation of the chosen approach (non-Fir DRAC login node, Fir compute job, Mila job); stage 01 tests locally only.
 - Scaled-up tests (more items, throughput) on the final candidates.
-- Baseline smells from RESEARCH.md §1.5 (deferred 2026-12-21): provider branching in `StacSearch._download_assets` / `download_stac_asset`; raise-vs-`None` error contract; eager CDSE S3 client at `StacSearch` init; logger not propagated (`catalog_generator`, `AbstractStacWrapper`); stale cache in `download_best_cloud_cover_result`; hand-invalidated result caches on `StacSearch`.
-- Bug: `PlanetaryComputerS3Collection.OLCI_L1B = "sentinel-3-olci-l1b-efr"` (`stac/planetary_computer/constants.py:130`) names a collection PC does not have (HTTP 404); tests only check the string. Found in TASK-002, parked 2026-12-21.
+- HTTP Range resume of interrupted downloads (`.partial` continued with `Range`; about 80-120 lines), deferred from stage 02.
+- Non-STAC coordinator: a layer above `stac.download` that coordinates downloads across clients (STAC, ERA5 / CDS, others) and feeds cubes.
 
 ## 8. Open Questions
 
@@ -95,3 +113,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-22 (TASK-011): USGS M2M is the raw-file Landsat 8/9 L1 source: per-band files and bundles download with a free ERS account once M2M download access is granted (HTTPS only). eodag `usgs` fetches bundles only and re-downloads on rerun; stac-asset and the baseline cannot pass the STAC href login redirect. Closes the USGS M2M open question; answers `stac-architecture` stage 05's need for a raw Landsat L1 source.
 - 2026-12-22: Evaluate a two-path design in TASK-007 / TASK-008: (A) full product download, (B) subset by time, bbox and bands, written as native-grid raw files with the same sidecar format. Which path is cheap depends on the source format (COG streams well, JP2 in SAFE does not, §4). ESPA dropped (Level-2 only, per scene, no mosaics). Windowed reads on M2M signed URLs are a candidate path B source for Landsat L1.
 - 2026-12-22: PR split: PR 3 (`stac-download-research-3`) ends at TASK-011 (about 625 counted lines); TASK-006 to TASK-008 move to PR 4 on `stac-download-research-4`, so neither PR passes 800.
+- 2026-12-22 (TASK-007): User accepted option A, built in-house and pystac-native (items in, local items with sidecars out; replaces `StacSearch` download methods and, with `stac-architecture`, `Asset`), and offering both paths (full product, subset) behind one pystac API with one sidecar format. Per asset is the default granularity; whole products stay an option on CDSE and USGS. odc-stac and server-side clients are path B backends, outside the A/B/C choice.
+- 2026-12-22 (TASK-008, stage 01 closed): User decisions for stage 02, drafted in RESEARCH.md §7: path A in stage 02, path B as stage 03 after `stac-architecture` 03; first sources PC (S2 L2A, S1 GRD, Landsat L2, S3 OLCI L2), CDSE (S2 L1C/L2A, S3 OLCI L1, S1 GRD), USGS Landsat C2 L1 via M2M; CDSE HTTPS default with S3 opt-in; stateless functions in `geospatial_tools.stac.download` (patterns may later become classes; a pydantic job config is parked in `stac-architecture`); asset keys as a list or a mapping by collection id, never renamed (canonical band StrEnums requested from `stac-architecture` stage 02); `DownloadResult` (ItemCollection plus failures, manifest saved); layout `<out>/<collection>/<item id>/` with `<item id>.json` sidecar; sidecars keep downloaded, thumbnail and metadata assets, remote origin in `alternate` and a `via` link, metadata gaps filled from the file; retries with backoff plus a second pass, size and checksum checks, no resume; whole products kept as archives, extraction optional; credentials in the existing auth modules with pydantic-settings, order arguments, env, `.env`, interactive prompt, error; provider detection from item links with a `catalog=` override; thread pool with per-provider caps; current API kept as thin wrappers until `Asset` retires; tests on a local HTTP server plus one online test per provider; 3 PRs by provider slice. Plans stay separate with a shared stage order (§6).
+- 2026-12-22: CDSE S1 GRD checked before freezing the contract (R9): COGs with GCPs only (no CRS), so sidecar metadata fill never invents a CRS and grid assembly needs a warp.
+- 2026-12-22: Parking Lot review: baseline smells, the ARD / ML patches item and the `OLCI_L1B` 404 bug leave this Parking Lot (stage 02 replaces the download smells; subsets are stage 03; cubes and the bug are tracked in `stac-architecture`).

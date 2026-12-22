@@ -24,17 +24,15 @@ from common import (
     ROWS,
     STREAM_AOI,
     check_output,
+    read_window,
     redact,
     search_items,
 )
-from rasterio.warp import transform_bounds
-from rasterio.windows import Window, from_bounds
 from shapely.geometry import box, mapping
 
 from geospatial_tools.stac.copernicus.auth import get_copernicus_token
 
 TOOL = "gdal-windowed"
-AOI_CRS = "EPSG:4326"
 HTTP_TIMEOUT_S = 60
 RESULT_HEADER = (
     "| tool | version | transfer | item id | result | wall time (s) | MB received | full assets (MB) | received / full "
@@ -91,26 +89,6 @@ def remote_size_bytes(url: str, headers: dict[str, str]) -> int:
     response.raise_for_status()
     total = int(response.headers["Content-Range"].split("/")[-1])
     return total
-
-
-def read_window(href: str, aoi: tuple[float, float, float, float]) -> tuple[np.ndarray, dict]:
-    """Read the AOI window of band 1 and return it with a GeoTIFF profile for that window."""
-    with rasterio.open(href) as dataset:
-        bounds = transform_bounds(AOI_CRS, dataset.crs, *aoi)
-        full = Window(col_off=0, row_off=0, width=dataset.width, height=dataset.height)
-        aoi_window = from_bounds(*bounds, transform=dataset.transform)
-        pixel_window = aoi_window.round_offsets().round_lengths()
-        window = pixel_window.intersection(full)
-        data = dataset.read(1, window=window)
-        profile = {
-            "crs": dataset.crs,
-            "transform": dataset.window_transform(window),
-            "width": window.width,
-            "height": window.height,
-            "dtype": data.dtype,
-            "nodata": dataset.nodata,
-        }
-    return data, profile
 
 
 def write_cog(bands: list[np.ndarray], profile: dict, target: Path) -> None:
