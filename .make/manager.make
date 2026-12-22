@@ -57,7 +57,6 @@ endif
 #
 ## Custom targets and variables
 -include Makefile.targets
--include Makefile.variables
 
 ## Private variables and targets import to override variables for local
 -include Makefile.private

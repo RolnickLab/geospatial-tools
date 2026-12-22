@@ -22,6 +22,7 @@ from geospatial_tools.stac.copernicus import (
     CopernicusS2Collection,
     CopernicusS2Resolution,
 )
+from geospatial_tools.stac.copernicus.auth import get_copernicus_credentials
 from geospatial_tools.stac.core import COPERNICUS, StacSearch
 from geospatial_tools.utils import create_logger
 
@@ -30,6 +31,26 @@ LOGGER = create_logger("test_copernicus")
 RES_10M_METERS = 10
 RES_20M_METERS = 20
 RES_60M_METERS = 60
+
+
+# --- Auth Tests ---
+
+
+# EOFError: script without stdin. NotImplementedError: base of IPython's StdinNotImplementedError in notebooks.
+@pytest.mark.parametrize("prompt_error", [EOFError, NotImplementedError])
+def test_credentials_without_env_or_usable_prompt_return_none(monkeypatch, prompt_error) -> None:
+    """Without credentials, a prompt that cannot read input (script or notebook) yields None, not a crash."""
+    monkeypatch.delenv("COPERNICUS_USERNAME", raising=False)
+    monkeypatch.delenv("COPERNICUS_PASSWORD", raising=False)
+
+    def _unreadable_prompt(_prompt: str) -> str:
+        raise prompt_error()
+
+    monkeypatch.setattr("builtins.input", _unreadable_prompt)
+
+    credentials = get_copernicus_credentials(logger=LOGGER)
+
+    assert credentials is None
 
 
 # --- Enum Tests ---

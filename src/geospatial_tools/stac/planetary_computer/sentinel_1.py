@@ -1,4 +1,3 @@
-# pylint: disable=duplicate-code
 import logging
 from pathlib import Path
 from typing import Any, Self

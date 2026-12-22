@@ -1,4 +1,3 @@
-# pylint: disable=duplicate-code
 import logging
 from pathlib import Path
 from typing import Any, Self
@@ -30,7 +29,7 @@ class Sentinel3Search(AbstractStacWrapper):
         bbox: BBoxLike | None = None,
         intersects: IntersectsLike | None = None,
         logger: logging.Logger = LOGGER,
-    ) -> None:  # pylint: disable=duplicate-code
+    ) -> None:
         """
         Initialize Sentinel3Search.
 

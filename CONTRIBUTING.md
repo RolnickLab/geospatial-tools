@@ -84,6 +84,15 @@ To get started and to learn more about testing in Python:
 Docstring format should follow the Google standard and type hinting should be used
 as per the PEP8 standard : https://docs.python.org/3/library/typing.html
 
+### Type checking on other Python versions
+
+`make ty` checks the code against the lowest supported Python version (`requires-python` in
+`pyproject.toml`). CI also checks every other supported version. To check another version locally:
+
+```bash
+make ty TY_ARGS="--python-version 3.15"
+```
+
 ## Version management and Changelogs
 
 Changes to this repository should be tracked in the [CHANGES.md](CHANGES.md) file.

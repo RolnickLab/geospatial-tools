@@ -5,28 +5,20 @@ precommit: ## Run Pre-commit on all files manually (Only lint target that works 
 	@$(ENV_COMMAND_TOOL) pre-commit run --all-files
 
 .PHONY: check-lint
-check-lint: ## Check code linting (black, isort, flake8, docformatter and pylint)
+check-lint: ## Check code linting (ruff, docformatter)
 	@$(ENV_COMMAND_TOOL) nox -s check
 
-.PHONY: check-complexity
-check-complexity: ## Check code cyclomatic complexity with Flake8-McCabe
-	@$(ENV_COMMAND_TOOL) nox -s complexity
-
 .PHONY: fix-lint
-fix-lint: ## Fix code linting (autoflake, autopep8, black, isort, flynt, docformatter)
+fix-lint: ## Fix code linting (ruff, flynt, docformatter)
 	@$(ENV_COMMAND_TOOL) nox -s fix
 
 .PHONY: autotyping
-autotyping: ## Add basic types using 'autotyping'
+autotyping: ## Add basic types using autotyping
 	@$(ENV_COMMAND_TOOL) nox -s autotyping
 
-.PHONY: mypy
-mypy: ## Check code with mypy
-	@$(ENV_COMMAND_TOOL) nox -s mypy
-
-.PHONY: pylint
-pylint: ## Check code with pylint
-	@$(ENV_COMMAND_TOOL) nox -s pylint
+.PHONY: ty
+ty: ## Check types with ty (other Python version: TY_ARGS="--python-version 3.15")
+	@$(ENV_COMMAND_TOOL) nox -s ty -- $(TY_ARGS)
 
 .PHONY: markdown-lint
 markdown-lint: ## Fix markdown linting using mdformat

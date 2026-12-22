@@ -2,7 +2,7 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import rasterio
-from rasterio.crs import CRS
+from rasterio import CRS
 from rasterio.transform import from_origin
 from shapely import box
 

@@ -1,0 +1,59 @@
+# TASK-007: Score candidates and write the recommendation
+
+## 1. Goal
+
+`RESEARCH.md` §6 gives the user one comparison and one recommendation (keep local, wrap a library behind a pystac API, or migrate), with trade-offs, so they can decide what stage 02 builds.
+
+## 2. Context & References
+
+- **Plan section:** DESIGN.md step 7.
+- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006
+    - TASK-002: §2 desk scores (M1-M5, nice-to-haves, S1-S5, V1-V4) and the format inventory per row.
+    - TASK-004: §3 download spike results per tool × row × granularity × transfer.
+    - TASK-005: §4 streaming results per format.
+    - TASK-006: §5 server-side results per service.
+- **Key files:** `01-research/RESEARCH.md`, `PLAN.md` (Constraints, Stage Contracts 01 → 02).
+- **Relevant skills:** `geospatial`, `software-dev`.
+- **Constraints the recommendation must respect (PLAN.md):** raw files on disk are the primary product; the API stays a pystac wrapper; every source needs an HTTPS path; local hardware and HPC targets (HPC untested in this stage).
+
+## 3. Subtasks
+
+- [ ] 1. Build one comparison table per track (download, streaming, server-side) from §2-§5, updating desk scores with spike evidence.
+- [ ] 2. Answer per-asset vs whole-product: what each provider offers and what each tool handles.
+- [ ] 3. State where streaming fits (per format) and where server-side services fit.
+- [ ] 4. Write the recommendation with trade-offs (maintenance, coverage, migration cost: what in `src/geospatial_tools/stac/` is deleted, wrapped or kept).
+- [ ] 5. List findings that need HPC confirmation (for the Parking Lot item).
+
+## 4. Requirements & Constraints
+
+- **Technical:** Every score traces back to a §2-§5 entry.
+- **Business:** One recommended option; alternatives listed with why they lost. No implementation.
+- **Out of scope:** The stage 02 contract (TASK-008).
+
+## 5. Acceptance Criteria
+
+- [ ] AC-1: §6 has a comparison table per track where every cell references its §2-§5 evidence.
+- [ ] AC-2: §6 names exactly one recommended option with at least one trade-off accepted and one rejected alternative.
+- [ ] AC-3: §6 answers the granularity question per provider.
+- [ ] AC-4: §6 lists findings needing HPC confirmation.
+- [ ] AC-5: Pre-commit passes; no em dashes.
+
+## 6. Testing & Validation
+
+```bash
+F=docs/agents/planning/product-download/01-research/RESEARCH.md
+uv run pre-commit run --files "$F"   # expect: Passed
+grep -c $'\u2014' "$F"                # expect: 0
+```
+
+## 7. Completion Protocol
+
+1. Verify every AC in Section 5; run Section 6.
+2. Check off subtasks and ACs; note deviations below.
+3. Summarize, propose the commit, and wait for approval:
+    ```bash
+    git add docs/agents/planning/product-download/01-research/RESEARCH.md docs/agents/planning/product-download/01-research/tasks/TASK-007-score-recommend.md
+    git commit -m "docs(research): score candidates and recommend download approach (closes TASK-007)"
+    ```
+
+**Deviations:** none yet.

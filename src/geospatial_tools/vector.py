@@ -3,6 +3,7 @@
 import logging
 import time
 import uuid
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import cpu_count
 from pathlib import Path
@@ -22,7 +23,9 @@ LOGGER = create_logger(__name__)
 
 
 def create_grid_coordinates(
-    bounding_box: list | tuple | ndarray, grid_size: float, logger: logging.Logger = LOGGER
+    bounding_box: Sequence[float] | ndarray,
+    grid_size: float,
+    logger: logging.Logger = LOGGER,
 ) -> tuple[ndarray, ndarray]:
     """
     Create grid coordinates based on input bounding box and grid size.
@@ -82,7 +85,10 @@ def _create_polygons_from_coords_chunk(chunk: tuple[ndarray, ndarray, float]) ->
 
 
 def create_vector_grid(
-    bounding_box: list | tuple, grid_size: float, crs: str = "4326", logger: logging.Logger = LOGGER
+    bounding_box: Sequence[float],
+    grid_size: float,
+    crs: str = "4326",
+    logger: logging.Logger = LOGGER,
 ) -> GeoDataFrame:
     """
     Create a grid of polygons within the specified bounds and cell size.
@@ -120,7 +126,7 @@ def create_vector_grid(
 
 
 def create_vector_grid_parallel(
-    bounding_box: list | tuple | ndarray,
+    bounding_box: Sequence[float] | ndarray,
     grid_size: float,
     crs: str | int | None = None,
     num_of_workers: int | None = None,
@@ -275,17 +281,17 @@ def select_polygons_by_location(
     filtered_result_gdf = intersecting_polygons.drop(columns=intersecting_polygons.filter(like="_right").columns)
     column_list_to_filter = [item for item in intersected_with.columns if item not in select_features_from.columns]
     conserved_columns = [col for col in filtered_result_gdf.columns if col not in column_list_to_filter]
-    filtered_result_gdf = filtered_result_gdf[conserved_columns]  # pylint: disable=E1136
+    filtered_result_gdf = filtered_result_gdf[conserved_columns]
 
     return filtered_result_gdf
 
 
-def to_geopackage(gdf: GeoDataFrame, filename: str | Path, logger=LOGGER) -> str | Path:
+def to_geopackage(gdf: GeoDataFrame | pd.DataFrame, filename: str | Path, logger=LOGGER) -> str | Path:
     """
     Save GeoDataFrame to a Geopackage file.
 
     Args:
-      gdf: The GeoDataFrame to save.
+      gdf: The GeoDataFrame to save; a plain DataFrame is converted first.
       filename: The filename to save to.
       logger: Logger instance (Default value = LOGGER)
 
@@ -295,7 +301,7 @@ def to_geopackage(gdf: GeoDataFrame, filename: str | Path, logger=LOGGER) -> str
     logger.info("Starting writing process")
     if isinstance(gdf, pd.DataFrame):
         gdf = GeoDataFrame(gdf)
-    gdf.to_file(filename, driver=GEOPACKAGE_DRIVER, mode="w")
+    gdf.to_file(Path(filename), driver=GEOPACKAGE_DRIVER, mode="w")
     stop = time.time()
     logger.info(f"File [{filename}] took {stop - start} seconds to write.")
 

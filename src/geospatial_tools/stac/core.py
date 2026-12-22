@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import Any, Self, overload
+from typing import Any, Self
 from urllib.parse import urlparse
 
 import pystac
@@ -65,7 +65,7 @@ def create_planetary_computer_catalog(
             client = pystac_client.Client.open(PLANETARY_COMPUTER_API, modifier=sign_inplace)
             logger.debug("Successfully connected to the API.")
             return client
-        except Exception as e:  # pylint: disable=W0718
+        except Exception as e:
             logger.error(f"Attempt {attempt} failed: {e}")
             if attempt < max_retries:
                 time.sleep(delay)
@@ -94,7 +94,7 @@ def create_copernicus_catalog(
             client = pystac_client.Client.open(COPERNICUS_API)
             logger.debug("Successfully connected to the API.")
             return client
-        except Exception as e:  # pylint: disable=W0718
+        except Exception as e:
             logger.error(f"Attempt {attempt} failed: {e}")
             if attempt < max_retries:
                 time.sleep(delay)
@@ -123,7 +123,7 @@ def create_usgs_landsat_catalog(
             client = pystac_client.Client.open(USGS_LANDSAT_API)
             logger.debug("Successfully connected to the API.")
             return client
-        except Exception as e:  # pylint: disable=W0718
+        except Exception as e:
             logger.error(f"Attempt {attempt} failed: {e}")
             if attempt < max_retries:
                 time.sleep(delay)
@@ -241,12 +241,6 @@ class Asset:
     def __contains__(self, band_name: str) -> bool:
         """Allows checking for band existence: `"B04" in asset`"""
         return any(item.band == band_name for item in self._sub_items)
-
-    @overload
-    def __getitem__(self, index: int) -> AssetSubItem: ...
-
-    @overload
-    def __getitem__(self, band_name: str) -> AssetSubItem: ...
 
     def __getitem__(self, key: int | str) -> AssetSubItem:
         """
@@ -572,7 +566,7 @@ class StacSearch:
                     sortby=sortby,
                 )
                 break
-            except APIError as e:  # pylint: disable=W0718
+            except APIError as e:
                 self.logger.error(f"Attempt {attempt} failed: {e}")
                 if attempt < max_retries:
                     time.sleep(delay)
@@ -650,7 +644,7 @@ class StacSearch:
                     )
                     results.extend(items)
                 break
-            except APIError as e:  # pylint: disable=W0718
+            except APIError as e:
                 self.logger.error(f"Attempt {attempt} failed: {e}")
                 if attempt < max_retries:
                     time.sleep(delay)
@@ -759,7 +753,6 @@ class StacSearch:
         return filtered_results
 
     def _download_assets(self, item: pystac.Item, bands: list[str], base_directory: Path) -> Asset:
-        # pylint: disable=too-many-locals
         """
         Downloads specific bands for a single STAC item.
 
@@ -790,7 +783,7 @@ class StacSearch:
                 from geospatial_tools.stac.usgs_landsat.auth import build_usgs_session  # noqa: PLC0415
 
                 session = build_usgs_session(self.logger)
-            except Exception as e:  # pylint: disable=broad-exception-caught
+            except Exception as e:
                 self.logger.error(f"Failed to obtain USGS session token. Download may fail: {e}")
 
         for band in bands:
@@ -900,7 +893,7 @@ class StacSearch:
         results = self._generate_best_results()
         if not results:
             return []
-        if first_x_num_of_items:
+        if first_x_num_of_items is not None:
             results = results[:first_x_num_of_items]
         downloaded_search_results = self._download_results(results=results, bands=bands, base_directory=base_directory)
         self.downloaded_cloud_cover_sorted_assets = downloaded_search_results

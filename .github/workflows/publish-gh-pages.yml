@@ -2,11 +2,13 @@ name: Publish gh-pages
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      # SemVer tags created by bump-my-version, ex. 0.2.1
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: true
 
 permissions:
@@ -14,25 +16,32 @@ permissions:
 
 jobs:
   Publish-gh-pages:
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v6
+      # Tag filters can't be scoped to a branch, so reject refs not reachable from main
+      - name: Check ref is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Ref ${GITHUB_REF_NAME} is not on main, skipping deploy"
+            exit 1
+          fi
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.14'
 
       - name: Install UV
         run: |
-          make uv-install-venv
+          make uv-install-auto
 
       - name: Cache UV virtualenv and dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/uv

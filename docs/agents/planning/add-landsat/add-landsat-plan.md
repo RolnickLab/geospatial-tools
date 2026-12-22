@@ -82,7 +82,7 @@ We will implement the M2M protocol using the `USGS_USERNAME` and `USGS_TOKEN` en
 | 5    | **Integration tests** (live CMR search, no downloads).                                                                                 | `TASK-5.md` |
 | 6    | **Asset href reconnaissance + auth + safe `_download_assets` branch.** Refactor `utils.download_url` for streaming/safety.             | `TASK-6.md` |
 | 7    | **Online tests:** credentialed download verification, GeoTIFF integrity check.                                                         | `TASK-7.md` |
-| —    | **Validation:** every task ends with `make precommit && make pylint && make test && make mypy`.                                        | per task    |
+| —    | **Validation:** every task ends with `make precommit && make check-lint && make test && make mypy`.                                    | per task    |
 | —    | **Init export:** included as TASK-4 subtask 4 (`src/geospatial_tools/stac/usgs_landsat/__init__.py`).                                  | TASK-4      |
 
 ```
