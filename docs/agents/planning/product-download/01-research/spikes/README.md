@@ -10,7 +10,7 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 - Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`. A full run of every script takes tens of GB (Sentinel-1 GRD assets are about 800 MB each).
 - Spike rows (catalog, collection, area, dates, assets, whole-product asset) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
 - Each script prints a Markdown table, one row per item, ready to paste into RESEARCH.md §3. Rerun behavior and the command are added by hand.
-- `result` is `ok` only if every file passes `check_output` (in `common.py`): rasters must open and their last pixel must be readable, which catches truncated downloads.
+- `result` is `ok` only if every file passes `check_output` (in `common.py`): rasters must open and their last pixel must be readable, and zips must be valid, which catches truncated rasters and zips. NetCDF files are checked by their header only, so a truncated `.nc` still passes.
 
 Options shared by every script:
 

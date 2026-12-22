@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Runs the TASK-004 local download matrix with the final scripts, then the interrupt tests on R5.
 # Each cell runs twice: the second run shows rerun behavior. Needs tens of GB in data/spikes/ and a few hours.
-# Usage, from the repo root: docs/agents/planning/product-download/01-research/spikes/run_matrix.sh <log file>
+# Usage, from anywhere in the repo: docs/agents/planning/product-download/01-research/spikes/run_matrix.sh <log file>
 # No -e: a failing cell (or a grep with no matching rows) is a result to record, not a reason to stop.
 set -uo pipefail
 
 S=docs/agents/planning/product-download/01-research/spikes
-LOG="${1:?usage: run_matrix.sh <log file>}"
+LOG_ARG="${1:?usage: run_matrix.sh <log file>}"
+LOG="$(realpath "$LOG_ARG")" || exit 1
+# Every path below, including the rm -rf in interrupt(), is relative to the repo root.
+cd "$(git rev-parse --show-toplevel)" || exit 1
 BASE=(uv run -q --env-file .env python "$S/baseline_download.py")
 SA=(uv run -q --with stac-asset --env-file .env python "$S/stac_asset_download.py")
 EO=(uv run -q --with eodag --env-file .env python "$S/eodag_download.py")

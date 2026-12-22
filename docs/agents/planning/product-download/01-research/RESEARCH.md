@@ -298,10 +298,12 @@ Findings:
 
 Local machine, 2026-12-21, 3 items per row, every cell run twice (the second run is the rerun). One line per cell; per-item rows are in [`spikes/results/2026-12-21-matrix.txt`](spikes/results/2026-12-21-matrix.txt) and [`spikes/results/2026-12-21-fixes.txt`](spikes/results/2026-12-21-fixes.txt). [`spikes/run_matrix.sh`](spikes/run_matrix.sh) reproduces every cell with the final scripts.
 
-Two harness fixes were made after the first pass, and the affected cells were rerun or rechecked:
+Three harness fixes were made after the first pass, and the affected cells were rerun or rechecked:
 
 - The output check flagged normal files inside products (HTML index pages, PNG banners, auxiliary data) and zips saved without a suffix. It now recognizes zips by their signature and checks data files only. Products already on disk were rechecked without downloading again.
 - eodag uses its own asset keys and stac-asset needs requester-pays mode to sign S3 requests (both in §3.5). The scripts now handle both, and those cells were rerun.
+
+stac-asset whole product over S3 was rerun on R4 only after the script started reporting it "not offered": R5 and R8 take the same code path, and their first-pass log rows show HTTP 401.
 
 Times are per item, first run. "Skips" means the rerun found the files and did not download them.
 
@@ -335,7 +337,7 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R5                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 16-35    | 232         | skips (0 s)                                               |
 | R5                 | stac-asset | asset       | S3       | 3/3 ok (requester-pays workaround)                           | 15-16    | 232         | skips (0 s)                                               |
 | R5                 | stac-asset | product     | HTTPS    | 3/3 ok                                                       | 70-164   | 999         | skips (0 s)                                               |
-| R5                 | stac-asset | product     | S3       | not offered                                                  | -        | -           | -                                                         |
+| R5                 | stac-asset | product     | S3       | not offered (inferred from R4)                               | -        | -           | -                                                         |
 | R5                 | eodag      | asset       | HTTPS    | **whole product downloaded**                                 | 73-252   | 999         | skips (2-4 s)                                             |
 | R5                 | eodag      | asset       | S3       | 3/3 ok                                                       | 10-12    | 232         | **downloads again** into a second layout                  |
 | R5                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 76-114   | 999         | skips (3-5 s)                                             |
@@ -345,7 +347,7 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R8                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 4-20     | 56          | skips (0 s)                                               |
 | R8                 | stac-asset | asset       | S3       | 3/3 ok (requester-pays workaround)                           | 4-5      | 56          | skips (0 s)                                               |
 | R8                 | stac-asset | product     | HTTPS    | 2/3 ok, 1 timeout at 300 s                                   | 71-168   | 880         | skips; the timed-out item timed out again                 |
-| R8                 | stac-asset | product     | S3       | not offered                                                  | -        | -           | -                                                         |
+| R8                 | stac-asset | product     | S3       | not offered (inferred from R4)                               | -        | -           | -                                                         |
 | R8                 | eodag      | asset       | HTTPS    | **whole product downloaded**                                 | 83-158   | 894         | skips (1-2 s)                                             |
 | R8                 | eodag      | asset       | S3       | 3/3 ok                                                       | 5        | 56          | **downloads again** into a second layout                  |
 | R8                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 85-155   | 894         | skips (1-3 s)                                             |

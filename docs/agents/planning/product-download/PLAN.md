@@ -76,7 +76,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-18: Stage 01 spikes run locally only; HPC validation moved to Parking Lot.
 - 2026-12-18: Spikes test both per-asset and whole-product download when a provider offers both.
 - 2026-12-18: Every spike ships with a how-to in `01-research/spikes/README.md` so reviewers can run it manually.
-- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008). Amended 2026-12-21: TASK-009 (adopt vs build) joins the TASK-004 PR, on branch `stac-download-research-spikes` stacked on `stac-download-research`.
+- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008). Amended 2026-12-21: TASK-009 (adopt vs build) joins the TASK-004 PR, on branch `stac-download-research-spikes`. PR #45 merged first, so this PR targets `main`.
 - 2026-12-18: PR #45 (branch `stac-download-research`) holds the plan and TASK-001 to 003; stop and wrap it up after TASK-003, then open new PRs for TASK-004 onward.
 - 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.
