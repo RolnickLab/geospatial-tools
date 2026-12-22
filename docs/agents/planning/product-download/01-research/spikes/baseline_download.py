@@ -17,6 +17,8 @@ from common import (
     RESULT_HEADER,
     ROWS,
     USGS_STAC_URL,
+    NotOfferedError,
+    assets_for,
     check_files,
     redact,
     result_row,
@@ -72,6 +74,7 @@ def download_item(
 def main(
     row: Annotated[str, typer.Option(help="Spike row key, e.g. R1.")] = "R1",
     out: Annotated[Path, typer.Option(help="Output directory.")] = Path("data/spikes/baseline"),
+    granularity: Annotated[str, typer.Option(help="asset or product.")] = "asset",
 ) -> None:
     """Download the row's items with `StacSearch` and print one Markdown result row per item."""
     spec = ROWS[row]
@@ -79,9 +82,13 @@ def main(
     version = importlib.metadata.version("geospatial-tools")
     client = StacSearch(catalog_name)
     redact_project_logs()
-    assets = list(spec.assets)
 
     typer.echo(RESULT_HEADER)
+    try:
+        assets = assets_for(row=row, granularity=granularity)
+    except NotOfferedError as error:
+        typer.echo(f"| {TOOL} | {version} | {granularity} | - | - | not offered: {error} | - | - | - | - |")
+        return
     for item in search_items(row):
         start = time.perf_counter()
         try:
@@ -95,7 +102,7 @@ def main(
         line = result_row(
             tool=TOOL,
             version=version,
-            granularity="asset",
+            granularity=granularity,
             transfer=TRANSFERS[catalog_name],
             item_id=item.id,
             result=result,

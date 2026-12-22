@@ -9,6 +9,7 @@ Downloading STAC search results is a local implementation (`StacSearch._download
 - [ ] `01-research/RESEARCH.md` documents the current implementation, every candidate, and a score against the shared criteria (Section 3 of RESEARCH.md).
 - [ ] Spikes show, for the top 2-3 candidates, which source/level combinations download locally (HTTPS and S3 tested separately).
 - [ ] RESEARCH.md states where streaming access (windowed or lazy remote reads) beats whole-file download, per source format, with local spike evidence and documented HPC limits.
+- [ ] RESEARCH.md maps every consumer of downloaded products in the repo and estimates, per option, the repo changes needed to adopt a library against the work to build the missing features in-house.
 - [ ] The user picks one option (keep local, wrap a library behind a pystac-based API, or migrate) and it is recorded in Decisions & Learnings.
 - [ ] Stage 02 delivers raw files on disk for the chosen sources and levels, through an API that takes and returns pystac objects.
 
@@ -44,10 +45,16 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ### 01 → 02
 
-- **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
+- **01 provides:** `RESEARCH.md` with scored candidates, spike evidence per source/level/auth, a consumer map with adopt-vs-build estimates, a recommended option, and a draft download contract (inputs, output file layout, error behavior).
 - **02 requires of 01:** Local evidence that each in-scope source works over HTTPS, and whether S3 works too; a list of findings that still need HPC confirmation; per-provider auth requirements; whether the chosen tool keeps pystac types at its boundary.
-- **Frozen:** Raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source.
-- **Open:** Exact public API shape, on-disk layout and naming, sidecar metadata (e.g. local STAC item JSON), and which sources/levels ship first.
+- **Frozen:** Raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source; local sidecar `pystac.Item` JSONs with asset hrefs rewritten to local paths, original STAC asset keys preserved, and `proj:*` / `raster:bands` metadata intact (required downstream by `stac-architecture` stage 04 for `odc.stac.load()` by-product stacking and by-cube mosaicking/timeseries).
+- **Open:** Exact public API shape, on-disk directory layout and naming (including sidecar filename and whether remote hrefs are kept in `alternate`), and which sources/levels ship first.
+
+### Cross-plan boundaries (`stac-architecture`)
+
+- **`stac-architecture` 01 → `product-download` 02:** `stac-architecture` stage 01 moves sensor modules up to `stac/` before stage 02 edits `src/`.
+- **`stac-architecture` 02 → `product-download` 02:** sensor search provides `list[pystac.Item]` plus resolved catalog-specific STAC asset keys.
+- **`product-download` 02 → `stac-architecture` 04, 05, 06:** delivers raw files plus local sidecar `pystac.Item` JSONs so assembly can feed them directly to `odc.stac.load()` (emitting COG/Zarr + local STAC items for downstream PyTorch/TorchGeo use, with `stac-geoparquet` as the future bulk index format). Target direction retires legacy `Asset` / `AssetSubItem` (pending research/stage 03 findings), so stage 02's new download API can return local `pystac.Item` objects directly.
 
 ## 7. Parking Lot
 
@@ -60,7 +67,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 8. Open Questions
 
-- None open.
+- [ ] Can CDSE `landsat-c2-l1-oli-tirs` (late-2025 Landsat 8/9 Level-1 scenes found by `stac-architecture` over Alberta and Switzerland) be downloaded over HTTPS/S3? (owner: research spike / agent, blocks: R6 alternative and `stac-architecture` stage 05)
 
 ## 9. Decisions & Learnings
 
@@ -75,7 +82,8 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-18: Stage 01 spikes run locally only; HPC validation moved to Parking Lot.
 - 2026-12-18: Spikes test both per-asset and whole-product download when a provider offers both.
 - 2026-12-18: Every spike ships with a how-to in `01-research/spikes/README.md` so reviewers can run it manually.
-- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008).
+- 2026-12-18: Stage 01 DESIGN, spike conventions (DESIGN.md §2) and tasks approved; 3 PRs planned (TASK-001 to 003, TASK-004, TASK-005 to 008). Amended 2026-12-21: TASK-009 (adopt vs build) joins the TASK-004 PR, on branch `stac-download-research-spikes`. PR #45 merged first, so this PR targets `main`.
 - 2026-12-18: PR #45 (branch `stac-download-research`) holds the plan and TASK-001 to 003; stop and wrap it up after TASK-003, then open new PRs for TASK-004 onward.
 - 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.
+- 2026-12-22: Cross-plan input from `stac-architecture`: target direction (pending research and stage 03 findings) retires `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc.stac.load()` outputting COGs and Zarrs with local sidecar `pystac.Item` JSONs (compatible with PyTorch/TorchGeo and future `stac-geoparquet` bulk indexing). Local sidecar `pystac.Item` JSONs with local hrefs, original STAC asset keys, and intact `proj:*` / `raster:bands` metadata are Frozen in §6. Consequence for `StacSearch` (`stac/core.py`): once stage 02 extracts transfer logic and retires `Asset`, `StacSearch` narrows to a pure STAC search client (dropping eager S3 client and download asset caches). Also added CDSE `landsat-c2-l1-oli-tirs` as an untested R6 candidate (§8) and noted that `stac-architecture` stage 03 covers `odc-stac` / `rslearn` cube evaluation.

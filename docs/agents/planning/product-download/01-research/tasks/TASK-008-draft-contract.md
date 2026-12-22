@@ -12,8 +12,8 @@
 - **Key files:** `01-research/RESEARCH.md`, `PLAN.md` (§6 Stage Contracts 01 → 02, §7 Parking Lot, §9 Decisions & Learnings).
 - **Relevant skills:** `software-dev`, `geospatial`.
 - **PLAN.md contract 01 → 02:**
-    - Frozen: raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source.
-    - Open: exact public API shape, on-disk layout and naming, sidecar metadata, which sources and levels ship first.
+    - Frozen: raw files on disk as the product; pystac at the API boundary; an HTTPS path for every source; local sidecar `pystac.Item` JSONs with asset hrefs rewritten to local paths, original STAC asset keys preserved, and `proj:*` / `raster:bands` metadata intact (downstream contract for `stac-architecture` stage 04 `odc.stac.load()`).
+    - Open: exact public API shape, on-disk directory layout and naming (including sidecar filename and whether remote hrefs stay in `alternate`), which sources and levels ship first.
 
 ## 3. Subtasks
 

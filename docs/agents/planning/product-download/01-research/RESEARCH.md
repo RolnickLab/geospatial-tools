@@ -114,7 +114,7 @@ Findings:
 - **Whole products are offered by CDSE only**, as one zip asset. PC and USGS expose individual files only.
 - **CDSE limits** ([Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html)): 4 concurrent download connections per user at 20 MB/s each, 12 TB per rolling 30 days, 2,000 S3 requests per minute, 50,000 direct HTTP COG requests per month; access tokens last 10 minutes, refreshable for 60 minutes.
 - **PC SAS tokens**: the token endpoint (`/api/sas/v1/token/sentinel2l2a01/sentinel2-l2`) returned `msft:expiry` 45 minutes after the request time. Full lifetime and re-signing guidance: unverified (the docs page renders with JavaScript).
-- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). No free HTTPS source found: R6 stays desk-only.
+- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). Cross-plan note (`stac-architecture`, 2026-12-21): CDSE collection `landsat-c2-l1-oli-tirs` returned late-2025 Landsat 8/9 Level-1 scenes over Alberta and Switzerland, but HTTPS/S3 downloadability is untested (tracked in PLAN.md §8). Until tested, R6 stays desk-only.
 
 ### 2.2 Download candidates
 
@@ -294,6 +294,110 @@ Findings:
 - **Layout**: baseline writes flat files `<out>/<item id>_<asset key>.tif`; stac-asset writes `<out>/<item id>/<original file name>`.
 - **Secrets in logs (baseline)**: the project logs every signed href at INFO on stdout (`core.py:803`), and again at ERROR on failure (`utils.py:234`). PC SAS tokens are read-only and short-lived, but the same pattern would leak any token placed in a URL. The baseline spike strips query strings from those log records. stac-asset printed no hrefs.
 
+### 3.3 All rows (TASK-004)
+
+Local machine, 2026-12-21, 3 items per row, every cell run twice (the second run is the rerun). One line per cell; per-item rows are in [`spikes/results/2026-12-21-matrix.txt`](spikes/results/2026-12-21-matrix.txt) and [`spikes/results/2026-12-21-fixes.txt`](spikes/results/2026-12-21-fixes.txt). [`spikes/run_matrix.sh`](spikes/run_matrix.sh) reproduces every cell with the final scripts.
+
+Three harness fixes were made after the first pass, and the affected cells were rerun or rechecked:
+
+- The output check flagged normal files inside products (HTML index pages, PNG banners, auxiliary data) and zips saved without a suffix. It now recognizes zips by their signature and checks data files only. Products already on disk were rechecked without downloading again.
+- eodag uses its own asset keys and stac-asset needs requester-pays mode to sign S3 requests (both in §3.5). The scripts now handle both, and those cells were rerun.
+
+stac-asset whole product over S3 was rerun on R4 only after the script started reporting it "not offered": R5 and R8 take the same code path, and their first-pass log rows show HTTP 401.
+
+Times are per item, first run. "Skips" means the rerun found the files and did not download them.
+
+| Row                | Tool       | Granularity | Transfer | Result                                                       | Time (s) | MB per item | Rerun                                                     |
+| ------------------ | ---------- | ----------- | -------- | ------------------------------------------------------------ | -------- | ----------- | --------------------------------------------------------- |
+| R1 PC S2 L2A       | baseline   | asset       | HTTPS    | 3/3 ok                                                       | 27-30    | 433         | skips (0-1 s)                                             |
+| R1                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 17-25    | 433         | skips (0 s)                                               |
+| R1                 | eodag      | asset       | HTTPS    | 3/3 ok                                                       | 18-21    | 433         | skips (2 s)                                               |
+| R2 PC S1 GRD       | baseline   | asset       | HTTPS    | 3/3 ok                                                       | 71-82    | 1287        | skips (1-2 s)                                             |
+| R2                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 55-67    | 1287        | skips (1 s)                                               |
+| R2                 | eodag      | asset       | HTTPS    | 3/3 ok                                                       | 53-62    | 1287        | skips (2 s)                                               |
+| R3 PC Landsat L2   | baseline   | asset       | HTTPS    | 3/3 ok                                                       | 14-15    | 189         | skips (0-1 s)                                             |
+| R3                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 8-14     | 189         | skips (0 s)                                               |
+| R3                 | eodag      | asset       | HTTPS    | 3/3 ok                                                       | 9-11     | 189         | skips (2 s)                                               |
+| R7 PC S3 WFR L2    | baseline   | asset       | HTTPS    | 3/3 ok                                                       | 4-5      | 13          | skips (0-1 s)                                             |
+| R7                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 2        | 13          | skips (0 s)                                               |
+| R7                 | eodag      | asset       | HTTPS    | 3/3 ok                                                       | 3        | 13          | skips (1-2 s)                                             |
+| R1, R2, R3, R7     | all        | product     | -        | not offered by PC                                            | -        | -           | -                                                         |
+| R4 CDSE S2 L1C     | baseline   | asset       | S3       | 3/3 ok                                                       | 7-13     | 221         | **downloads again** (7-13 s)                              |
+| R4                 | baseline   | product     | S3       | **0/3, silent**: "0 of 1 assets downloaded", only a log line | 1-6      | 0           | same                                                      |
+| R4                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 11-21    | 221         | skips (0 s)                                               |
+| R4                 | stac-asset | asset       | S3       | 3/3 ok (requester-pays workaround)                           | 14-15    | 221         | skips (0 s)                                               |
+| R4                 | stac-asset | product     | HTTPS    | 2/3 ok, 1 timeout at 300 s                                   | 99-188   | 753         | skips; the timed-out item downloaded (38 s)               |
+| R4                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
+| R4                 | eodag      | asset       | HTTPS    | **whole product downloaded**: no assets to filter            | 99-148   | 753         | skips (2-3 s)                                             |
+| R4                 | eodag      | asset       | S3       | 3/3 ok                                                       | 10-11    | 221         | **downloads again** into a second layout (442 MB on disk) |
+| R4                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 64-212   | 753         | skips (2-4 s)                                             |
+| R4                 | eodag      | product     | S3       | 3/3 ok                                                       | 31-38    | 753         | skips (3-4 s)                                             |
+| R5 CDSE S2 L2A     | baseline   | asset       | S3       | 3/3 ok                                                       | 7-14     | 232         | **downloads again** (7-14 s)                              |
+| R5                 | baseline   | product     | S3       | **0/3, silent**                                              | 1-6      | 0           | same                                                      |
+| R5                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 16-35    | 232         | skips (0 s)                                               |
+| R5                 | stac-asset | asset       | S3       | 3/3 ok (requester-pays workaround)                           | 15-16    | 232         | skips (0 s)                                               |
+| R5                 | stac-asset | product     | HTTPS    | 3/3 ok                                                       | 70-164   | 999         | skips (0 s)                                               |
+| R5                 | stac-asset | product     | S3       | not offered (inferred from R4)                               | -        | -           | -                                                         |
+| R5                 | eodag      | asset       | HTTPS    | **whole product downloaded**                                 | 73-252   | 999         | skips (2-4 s)                                             |
+| R5                 | eodag      | asset       | S3       | 3/3 ok                                                       | 10-12    | 232         | **downloads again** into a second layout                  |
+| R5                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 76-114   | 999         | skips (3-5 s)                                             |
+| R5                 | eodag      | product     | S3       | 3/3 ok                                                       | 41-43    | 999         | skips (4 s)                                               |
+| R8 CDSE S3 EFR L1  | baseline   | asset       | S3       | 3/3 ok                                                       | 2-4      | 56          | **downloads again** (3-4 s)                               |
+| R8                 | baseline   | product     | S3       | **0/3, silent**                                              | 1        | 0           | same                                                      |
+| R8                 | stac-asset | asset       | HTTPS    | 3/3 ok                                                       | 4-20     | 56          | skips (0 s)                                               |
+| R8                 | stac-asset | asset       | S3       | 3/3 ok (requester-pays workaround)                           | 4-5      | 56          | skips (0 s)                                               |
+| R8                 | stac-asset | product     | HTTPS    | 2/3 ok, 1 timeout at 300 s                                   | 71-168   | 880         | skips; the timed-out item timed out again                 |
+| R8                 | stac-asset | product     | S3       | not offered (inferred from R4)                               | -        | -           | -                                                         |
+| R8                 | eodag      | asset       | HTTPS    | **whole product downloaded**                                 | 83-158   | 894         | skips (1-2 s)                                             |
+| R8                 | eodag      | asset       | S3       | 3/3 ok                                                       | 5        | 56          | **downloads again** into a second layout                  |
+| R8                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 85-155   | 894         | skips (1-3 s)                                             |
+| R8                 | eodag      | product     | S3       | 3/3 ok                                                       | 29-32    | 894         | skips (1-2 s)                                             |
+| R6 USGS Landsat L1 | all        | -           | -        | not run: no M2M credentials, no free alternative (§2.1)      | -        | -           | -                                                         |
+
+Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
+
+### 3.4 Interrupt behavior on CDSE (R5)
+
+Fresh output folder, SIGINT after 15 s, list the folder, rerun. Interrupt tests were limited to R5 (the PC case is §3.2); every tool, transfer and granularity that can be interrupted was covered.
+
+| Tool, cell                | Left on disk after SIGINT                                        | Rerun                                                |
+| ------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| baseline, asset S3        | Both files complete: the download finished within 15 s           | Downloads again (13.7 s)                             |
+| stac-asset, asset HTTPS   | **Truncated files at final paths** (69 of 108 MB, 113 of 130 MB) | **Skips them and reports success**; files unreadable |
+| stac-asset, asset S3      | **Truncated files at final paths** (96 of 108 MB, 97 of 130 MB)  | **Skips them and reports success**; files unreadable |
+| stac-asset, product HTTPS | **Truncated `$value`** (17 of 1060 MB)                           | **Skips it and reports success**; invalid zip        |
+| eodag, asset S3           | Both files complete (nested layout)                              | Downloads again into a second layout (4 files)       |
+| eodag, product HTTPS      | Partial `<product>.zip` (7 MB)                                   | Downloads the product again, extracts it: ok (247 s) |
+| eodag, product S3         | Nothing                                                          | Downloads the product: ok (43 s)                     |
+
+### 3.5 Findings (TASK-004)
+
+stac-asset 0.4.8:
+
+- **Not safe to interrupt, on any transfer.** Truncated files stay at their final paths and are skipped on rerun (§3.2, §3.4). Any adoption needs a temp-file-and-rename wrapper or a size check; CDSE items carry `file:size` (and `file:checksum` on products), PC items do not.
+- **S3 requests are anonymous unless requester-pays is on.** `S3Client._create_client` uses `signature_version=UNSIGNED` when `requester_pays` is false (`s3_client.py:142-145`), so CDSE answers `InvalidAccessKeyId`. Setting `s3_requester_pays=True` signs with the environment's AWS keys and works against CDSE, which ignores the extra `RequestPayer` parameter.
+- **CDSE HTTPS works through config only**: `alternate_assets=["https"]` plus the built-in OAuth2 password grant with the `cdse-public` client. No project auth code needed.
+- **Default total timeout of 300 s per request** (`http_client_timeout`) killed 2 of 9 whole-product downloads; it must be raised for large files on slow links.
+- **Whole products are saved as `$value`**, the last segment of the OData URL, with no extension.
+- **No whole products over S3**: the CDSE product asset has only an HTTPS href.
+- aiohttp logs "Unclosed client session" after each CDSE item (sessions not closed by the blocking API).
+- Writes the item JSON sidecar in every run (§3.2 for its limits).
+
+eodag 4.12.1:
+
+- **`EOProduct.from_pystac` recognizes PC items only.** CDSE STAC items fall back to a generic provider with AWS auth, so the spike finds each CDSE item again with eodag's own search by id (`cop_dataspace`, `cop_dataspace_s3`). Behind a pystac API, that means a second search per CDSE item and a mapping from STAC collection ids to eodag collection ids.
+- **Asset keys are renamed** on import: PC `vv` becomes `VV`, Landsat and Sentinel-3 keys become file names (`..._SR_B4.TIF`, `chl_nn.nc`), CDSE `B04_10m` becomes `B04`. A wrapper needs a key map per collection.
+- **The asset filter is silently ignored when the product has no assets.** `cop_dataspace` (HTTPS) products have none, so asking for 2 bands downloads the whole product (750 MB to 1 GB instead of about 230 MB).
+- **Per-asset downloads are not idempotent.** Reruns over S3 download the files again into a second layout (a copy of the remote path), doubling disk use. Separate per-asset calls also mix layouts (seen while setting up the spike: the first file lands at the product root, later ones under a copy of the remote path), so the spike asks for all assets in one call with a regex. Whole-product reruns are skipped through its `.downloaded` record.
+- **Interrupt-safe for whole products**: a partial zip is replaced on the next run (§3.4).
+- Extracts products by default (SAFE / SEN3 folders); no sidecar item.
+
+Baseline (project code):
+
+- **CDSE reruns download everything again** over S3 (no skip-if-exists in `download_url_s3`).
+- **Whole products fail silently**: the S3 path cannot fetch the HTTPS OData href; the result is an `Asset` with no files and one log line.
+- CDSE over S3 is 2 to 3 times faster than CDSE over HTTPS in these runs, so S3 is worth keeping where egress allows (HPC still untested, PLAN.md Parking Lot).
+
 ## 4. Streaming spikes
 
 Windowed and lazy read results per source format (S1-S5). Filled in TASK-005.
@@ -309,3 +413,102 @@ Comparison per track and the recommended option. Filled in TASK-007.
 ## 7. Draft stage 02 contract
 
 Inputs, outputs, errors and auth for stage 02. Filled in TASK-008.
+
+## 8. Integration: consumers and adopt vs build
+
+Code read at commit `7ddfefc` (2026-12-22). Line numbers below are at that commit. Options compared: **A** keep and extend the baseline, **B** wrap stac-asset behind the current API, **C** wrap eodag behind the current API. Estimates are counted-line ranges (tests included, docs excluded), from the code read here and the behavior measured in §3; they are planning figures, not commitments.
+
+### 8.1 What consumes downloaded products
+
+The downstream contract is narrow: **per item, a map from STAC asset key to one local file path**, held by `Asset` / `AssetSubItem`. Everything after the download (merge, reproject, clip, display) works on those paths.
+
+| Consumer                                                                     | Where                                                                              | Relies on                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Asset`, `AssetSubItem`                                                      | `stac/core.py:175-411`                                                             | `asset[key].filename` per band (`__getitem__`, `core.py:245`); bands as single-file rasters on one grid                                                               |
+| `Asset.merge_asset`, `reproject_merged_asset`                                | `core.py:279`, `core.py:322`                                                       | Band paths readable by rasterio with the same shape and CRS (`raster.merge_raster_bands`, `raster.py:248`, takes metadata from the first file)                        |
+| `StacSearch.download_search_results` and siblings                            | `core.py:846`, `879`, `902`                                                        | Return `list[Asset]`; called by everything below                                                                                                                      |
+| `AbstractStacWrapper.download` and S1 / S3 overrides                         | `core.py:1031`; `planetary_computer/sentinel_1.py:155-167`, `sentinel_3.py:96-107` | Asset keys as in the STAC item (S1 / S3 lowercase them first)                                                                                                         |
+| `download_and_process_sentinel2_asset`                                       | `planetary_computer/sentinel_2.py:550-620`                                         | `list[Asset]` from `download_search_results` (`:606`), then `merge_asset` (`:609`); skips work when `<base>/<id>_merged.tif` or `_reprojected.tif` exist (`:583-600`) |
+| `scripts/sentinel_2_search_and_process/download_and_process.py`              | `:47-49`, `:104`                                                                   | `Asset.asset_id`, `Asset.reprojected_asset_path`; bands `B02`, `B03`, `B04`, `B08`, `visual`                                                                          |
+| Notebook `copernicus_sentinel2_exploration` (+ `tests/test_notebooks/` copy) | cells 10-11                                                                        | `download_search_results`, `downloaded_assets[0][CopernicusS2Band.TCI].filename` (CDSE key names)                                                                     |
+| Notebook `planetary_computer_sentinel2_exploration` (+ test copy)            | cells 43-47                                                                        | `download_and_process_sentinel2_asset`, `Asset(reprojected_asset=...)`                                                                                                |
+| Notebook `stac_api_tools` (+ test copy)                                      | cells 6-10                                                                         | `download_best_cloud_cover_result`, `merge_asset`, `reproject_merged_asset`                                                                                           |
+| `tests/test_copernicus.py` (online)                                          | `:189-196`                                                                         | `asset[CopernicusS2Band.B04_10m].filename` exists and is non-empty                                                                                                    |
+| `tests/test_stac.py`                                                         | `:159-174`                                                                         | Patches `geospatial_tools.stac.core.download_stac_asset`                                                                                                              |
+| `tests/test_planetary_computer_sentinel1.py`, `..._sentinel3.py`             | `:122-152`, `:86-88`                                                               | Mock `download_search_results`, assert lowercased band keys                                                                                                           |
+| `tests/test_s3_utils.py`                                                     | whole file                                                                         | `parse_s3_url`, `get_s3_client`                                                                                                                                       |
+
+No consumer reads whole products: whole-product download is a new feature under every option. File names of downloaded bands are not relied on by any consumer (merge and reproject write their own `<id>_merged.tif` / `<id>_reprojected.tif`).
+
+**Planned downstream consumer (`stac-architecture` stage 04, added 2026-12-22):** unless stage 01 research or `stac-architecture` stage 03 pushes another way, the target architecture retires `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc.stac.load()`, writing COG and Zarr outputs with local STAC items (PyTorch/TorchGeo-compatible, with `stac-geoparquet` as the future bulk index). Download stage 02 therefore returns **local `pystac.Item` objects + sidecar JSONs** (local hrefs, original STAC asset keys, intact `proj:*` / `raster:bands` metadata) rather than preserving `Asset` as the long-term API. Sidecar completeness shifts from nice-to-have to a Frozen stage 02 requirement for TASK-007 and TASK-008: Option A builds sidecar writing in 40-70 lines (preserving remote hrefs in `alternate`), Option B (`stac-asset`) writes sidecars automatically (dropping remote hrefs and unrequested assets), and Option C (`eodag`) writes no sidecar and renames asset keys.
+
+### 8.2 I1: consumer impact per option
+
+| Consumer                                          | A: extend baseline | B: wrap stac-asset                                                                                | C: wrap eodag                                                                                                               |
+| ------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Asset` and merge / reproject                     | works              | works: build `Asset` from the returned item's local hrefs, same keys                              | adapt: map eodag keys back to STAC keys (§3.5); CDSE over HTTPS returns a whole SAFE, so band paths must be found inside it |
+| `download_*` methods, wrappers, S1 / S3 overrides | works              | works (internals replaced)                                                                        | works (internals replaced), plus a second search per CDSE item                                                              |
+| `download_and_process_sentinel2_asset`, script    | works              | works; band files move from `<base>/<id>_<key>.<ext>` to `<base>/<id>/<original name>` (cosmetic) | works once keys are mapped                                                                                                  |
+| Notebooks and notebook tests                      | works              | works; printed paths change, so nbval outputs may need re-sanitizing                              | works with key maps; CDSE notebook downloads whole products over HTTPS unless forced to S3                                  |
+| `test_copernicus.py` (online)                     | works              | works                                                                                             | adapt (key `B04_10m` vs eodag `B04`)                                                                                        |
+| `test_stac.py` (patches `download_stac_asset`)    | works              | **breaks**: patch target removed, test rewritten at the new boundary                              | **breaks**, same                                                                                                            |
+| S1 / S3 wrapper unit tests                        | works              | works                                                                                             | works                                                                                                                       |
+| `test_s3_utils.py`                                | works              | **breaks** if `parse_s3_url` / `get_s3_client` are deleted                                        | **breaks**, same                                                                                                            |
+
+### 8.3 I2: changes to adopt a library
+
+**B: stac-asset** (adds 14 packages: aiohttp, aiobotocore and their dependencies; resolves cleanly on Python 3.13).
+
+- Replace `download_stac_asset` and the provider branches in `_download_assets` with one `Config` per catalog (PC default; CDSE `alternate_assets=["https"]` with OAuth2 password grant, or S3 with `s3_requester_pays=True`; USGS untested): 60-100 lines.
+- Own workarounds (§3.5): download into a temporary folder and move files only after the call succeeds (truncated files otherwise survive), raise `http_client_timeout` for large files, cap concurrency at 4 for CDSE: 40-70 lines.
+- Build `Asset` from the returned item; write the sidecar it already produces: 20-30 lines.
+- Delete `download_url_s3`, `parse_s3_url`, `get_s3_client` and the eager S3 client: negative lines, plus rewriting `test_stac.py` and dropping `test_s3_utils.py`.
+- Tests at the new boundary (local HTTP server fixture or a patched stac-asset client): 100-150 lines.
+- **Total: about 250-400 counted lines, 1 PR.** Whole-product download is then the `Product` asset (HTTPS only).
+
+**C: eodag** (adds 10 packages, incl. `lxml`, `cryptography`, `pydantic-settings`; resolves cleanly on Python 3.13).
+
+- pystac → `EOProduct`: `from_pystac` for PC, search by id with a STAC-to-eodag collection map for CDSE: 60-90 lines.
+- Asset key maps per collection, both directions (eodag ↔ STAC keys): 40-80 lines, growing with every collection.
+- CDSE asset-level: force `cop_dataspace_s3`, or find band files inside the SAFE / SEN3 product per collection: 50-100 lines.
+- Own skip-if-exists for per-asset downloads (eodag downloads again into a second layout): 20-40 lines.
+- Credential mapping to `EODAG__...` names, `Asset` construction from eodag's layout: 40-60 lines.
+- Same deletions and test rewrites as B; tests: 150-200 lines.
+- **Total: about 400-650 counted lines, 1-2 PRs.** Whole products work on HTTPS and S3 out of the box.
+
+### 8.4 I3: build the missing features in-house (option A)
+
+Each line: feature, counted lines including tests, risk. "Covered by" names what B or C would give for free. Tests per feature: HTTP features against a local HTTP server fixture, S3 features against a patched boto3 client, size and checksum checks on files in `tmp_path`.
+
+| Feature                                                       | Lines             | Risk   | Notes                                                                                                       | Covered by                                   |
+| ------------------------------------------------------------- | ----------------- | ------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| CDSE HTTPS via `alternate.https` + bearer token               | 60-100            | low    | Token is already fetched (§1.3); range requests supported                                                   | B (config), C (OData)                        |
+| CDSE token refresh (10-minute tokens)                         | 40-70             | medium | Needed for long runs and parallel downloads                                                                 | B (OAuth2 middleware; refresh unverified), C |
+| Download retries with backoff                                 | 40-70             | low    | `urllib3` `Retry` on the session; boto3 retry config                                                        | B, C (partly)                                |
+| Parallel downloads with a per-provider cap                    | 80-130            | medium | Thread pool over (item, asset); CDSE cap 4; shared token and error aggregation                              | B, C                                         |
+| Atomic writes on S3                                           | 20-40             | low    | HTTP already writes `.partial` then renames                                                                 | C (products)                                 |
+| Skip existing on S3, size check against `file:size`           | 40-60             | low    | CDSE has `file:size`; PC does not                                                                           | B (existence only), C (products)             |
+| Resume with HTTP `Range` from `.partial`                      | 80-120            | medium | CDSE answered 206 to a range request (TASK-004 setup); PC Azure Blob ranges unverified                      | none                                         |
+| Checksum verification                                         | 50-80             | medium | CDSE `file:checksum` is multihash: MD5 on products (`d510...`), SHA3-256 on assets (`1620...`); PC has none | none                                         |
+| Sidecar item JSON with local hrefs                            | 40-70             | low    | `pystac.Item.clone`, rewrite hrefs, keep remote hrefs as `alternate`                                        | B (drops remote hrefs)                       |
+| Whole-product download (CDSE `Product` zip, optional extract) | 50-90             | low    | Reuses the HTTPS + token path                                                                               | B (HTTPS), C                                 |
+| Consistent error contract (no raise-vs-`None` split)          | 30-60             | low    | Fixes KNOWLEDGE.md "one failed band aborts the batch"                                                       | B, C                                         |
+| Re-sign PC hrefs at download time                             | 20-40             | low    | SAS expiry observed at 45 min (§2.1)                                                                        | B, C                                         |
+| **Total**                                                     | **about 550-930** |        | 3 PRs of about 200-310 lines each if split by feature                                                       |                                              |
+
+### 8.5 I4: what we own afterwards
+
+- **A:** all provider auth and transfer code, as today, but no third-party behavior to work around. Every new provider is our code (about 60-120 lines each). Provider changes (CDSE, PC SAS) hit us directly.
+- **B:** per-catalog `Config`, the atomic-write wrapper, and the requester-pays signing workaround, which depends on a stac-asset internal (`s3_client.py:142-145`). Exposure to a pre-1.0 library with past breaking changes (§2.2). The aiohttp stack enters the project.
+- **C:** two data models (STAC and `EOProduct`), key maps and collection maps that grow with every collection, eodag provider configuration, and per-provider behavior differences (§3.5). Its own search runs a second time for every CDSE item (rate-limit exposure, §2.1).
+
+### 8.6 Summary
+
+|                   | A: extend baseline         | B: wrap stac-asset                                                                                                                    | C: wrap eodag                                                    |
+| ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| I1 consumers      | none change                | `Asset` built from local hrefs; `test_stac.py`, `test_s3_utils.py` rewritten                                                          | key maps, SAFE band discovery for CDSE HTTPS; same test rewrites |
+| I2 adoption       | -                          | about 250-400 lines, 1 PR, +14 packages                                                                                               | about 400-650 lines, 1-2 PRs, +10 packages                       |
+| I3 still to build | about 550-930 lines, 3 PRs | resume (80-120), checksums (50-80); token refresh (40-70) only if stac-asset does not refresh (unverified); safe writes already in I2 | resume (80-120), checksums (50-80); per-asset skip already in I2 |
+| All-in (I2 + I3)  | about 550-930 lines        | about 380-600 lines (+40-70 for token refresh)                                                                                        | about 530-850 lines                                              |
+| I4 ownership      | all transfer and auth code | config + workarounds on a pre-1.0 library                                                                                             | two models, growing maps, second search                          |
+| Whole products    | build (50-90 lines)        | HTTPS only                                                                                                                            | HTTPS and S3                                                     |

@@ -6,47 +6,65 @@ Throwaway scripts for the stage 01 research ([DESIGN.md](../DESIGN.md), results 
 
 - Run every command from the repo root, with the project environment (`uv sync` done once).
 - Candidate tools are not project dependencies: `uv run --with <package>` adds them for one run.
-- Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`.
-- Spike rows (catalog, collection, area, dates, assets) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
+- Credentials: CDSE rows (R4, R5, R8) need the variables of `.env.example` in `.env`. `uv run --env-file .env` passes them to the scripts. Planetary Computer rows (R1, R2, R3, R7) need none. R6 (USGS) needs M2M credentials and is not run.
+- Downloads go under `data/spikes/` (gitignored). Delete it when done: `rm -rf data/spikes`. A full run of every script takes tens of GB (Sentinel-1 GRD assets are about 800 MB each).
+- Spike rows (catalog, collection, area, dates, assets, whole-product asset) are defined once in `common.py`, in `ROWS`. Every tool downloads the same 3 items per row.
 - Each script prints a Markdown table, one row per item, ready to paste into RESEARCH.md §3. Rerun behavior and the command are added by hand.
-- `result` is `ok` only if every file passes `check_output` (in `common.py`): rasters must open and their last pixel must be readable, which catches truncated downloads.
+- `result` is `ok` only if every file passes `check_output` (in `common.py`): rasters must open and their last pixel must be readable, and zips must be valid, which catches truncated rasters and zips. NetCDF files are checked by their header only, so a truncated `.nc` still passes.
+
+Options shared by every script:
+
+- `--row R1` to `R8` (see `ROWS`).
+- `--out <dir>` output folder.
+- `--granularity asset` (default, the row's band assets) or `product` (whole product zip; CDSE rows only, the others print "not offered").
+- `--transfer https` (default) or `s3`: stac-asset and eodag only, CDSE rows only. The baseline always uses S3 for CDSE.
 
 ## Baseline (project code)
 
 Downloads each item with the project's `StacSearch.download_search_results`.
 
-- Prerequisites: none for Planetary Computer rows (R1, R2, R3, R7). CDSE rows need the credentials listed in RESEARCH.md §2.5, set in the environment (tested in TASK-004).
-
-- Command:
-
-    ```bash
-    GEO_LOG_LEVEL=WARNING uv run python docs/agents/planning/product-download/01-research/spikes/baseline_download.py --row R1 --out data/spikes/baseline
-    ```
+```bash
+GEO_LOG_LEVEL=WARNING uv run --env-file .env python docs/agents/planning/product-download/01-research/spikes/baseline_download.py --row R1 --out data/spikes/baseline
+```
 
 - Expected output: 3 table rows with `ok`, 2 `.tif` files per item, about 430 MB per item for R1.
-
-- Files land flat in `--out`, named `<item id>_<asset key>.tif`.
-
+- Files land flat in `--out`, named `<item id>_<asset key>.<suffix>`.
 - `GEO_LOG_LEVEL=WARNING` hides the project's INFO logs, which go to stdout and would mix with the table. The script strips URL query strings (SAS signatures) from those logs either way.
 
 ## stac-asset
 
-Downloads each item with `stac_asset.blocking.download_item`, keeping only the row's assets.
+Downloads each item with `stac_asset.blocking.download_item`, keeping only the requested assets.
 
-- Prerequisites: none for Planetary Computer rows (signing is built in).
+```bash
+uv run --with stac-asset --env-file .env python docs/agents/planning/product-download/01-research/spikes/stac_asset_download.py --row R5 --transfer https --out data/spikes/stac-asset
+```
 
-- Command:
-
-    ```bash
-    uv run --with stac-asset python docs/agents/planning/product-download/01-research/spikes/stac_asset_download.py --row R1 --out data/spikes/stac-asset
-    ```
-
+- PC rows: signing is built in. CDSE over HTTPS: uses each asset's `alternate.https` href and stac-asset's OAuth2 password grant with the `cdse-public` client and `COPERNICUS_USERNAME` / `COPERNICUS_PASSWORD`. CDSE over S3: `COPERNICUS_S3_ENDPOINT` plus `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, with `s3_requester_pays=True` because stac-asset only signs S3 requests in that mode.
+- CDSE whole products over S3 print "not offered": the product asset has only an HTTPS href.
 - Expected output: 3 table rows with `ok` and `sidecar` `yes (<item id>.json)`.
-
 - Files land in `--out/<item id>/` with their original file names, next to the item JSON whose asset hrefs point to the local files.
+- "Unclosed client session" warnings from aiohttp on CDSE rows are stac-asset's, not the script's.
+
+## eodag
+
+Downloads each item with eodag.
+
+```bash
+uv run --with eodag --env-file .env python docs/agents/planning/product-download/01-research/spikes/eodag_download.py --row R5 --granularity product --out data/spikes/eodag
+```
+
+- PC rows: the pystac item is converted with `EOProduct.from_pystac`. CDSE rows: eodag does not recognize CDSE STAC items, so the script finds each item again by id with eodag's own search (`cop_dataspace` for HTTPS, `cop_dataspace_s3` for S3). The `result` column says which path was used.
+- Credentials: the script copies the project's variables to the names eodag reads (`EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME`, and so on), unless those are already set.
+- eodag renames asset keys, so the script maps each row's keys to eodag's (`EODAG_ASSET_PATTERNS`).
+- Expected output: 3 table rows; files land in `--out/<item id>/<product title>/`, plus a `.downloaded` record eodag uses to skip finished products.
+- CDSE over HTTPS (`cop_dataspace`) has no per-asset entries: `--granularity asset` downloads the whole product, and the result says so.
+
+## Full matrix
+
+`run_matrix.sh <log file>` runs every cell twice, then the interrupt tests. It needs tens of GB and a few hours; logs of the 2026-12-21 run are in `results/`.
 
 ## Try it yourself
 
-- Another row: change `--row` (R1 to R8, see `ROWS`).
-- Rerun the same command: both tools skip files that already exist.
-- Interrupt a download (Ctrl+C after a few seconds), list the output folder, then rerun. See RESEARCH.md §3.2 for what each tool leaves behind.
+- Another row or granularity: change `--row` or `--granularity`.
+- Rerun the same command: most cells skip existing files, but the baseline over S3 and eodag per-asset over S3 download again (RESEARCH.md §3.3).
+- Interrupt a download (Ctrl+C after a few seconds), list the output folder, then rerun. See RESEARCH.md §3 for what each tool leaves behind.

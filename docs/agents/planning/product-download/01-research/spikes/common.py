@@ -31,7 +31,9 @@ SNIFF_BYTES = 512
 BYTES_PER_MB = 1_000_000
 RASTER_SUFFIXES = {".tif", ".tiff", ".jp2"}
 NETCDF_SIGNATURES = (b"\x89HDF", b"CDF")
-TEXT_SUFFIXES = {".xml", ".json", ".txt"}
+# Products ship HTML / XSL index pages; HTML anywhere else means an error or login page was saved.
+HTML_SUFFIXES = {".html", ".htm", ".xsl"}
+ZIP_SIGNATURE = b"PK\x03\x04"
 QUERY_STRING = re.compile(r"\?[^\s'\"]*")
 
 
@@ -44,18 +46,25 @@ class Row:
     bbox: tuple[float, float, float, float]
     datetime: str
     assets: tuple[str, ...]
+    # Asset holding the whole product (zip), when the catalog offers one.
+    product_asset: str | None = None
 
 
 ROWS: dict[str, Row] = {
     "R1": Row(PC_STAC_URL, "sentinel-2-l2a", AOI_BBOX, SUMMER_2024, ("B04", "B08")),
     "R2": Row(PC_STAC_URL, "sentinel-1-grd", AOI_BBOX, SUMMER_2024, ("vv", "vh")),
     "R3": Row(PC_STAC_URL, "landsat-c2-l2", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
-    "R4": Row(CDSE_STAC_URL, "sentinel-2-l1c", AOI_BBOX, SUMMER_2024, ("B04", "B08")),
-    "R5": Row(CDSE_STAC_URL, "sentinel-2-l2a", AOI_BBOX, SUMMER_2024, ("B04_10m", "B08_10m")),
+    "R4": Row(CDSE_STAC_URL, "sentinel-2-l1c", AOI_BBOX, SUMMER_2024, ("B04", "B08"), product_asset="Product"),
+    "R5": Row(CDSE_STAC_URL, "sentinel-2-l2a", AOI_BBOX, SUMMER_2024, ("B04_10m", "B08_10m"), product_asset="Product"),
     "R6": Row(USGS_STAC_URL, "landsat-c2l1", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
     "R7": Row(PC_STAC_URL, "sentinel-3-olci-wfr-l2-netcdf", AOI_BBOX, SUMMER_2024, ("chl-nn", "iwv")),
     "R8": Row(
-        CDSE_STAC_URL, "sentinel-3-olci-1-efr-ntc", AOI_BBOX, SUMMER_2024, ("Oa08_radianceData", "Oa17_radianceData")
+        CDSE_STAC_URL,
+        "sentinel-3-olci-1-efr-ntc",
+        AOI_BBOX,
+        SUMMER_2024,
+        ("Oa08_radianceData", "Oa17_radianceData"),
+        product_asset="product",
     ),
 }
 
@@ -63,6 +72,33 @@ RESULT_HEADER = (
     "| tool | version | granularity | transfer | item id | result | wall time (s) | size (MB) | files | sidecar |\n"
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 )
+
+
+class NotOfferedError(ValueError):
+    """The catalog does not offer the requested granularity for this row."""
+
+
+def assets_for(row: str, granularity: str) -> list[str]:
+    """
+    Asset keys to download for a row: its band assets, or its whole-product asset.
+
+    Raises:
+        NotOfferedError: If `granularity` is "product" and the catalog has no product asset.
+    """
+    spec = ROWS[row]
+    if granularity == "asset":
+        return list(spec.assets)
+    if spec.product_asset is None:
+        raise NotOfferedError(f"{row}: no whole-product asset in {spec.catalog_url}")
+    return [spec.product_asset]
+
+
+def files_under(path: Path) -> list[Path]:
+    """The file itself, or every file inside a downloaded product folder."""
+    if path.is_dir():
+        files = sorted(child for child in path.rglob("*") if child.is_file())
+        return files
+    return [path]
 
 
 def search_items(row: str, max_items: int = DEFAULT_MAX_ITEMS) -> list[pystac.Item]:
@@ -114,17 +150,20 @@ def check_output(path: Path) -> str:  # noqa: PLR0911  # one guard clause per fo
             return "ok"
         return "empty folder"
 
-    head = path.read_bytes()[:SNIFF_BYTES]
+    with path.open("rb") as file:
+        head = file.read(SNIFF_BYTES)
     if not head:
         return "empty file"
+    suffix = path.suffix.lower()
     lowered = head.lower()
-    if b"<html" in lowered or b"<!doctype html" in lowered:
+    is_html = b"<html" in lowered or b"<!doctype html" in lowered
+    if is_html and suffix not in HTML_SUFFIXES:
         return "html page instead of data"
 
-    suffix = path.suffix.lower()
     if suffix in RASTER_SUFFIXES:
         return _check_raster(path)
-    if suffix == ".zip":
+    # Some tools save CDSE product zips without a suffix (named after the URL path, "$value").
+    if suffix == ".zip" or head.startswith(ZIP_SIGNATURE):
         if zipfile.is_zipfile(path):
             return "ok"
         return "invalid zip"
@@ -132,9 +171,8 @@ def check_output(path: Path) -> str:  # noqa: PLR0911  # one guard clause per fo
         if head.startswith(NETCDF_SIGNATURES):
             return "ok"
         return "not a NetCDF / HDF5 file"
-    if suffix in TEXT_SUFFIXES:
-        return "ok"
-    return f"unchecked suffix {suffix}"
+    # Metadata, previews and auxiliary files inside products: non-empty and not an error page is enough.
+    return "ok"
 
 
 def _check_raster(path: Path) -> str:

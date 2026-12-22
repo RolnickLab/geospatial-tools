@@ -27,7 +27,7 @@
 ## 3. Subtasks
 
 - [ ] 1. Create `spikes/streaming_windowed.py`: rasterio / rioxarray windowed read over `/vsicurl/` (or the provider's HTTPS path) for 2 bands; optional `--write-cog` writes the subset plus a sidecar STAC item JSON referencing the source item.
-- [ ] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac, compute the AOI subset (stackstac is desk-only, see `RESEARCH.md` §2.3).
+- [ ] 2. Create `spikes/streaming_lazy.py`: load the same items with odc-stac, compute the AOI subset (stackstac is desk-only, see `RESEARCH.md` §2.3). Also record whether CDSE S2 items carry complete `proj:*` and `raster:bands` (`nodata`, `dtype`) metadata needed by `odc.stac.load()` (cross-plan input for `stac-architecture` stages 03 and 04).
 - [ ] 3. Measure wall time and network bytes (e.g. `psutil.net_io_counters` delta, approximate) and compare with the full-asset size from a HEAD request or §3.
 - [ ] 4. Test token expiry handling on paper (docs) and, if cheap, by reusing an expired PC signature; record the result.
 - [ ] 5. Record desk notes for non-COG formats: NetCDF (R7 / R8) with VirtualiZarr / kerchunk, JP2 in SAFE.

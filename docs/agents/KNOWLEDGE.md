@@ -3,9 +3,26 @@
 ## STAC Catalogs
 
 - **Planetary Computer (PC):** Primary data source. Uses `planetary-computer` library for `sign_inplace` modifier.
+    - No Sentinel-3 OLCI Level-1: `sentinel-3-olci-l1b-efr` returns HTTP 404; PC serves Sentinel-3 Level-2 only.
+        `PlanetaryComputerS3Collection.OLCI_L1B` names that missing collection (open bug, parked in
+        `docs/agents/planning/product-download/PLAN.md`). OLCI L1 EFR is on CDSE (`sentinel-3-olci-1-efr-ntc`).
+    - `landsat-c2-l1` covers Landsat 1-5 MSS only (1972 to 2013), not Landsat 8/9.
+    - No whole-product asset: items expose individual files (COG, NetCDF, XML) only. No `file:size`.
+    - SAS tokens returned by the token endpoint expired 45 minutes after the request (observed 2026-12-21). Hrefs
+        are signed at search time, so a long gap before download can fail.
 - **Copernicus Data Space Ecosystem (CDSE):** Added in Feb 2026.
-    - STAC API: `https://catalogue.dataspace.copernicus.eu/stac`
+    - STAC API used by the code: `https://stac.dataspace.copernicus.eu/v1/` (`COPERNICUS_API` in `stac/core.py`).
+        `https://catalogue.dataspace.copernicus.eu/stac` is a separate endpoint ("asset-level STAC catalogue",
+        STAC 1.0.0); do not mix the two (checked 2026-12-21).
     - Auth: OIDC Bearer token required for asset downloads.
+    - Asset hrefs are `s3://eodata/...`; each has an `alternate.https` href on `download.dataspace.copernicus.eu`
+        (alternate-assets extension). Without a bearer token it returns HTTP 401
+        `{"code":"DAT-ZIP-604","message":"Token not found"}`; with one it supports range requests (HTTP 206).
+    - Whole products are one asset, `Product` (Sentinel-2) or `product` (Sentinel-3 OLCI): an HTTPS OData zip with
+        `file:size` and `file:checksum`, and no S3 alternate.
+    - Paging through search results can return HTTP 429 `{"error":"WAF","message":"Rate limit exceeded"}`. Ask for
+        all needed items in one page (`limit`).
+    - Quotas: 4 concurrent download connections per user; access tokens last 10 minutes (CDSE Quotas page).
     - Collection IDs: `sentinel-2-l2a`, `sentinel-1-slc`, etc.
     - Implementation: `src/geospatial_tools/stac/copernicus/auth.py` and `src/geospatial_tools/stac/copernicus/constants.py`
 
@@ -26,9 +43,14 @@ Reproduced offline with a fake catalog and real `pystac.Item` objects (pystac-cl
 - **Missing nodata property passes `filter_no_data()`.** The default is `0`, so items without the property are kept silently. Check the property name for each collection.
 - **Band names can shift on merge.** `Asset.bands` holds the requested bands, not the downloaded ones, and `raster.merge_raster_bands` names bands by position. A band missing from an item mislabels every later band in the merged file.
 
+Reproduced with live downloads (product-download research):
+
+- **Signed hrefs in logs.** `_download_assets()` logs every asset href at INFO on stdout (`Downloading {band} from {asset_url}`), including PC SAS query strings; `download_url()` logs it again at ERROR on failure. Reproduced 2026-12-21 (product-download research, TASK-003).
+- **Existing S3 files are downloaded again.** `download_url_s3()` has no skip-if-exists check, unlike `download_url()`; a rerun re-fetches every CDSE file. Reproduced 2026-12-21 (TASK-004).
+- **Failed S3 downloads are silent.** `stac.utils.download_url_s3()` catches every exception and returns `None`, so a missing Copernicus band leaves only a log line, the opposite of the HTTP contract above. Reproduced 2026-12-21 (TASK-004): a CDSE whole-product download returns an `Asset` with no files.
+
 From code reading only, not reproduced:
 
-- **Failed S3 downloads are silent.** `stac.utils.download_url_s3()` catches every exception and returns `None`, so a missing Copernicus band leaves only a log line, the opposite of the HTTP contract above.
 - **`first_x_num_of_items=0` downloads everything** in `download_sorted_by_cloud_cover_search_results()`, because `0` is falsy.
 - **Copernicus token fetched per item and unused.** `_download_assets()` requests a token for every item, but the `"s3"` branch of `download_stac_asset()` never passes `headers`; S3 downloads authenticate with the AWS keys from the environment.
 
@@ -52,6 +74,7 @@ The project uses a makefile. Use 'make targets' to discover the targets.
 - **`abc.ABC` alone does not prevent direct instantiation; an `@abstractmethod` is required.** `AbstractStacWrapper`
     (`stac/core.py`) declares `_build_collection_query()` abstract so that instantiating it raises `TypeError`. An ABC
     subclass with no abstract method is fully instantiable.
+- **PC GRD items can be HH/HV.** Over Montreal in July 2024, the first `sentinel-1-grd` items are `1SDH` (assets `hh`, `hv`). Filter with `sar:polarizations` `eq` `["VV", "VH"]` when VV/VH is needed.
 - **Planetary Computer S1 collections.** Standard GRD is `sentinel-1-grd` (`PlanetaryComputerS1Collection.GRD`).
     RTC (Radiometric Terrain Corrected) is the separate `sentinel-1-rtc` collection, not covered by the current S1
     client. SLC is not available on Planetary Computer.
