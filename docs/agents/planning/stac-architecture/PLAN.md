@@ -47,8 +47,8 @@ Estimates (counted lines): 01 ~50-150 lines (mostly moves/import updates, 1 PR);
 
 - **01 provides:** sensor modules at `geospatial_tools.stac.{sentinel_1,sentinel_2,sentinel_3,landsat}`; `sentinel_2_best_products.py` holding `BestProductsForFeatures`, its helpers, and `download_and_process_sentinel2_asset`; catalog subpackage `__init__.py` re-exports of moved sensor classes removed (breaking old paths cleanly per §3).
 - **02 requires of 01:** no behavior change; `stac/core.py` keeps its module path because tests patch it.
-- **Frozen:** sensor module paths (`geospatial_tools.stac.sentinel_2.Sentinel2Search`, etc.).
-- **Open:** whether `stac/__init__.py` re-exports sensor classes (decided in stage 01 DESIGN).
+- **Frozen:** sensor module paths (`geospatial_tools.stac.sentinel_2.Sentinel2Search`, etc.); `stac/__init__.py` stays empty (no eager sensor re-exports).
+- **Open:** none for stage 01.
 
 ### 01 → `product-download` stage 02
 
@@ -120,7 +120,7 @@ Recorded in `new_download_tools` (`docs/agents/planning/product-download/`):
 - 2026-12-21: Build here rather than on rslearn; the trial runs before stage 04, the part rslearn would duplicate.
 - 2026-12-22: Merged `main` into `refactor-stac-architecture` (`7837fb9`), aligning with Python 3.14, `ty`, Makefile 2.4.1, and the `product-download` plan.
 - 2026-12-22: Target architecture confirmed (pending `product-download` and stage 03 findings): retire `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc-stac`; emit COGs (TorchGeo-ready) and chunked CF-annotated Zarrs (PyTorch `DataLoader`-ready) with local sidecar `pystac.Item` JSONs for both downloaded and processed products; keep `geospatial-tools` free of `torch`/`torchgeo` deps; track GeoParquet (`stac-geoparquet` bulk STAC index and vector sample footprints) in Parking Lot.
-- 2026-12-22: Stage 01 details confirmed: move `download_and_process_sentinel2_asset` into `sentinel_2_best_products.py` alongside `BestProductsForFeatures`, and remove old catalog subpackage `__init__.py` re-exports of moved sensor classes.
+- 2026-12-22: Stage 01 DESIGN approved: move `download_and_process_sentinel2_asset` into `sentinel_2_best_products.py` alongside `BestProductsForFeatures`, remove old catalog subpackage `__init__.py` re-exports of moved sensor classes, keep `stac/__init__.py` empty (avoid eager heavy imports and duplicate doc pages), and keep existing sensor test filenames during stage 01 (rename in stages 02/05 when multi-catalog tests are added).
 - 2026-12-21: Transfer code belongs to the `product-download` plan (confirmed 2026-12-22).
 - 2026-12-22: Stage 03 marked `parallel-ok` and `rslearn` scoped to benchmark-only due to `torch` core dependency and lack of a local-file mode (confirmed 2026-12-22).
 - 2026-12-22: `StacSearch` (`stac/core.py`) role narrows once `product-download` stage 02 extracts transfer logic and retires `Asset` / `AssetSubItem`: becomes a pure single-catalog STAC search client (no S3 client, no download caches); tracked in Parking Lot so stages 01-02 do not touch download code.
