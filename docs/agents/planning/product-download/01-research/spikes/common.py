@@ -5,6 +5,7 @@ Throwaway research code: never imported by `src/`. See the README in this folder
 """
 
 import re
+import tarfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,8 +21,9 @@ USGS_STAC_URL = "https://landsatlook.usgs.gov/stac-server"
 
 # Montreal area: small enough for quick searches, covered by every collection below.
 AOI_BBOX = (-73.75, 45.45, -73.45, 45.65)
-# A few km inside AOI_BBOX, for windowed and server-side requests.
-STREAM_AOI = (-73.60, 45.49, -73.55, 45.52)
+# About 4 x 3 km inside AOI_BBOX and inside every R1 / R5 item footprint (T18TWR and T18TXR overlap), for windowed
+# and server-side requests.
+STREAM_AOI = (-73.68, 45.515, -73.63, 45.545)
 SUMMER_2024 = "2024-07-01/2024-07-31"
 
 DEFAULT_MAX_ITEMS = 3
@@ -56,7 +58,8 @@ ROWS: dict[str, Row] = {
     "R3": Row(PC_STAC_URL, "landsat-c2-l2", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
     "R4": Row(CDSE_STAC_URL, "sentinel-2-l1c", AOI_BBOX, SUMMER_2024, ("B04", "B08"), product_asset="Product"),
     "R5": Row(CDSE_STAC_URL, "sentinel-2-l2a", AOI_BBOX, SUMMER_2024, ("B04_10m", "B08_10m"), product_asset="Product"),
-    "R6": Row(USGS_STAC_URL, "landsat-c2l1", AOI_BBOX, SUMMER_2024, ("red", "nir08")),
+    # CDSE serves Landsat L1 downloads to Copernicus Services only: general accounts get HTTP 403 / S3 AccessDenied.
+    "R6": Row(CDSE_STAC_URL, "landsat-c2-l1-oli-tirs", AOI_BBOX, SUMMER_2024, ("B4", "B5"), product_asset="Product"),
     "R7": Row(PC_STAC_URL, "sentinel-3-olci-wfr-l2-netcdf", AOI_BBOX, SUMMER_2024, ("chl-nn", "iwv")),
     "R8": Row(
         CDSE_STAC_URL,
@@ -167,6 +170,11 @@ def check_output(path: Path) -> str:  # noqa: PLR0911  # one guard clause per fo
         if zipfile.is_zipfile(path):
             return "ok"
         return "invalid zip"
+    # USGS M2M product bundles. Reads the first header only: callers compare sizes to catch truncation.
+    if suffix == ".tar":
+        if tarfile.is_tarfile(path):
+            return "ok"
+        return "invalid tar"
     if suffix == ".nc":
         if head.startswith(NETCDF_SIGNATURES):
             return "ok"
@@ -239,8 +247,10 @@ def result_row(
 ) -> str:
     """Format one Markdown table row for RESEARCH.md §3 (columns in `RESULT_HEADER`)."""
     size_mb, summary = describe_files(files)
+    # Some library errors span several lines; one table row per item needs them on one line.
+    one_line_result = " ".join(result.split())
     row = (
-        f"| {tool} | {version} | {granularity} | {transfer} | {item_id} | {result} "
+        f"| {tool} | {version} | {granularity} | {transfer} | {item_id} | {one_line_result} "
         f"| {wall_time_s:.1f} | {size_mb:.1f} | {summary} | {sidecar} |"
     )
     return row

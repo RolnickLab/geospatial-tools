@@ -53,7 +53,7 @@ Entry points: the collection wrappers (`Sentinel1Search`, `Sentinel2Search`, `Se
 - **PC signatures can expire before download.** Hrefs are signed when the search runs (`core.py:65`); there is no re-signing before download, so a long gap between search and download can fail. Token lifetime: unverified, check in TASK-002.
 - **No sidecar metadata.** The `pystac.Item` is kept in memory on `AssetSubItem.asset` (`core.py:194`); nothing is written next to the files, so provenance is lost once the Python object is gone.
 - **File suffix guess.** When the href path has no suffix, the file is named `.tif` (`core.py:806`), which mislabels non-GeoTIFF assets.
-- **USGS downloads blocked.** No M2M credentials; path untested end to end.
+- **USGS downloads blocked.** STAC asset hrefs redirect to the ERS login page even with the M2M `X-Auth-Token`; only the M2M download flow works (TASK-011, §3.3).
 
 ### 1.4 Baseline scores
 
@@ -114,7 +114,7 @@ Findings:
 - **Whole products are offered by CDSE only**, as one zip asset. PC and USGS expose individual files only.
 - **CDSE limits** ([Quotas](https://documentation.dataspace.copernicus.eu/Quotas.html)): 4 concurrent download connections per user at 20 MB/s each, 12 TB per rolling 30 days, 2,000 S3 requests per minute, 50,000 direct HTTP COG requests per month; access tokens last 10 minutes, refreshable for 60 minutes.
 - **PC SAS tokens**: the token endpoint (`/api/sas/v1/token/sentinel2l2a01/sentinel2-l2`) returned `msft:expiry` 45 minutes after the request time. Full lifetime and re-signing guidance: unverified (the docs page renders with JavaScript).
-- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). Cross-plan note (`stac-architecture`, 2026-12-21): CDSE collection `landsat-c2-l1-oli-tirs` returned late-2025 Landsat 8/9 Level-1 scenes over Alberta and Switzerland, but HTTPS/S3 downloadability is untested (tracked in PLAN.md §8). Until tested, R6 stays desk-only.
+- **Landsat C2 L1 (R6) alternatives:** PC `landsat-c2-l1` covers Landsat 1-5 MSS only (1972-07-25 to 2013-01-07, verified); not Landsat 8/9. The USGS items point to the AWS requester-pays bucket `s3://usgs-landsat` (verified via `alternate.s3`), reachable through eodag `usgs_satapi_aws` or stac-asset's S3 client with requester-pays, but it needs an AWS account that pays egress, and S3. rslearn docs list a Google Cloud requester-pays Landsat source (`gcp_landsat`, unverified). Cross-plan note (`stac-architecture`, 2026-12-21): CDSE collection `landsat-c2-l1-oli-tirs` returned late-2025 Landsat 8/9 Level-1 scenes over Alberta and Switzerland, but download is restricted to Copernicus Services: general accounts get HTTP 403 / S3 `AccessDenied`, and all users can process it through openEO and Sentinel Hub (TASK-010, §3.3).
 
 ### 2.2 Download candidates
 
@@ -128,7 +128,7 @@ Async library and CLI that downloads the assets of pystac Items, ItemCollections
 | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1 Raw files                  | pass    | Downloads assets as-is; include / exclude by asset key                                                                                                                                                                                                                                                                             |
 | M2 pystac boundary            | pass    | Takes and returns `pystac.Item` / `ItemCollection` with hrefs rewritten to local paths (API)                                                                                                                                                                                                                                       |
-| M3 HTTPS for every source     | partial | PC: built-in client. CDSE: `Config.alternate_assets=["https"]` selects `asset.extra_fields["alternate"]["https"]["href"]` (source `_functions.py:602-621`), with a bearer token via `http_headers` or the OAuth2 middleware. USGS: no client (EROS client removed in 0.2.x); header-only auth across the login redirect unverified |
+| M3 HTTPS for every source     | partial | PC: built-in client. CDSE: `Config.alternate_assets=["https"]` selects `asset.extra_fields["alternate"]["https"]["href"]` (source `_functions.py:602-621`), with a bearer token via `http_headers` or the OAuth2 middleware. USGS: no client (EROS client removed in 0.2.x); STAC hrefs redirect to ERS login: M2M headers ignored |
 | M4 Installs, no conflicts     | pass    | Resolves cleanly                                                                                                                                                                                                                                                                                                                   |
 | M5 Non-interactive auth       | pass    | PC none; `EARTHDATA_PAT`; `OAUTH2_*` env vars with `password` or `client_credentials` grants (API); fit with CDSE's `cdse-public` client unverified                                                                                                                                                                                |
 | Retries                       | pass    | `http_max_attempts` / `s3_max_attempts` default 10                                                                                                                                                                                                                                                                                 |
@@ -154,13 +154,13 @@ Unified search and download over many providers with its own product model (`EOP
 - `LANDSAT_C2L1`: planetary_computer (MSS only, see 2.1), usgs_satapi_aws
 - `LANDSAT_C2L2`: earth_search, planetary_computer
 
-The `usgs` M2M provider is not listed without credentials (providers needing auth for search are pruned, per configure docs).
+The `usgs` M2M provider is not listed without credentials (providers needing auth for search are pruned, per configure docs). With credentials, `LANDSAT_C2L1` maps to M2M `landsat_ot_c2_l1`; downloads are whole bundles only (TASK-011, §3.3).
 
 | Criterion                     | Score   | Evidence                                                                                                                                                            |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1 Raw files                  | pass    | Whole product by default (archive extracted unless `extract: false`); per asset via `download(product, asset=<regex>)`                                              |
 | M2 pystac boundary            | partial | Own `EOProduct` model; `EOProduct.from_pystac`, `SearchResult.from_pystac` and `as_pystac_object` exist (introspected); round-trip fidelity with our items untested |
-| M3 HTTPS for every source     | pass    | cop_dataspace downloads via HTTPS OData; PC anonymous; USGS via M2M provider (unverified, needs `eodag[usgs]`)                                                      |
+| M3 HTTPS for every source     | pass    | cop_dataspace downloads via HTTPS OData; PC anonymous; USGS via M2M provider (`eodag[usgs]`, bundles only, verified on R6 in TASK-011)                              |
 | M4 Installs, no conflicts     | pass    | Resolves cleanly, also with `[usgs]`                                                                                                                                |
 | M5 Non-interactive auth       | pass    | `EODAG__<PROVIDER>__AUTH__CREDENTIALS__<KEY>` env vars or YAML; creodias TOTP is the exception                                                                      |
 | Retries                       | partial | Retries ordering of offline products (`wait` / `timeout`); HTTP retry count not documented                                                                          |
@@ -203,13 +203,13 @@ MIT; last push 2026-12-21; 109 stars. Source: [README](https://github.com/CDSETo
 
 Scored per source format. Tools: GDAL `/vsicurl/` via rasterio / rioxarray (project deps), odc-stac 0.5.3 (Apache-2.0, last push 2026-12-14), stackstac 0.5.1 (MIT, last release and push 2024-08-10), VirtualiZarr 2.8.0 (Apache-2.0), kerchunk 0.2.10 (MIT).
 
-| Criterion                  | COG (R1-R3, PC)                                                                                            | JP2 in SAFE (R4, R5, CDSE)                                                                                                                                | NetCDF in SEN3 (R7 PC, R8 CDSE)                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| S1 Range reads             | pass: cloud-optimized GeoTIFF                                                                              | partial: GDAL reads JP2 remotely, but stackstac docs warn JPEG2000 is slow without Kakadu                                                                 | partial: HDF5 over HTTP is chatty; VirtualiZarr `HDFParser` can index NetCDF4 / HDF5 (OLCI layout unverified) |
-| S2 Where it runs           | Tested locally only; HPC documented (PLAN.md §3)                                                           | same                                                                                                                                                      | same                                                                                                          |
-| S3 Auth over long reads    | partial: odc-stac `patch_url=pc.sign` signs at load; SAS expiry (observed 45 min) can hit long lazy graphs | partial: 10-minute CDSE tokens; GDAL needs the bearer header (`GDAL_HTTP_HEADERS`, unverified with CDSE); 50,000 direct HTTP COG requests per month quota | partial: as per catalog                                                                                       |
-| S4 Bytes vs full download  | TASK-005                                                                                                   | TASK-005                                                                                                                                                  | desk only                                                                                                     |
-| S5 Subset keeps provenance | TASK-005                                                                                                   | TASK-005                                                                                                                                                  | desk only                                                                                                     |
+| Criterion                  | COG (R1-R3, PC)                                                                                            | JP2 in SAFE (R4, R5, CDSE)                                                                                                                                            | NetCDF in SEN3 (R7 PC, R8 CDSE)                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| S1 Range reads             | pass: cloud-optimized GeoTIFF                                                                              | partial: GDAL reads JP2 remotely, but stackstac docs warn JPEG2000 is slow without Kakadu                                                                             | partial: HDF5 over HTTP is chatty; VirtualiZarr `HDFParser` can index NetCDF4 / HDF5 (OLCI layout unverified) |
+| S2 Where it runs           | Tested locally only; HPC documented (PLAN.md §3)                                                           | same                                                                                                                                                                  | same                                                                                                          |
+| S3 Auth over long reads    | partial: odc-stac `patch_url=pc.sign` signs at load; SAS expiry (observed 45 min) can hit long lazy graphs | partial: 10-minute CDSE tokens; GDAL needs the bearer header (`GDAL_HTTP_HEADERS`, works with CDSE alternates, §4.1); 50,000 direct HTTP COG requests per month quota | partial: as per catalog                                                                                       |
+| S4 Bytes vs full download  | TASK-005                                                                                                   | TASK-005                                                                                                                                                              | desk only                                                                                                     |
+| S5 Subset keeps provenance | TASK-005                                                                                                   | TASK-005                                                                                                                                                              | desk only                                                                                                     |
 
 odc-stac: lazy Dask loading, `patch_url`, output `crs` / `resolution`; no auth-header option documented ([load API](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html)). stackstac: lazy Dask, single-band assets only, `gdal_env` hook, unmaintained since 2024-08 ([repo](https://github.com/gjoseph92/stackstac)). TASK-005 tests GDAL windowed reads and odc-stac. stackstac is desk-only (decided 2026-12-21): same role as odc-stac, weaker fit (single-band, no auth-header option, slow JP2 warning) and no release since 2024-08.
 
@@ -232,7 +232,7 @@ Sources: [CDSE openEO](https://documentation.dataspace.copernicus.eu/APIs/openEO
     - CDSE HTTPS (baseline, stac-asset): `COPERNICUS_USERNAME`, `COPERNICUS_PASSWORD` (token from `cdse-public`); stac-asset may instead use `OAUTH2_GRANT=password`, `OAUTH2_TOKEN_URL`, `OAUTH2_CLIENT_ID=cdse-public`, `OAUTH2_USERNAME`, `OAUTH2_PASSWORD`.
     - CDSE S3: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `COPERNICUS_S3_ENDPOINT` (keys from the CDSE S3 key manager).
     - eodag: `EODAG__COP_DATASPACE__AUTH__CREDENTIALS__USERNAME` / `__PASSWORD`; `EODAG__COP_DATASPACE_S3__AUTH__CREDENTIALS__AWS_ACCESS_KEY_ID` / `__AWS_SECRET_ACCESS_KEY`.
-    - R6: blocked (`USGS_USERNAME`, `USGS_TOKEN`, or a paying AWS account for `s3://usgs-landsat`).
+    - R6 USGS M2M: `USGS_USERNAME`, `USGS_TOKEN` (application token; the account needs M2M download access, root README). eodag `usgs`: `EODAG__USGS__API__CREDENTIALS__USERNAME` / `__PASSWORD` (the token).
 - **TASK-005**: CDSE token for R5 (same as TASK-004).
 - **TASK-006**: Sentinel Hub OAuth client id and secret; openEO client credentials (or a one-time interactive login); Earth Engine registered Cloud project plus service account key.
 
@@ -352,9 +352,25 @@ Times are per item, first run. "Skips" means the rerun found the files and did n
 | R8                 | eodag      | asset       | S3       | 3/3 ok                                                       | 5        | 56          | **downloads again** into a second layout                  |
 | R8                 | eodag      | product     | HTTPS    | 3/3 ok                                                       | 85-155   | 894         | skips (1-3 s)                                             |
 | R8                 | eodag      | product     | S3       | 3/3 ok                                                       | 29-32    | 894         | skips (1-2 s)                                             |
-| R6 USGS Landsat L1 | all        | -           | -        | not run: no M2M credentials, no free alternative (§2.1)      | -        | -           | -                                                         |
+| R6 CDSE Landsat L1 | baseline   | asset       | S3       | **0/3, silent**: "0 of 2 assets downloaded"                  | 1-2      | 0           | same                                                      |
+| R6                 | baseline   | product     | S3       | **0/3, silent**                                              | 1-6      | 0           | same                                                      |
+| R6                 | stac-asset | asset       | HTTPS    | **0/3**: HTTP 403 `DAT-ZIP-608` "Access forbidden"           | \<5      | 0           | same                                                      |
+| R6                 | stac-asset | asset       | S3       | **0/3**: S3 `AccessDenied` on GetObject                      | \<5      | 0           | same                                                      |
+| R6                 | stac-asset | product     | HTTPS    | **0/3**: HTTP 403 `DAT-ZIP-608`                              | 1-2      | 0           | same                                                      |
+| R6                 | stac-asset | product     | S3       | not offered (product asset has no S3 href)                   | -        | -           | -                                                         |
+| R6                 | eodag      | all         | both     | not supported: no CDSE Landsat collection in eodag           | 0        | 0           | same                                                      |
+| R6 USGS M2M        | m2m script | asset       | HTTPS    | 3/3 ok                                                       | 11-12    | 192-198     | skips (2 s)                                               |
+| R6                 | m2m script | product     | HTTPS    | 3/3 ok (bundle `.tar`)                                       | 30-33    | 1222-1314   | skips (2-4 s)                                             |
+| R6                 | eodag usgs | product     | HTTPS    | 3/3 ok (bundle, extracted)                                   | 54-59    | 1222-1314   | **downloads again** (54-59 s)                             |
+| R6                 | eodag usgs | asset       | HTTPS    | not offered (bundle only)                                    | -        | -           | -                                                         |
+| R6                 | baseline   | all         | HTTPS    | fails (paper): STAC hrefs redirect to ERS login              | -        | -           | -                                                         |
+| R6                 | stac-asset | all         | HTTPS    | not supported (paper): no M2M step                           | -        | -           | -                                                         |
 
 Throughput, from one run per cell (MB per item over time per item): PC over HTTPS about 15-25 MB/s for large files; CDSE over S3 about 20-30 MB/s; CDSE over HTTPS (OData and asset alternates) about 5-15 MB/s, with large swings. Whole products are 3 to 16 times the size of the two bands the rows ask for (S2 L1C about 750 MB, S2 L2A about 1 GB, S3 OLCI EFR about 0.9 GB).
+
+R6 (TASK-010, 2026-12-22): CDSE `landsat-c2-l1-oli-tirs` has the same Landsat 8 scenes as R3 (paths 014/015, rows 028/029, July 2024), but CDSE restricts their download. The token is valid (the same request on an S2 asset answers 206) and the product is online (OData `Online: true`); Landsat answers `DAT-ZIP-608` "Access forbidden" over HTTPS and `AccessDenied` over S3. CDSE: "Remote download is restricted to Copernicus Services and Collaborative Ground Segments on request"; "Access to the Landsat data is available to all users via the CDSE streamlined access services openEO and SentinelHub APIs" ([CDSE news, 2026-07-07](https://dataspace.copernicus.eu/news/2026-7-7-landsat-8-collection-2-level-1-now-available-full-coverage-2015-copernicus-data-space), [Landsat-8 docs](https://documentation.dataspace.copernicus.eu/Data/ComplementaryData/Landsat8.html)). eodag has no Landsat collection on `cop_dataspace` / `cop_dataspace_s3`; its `from_pystac` fallback builds a generic provider that fails before any request (`MisconfiguredError: Incompatible auth plugin`). Raw log: [`spikes/results/2026-12-22-r6.txt`](spikes/results/2026-12-22-r6.txt).
+
+R6 from USGS M2M (TASK-011, 2026-12-22): same 3 scenes, dataset `landsat_ot_c2_l1`, account with M2M download access and an application token. `download-request` returns signed `landsatlook.usgs.gov` URLs that need no header and honor `Range`. Per-band files are the bundle's GeoTIFFs (88-104 MB each). Bundles are plain `.tar` (24 files: 11 bands, QA, angle bands, MTL, thumbnails and the scene's USGS STAC JSON). The first product run flagged size mismatches: `download-options` `filesize` under-reports bundles by 160-220 KB, while the tars were complete; the script now checks `Content-Length` and the product cells were rerun. eodag's `usgs` provider (`LANDSAT_C2L1`) takes the application token as its password, downloads the bundle as `<id>.tar.gz` (a plain tar), extracts it to `<id>.tar/` and keeps the archive (twice the disk); its `.downloaded` record does not match on rerun, so it downloads again. Baseline and stac-asset are on paper: both fetch STAC hrefs, which redirect to the ERS login page (KNOWLEDGE.md). Raw log: [`spikes/results/2026-12-22-r6-usgs.txt`](spikes/results/2026-12-22-r6-usgs.txt).
 
 ### 3.4 Interrupt behavior on CDSE (R5)
 
@@ -398,9 +414,57 @@ Baseline (project code):
 - **Whole products fail silently**: the S3 path cannot fetch the HTTPS OData href; the result is an `Asset` with no files and one log line.
 - CDSE over S3 is 2 to 3 times faster than CDSE over HTTPS in these runs, so S3 is worth keeping where egress allows (HPC still untested, PLAN.md Parking Lot).
 
+CDSE Landsat C2 L1 (R6, TASK-010):
+
+- **No download for general accounts**, on any tool or transfer: Landsat L1 is in the CDSE catalog but its download is reserved for Copernicus Services. A Landsat 8/9 L1 source for raw files is still missing; openEO and Sentinel Hub are the only open CDSE routes (server-side, §5).
+- The baseline fails silently again (S3 path returns no files and no error).
+
+USGS Landsat C2 L1 (R6, TASK-011):
+
+- **USGS M2M is the raw-file Landsat 8/9 L1 source**: per band (about 17 MB/s here) and as bundles (about 40 MB/s), with a free ERS account once M2M download access is granted. HTTPS only, no S3.
+- No tool on the shortlist covers it well: eodag fetches bundles only, re-downloads on rerun and doubles disk use; stac-asset and the baseline cannot pass the login redirect. Per-band M2M download is a small in-house client (about 150 lines in the spike).
+- Each bundle carries a USGS STAC item, but with remote hrefs, projection v1.0.0 and no raster extension: a stage 02 sidecar would rewrite hrefs and add `nodata` / `data_type`.
+
 ## 4. Streaming spikes
 
-Windowed and lazy read results per source format (S1-S5). Filled in TASK-005.
+Local machine, 2026-12-22. Two bands per row (R1 `B04`, `B08`; R5 `B04_10m`, `B08_10m`), the same 3 items as §3, over `STREAM_AOI` (about 4 x 3 km, moved inside the T18TWR / T18TXR overlap so every item covers it). Every read returned 2 x 396 x 340 pixels at 10 m. "MB received" is the machine-wide network counter delta (`psutil`), so it is approximate. GDAL windowed times include two 1-byte range requests per item for the full file size. Scripts and how-tos: [spikes/README.md](spikes/README.md).
+
+### 4.1 Results
+
+| Row         | Tool          | Transfer | Time per item (s) | MB received per item | Full bands (MB) | Full download (§3.3, s) |
+| ----------- | ------------- | -------- | ----------------- | -------------------- | --------------- | ----------------------- |
+| R1 PC COG   | GDAL windowed | HTTPS    | 1.7-3.5           | 1.6-3.2 (0.4-0.8%)   | 423-443         | 17-30                   |
+| R1          | odc-stac      | HTTPS    | 0.4-2.3           | 1.7-3.2              | 423-443         | 17-30                   |
+| R5 CDSE JP2 | GDAL windowed | HTTPS    | 31-33             | 4.5-6.3 (2-3%)       | 227-238         | 16-35 (stac-asset)      |
+| R5          | GDAL windowed | S3       | 27-52             | 4.2-5.3 (2%)         | 227-238         | 7-16                    |
+| R5          | odc-stac      | HTTPS    | 14-17             | 4.3-6.3              | 227-238         | 16-35 (stac-asset)      |
+| R5          | odc-stac      | S3       | 9-14              | 4.1-4.5              | 227-238         | 7-16                    |
+
+GDAL windowed reads the bands one after the other; odc-stac reads them in parallel (Dask), which explains most of its lead on R5. CDSE HTTPS range reads work with the bearer token in `GDAL_HTTP_HEADERS` on the `alternate.https` href; CDSE S3 works through `/vsis3/` with `AWS_S3_ENDPOINT` and `AWS_VIRTUAL_HOSTING=FALSE`.
+
+### 4.2 Scores per format
+
+| Criterion                  | COG (R1, PC)                                                                                                                             | JP2 in SAFE (R5, CDSE)                                                                                                                          | NetCDF in SEN3 (R7 PC, R8 CDSE), desk only                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 Range reads             | pass: under 1% of the bytes, seconds per item                                                                                            | partial: works over HTTPS and S3 and saves bytes (2-3%), but takes as long as or longer than downloading both bands                             | partial: HDF5 over HTTP is chatty; files are small (R7 about 6 MB, R8 about 28 MB per variable, §3.3), so downloading them costs little |
+| S2 Where it runs           | Local only. HPC: Fir and Mila compute jobs can stream; other DRAC compute nodes cannot (no internet)                                     | same                                                                                                                                            | same                                                                                                                                    |
+| S3 Auth over long reads    | partial (not tested): SAS tokens expire (observed 45 min); hrefs are signed when the read or `load()` is set up, so a late compute fails | partial (not tested): the bearer header is a fixed GDAL setting and tokens last 10 minutes; odc-stac has no refresh hook. S3 keys do not expire | as per catalog                                                                                                                          |
+| S4 Bytes vs full download  | pass: 0.4-0.8% of the bytes, about 10 times faster or more                                                                               | bytes pass, time fail: 2-3% of the bytes; odc-stac about as fast as a full S3 download, plain GDAL 2 to 7 times slower                          | not measured: small files                                                                                                               |
+| S5 Subset keeps provenance | pass: COG plus sidecar item with a `derived_from` link to the source item and `proj:*`, `nodata`, `data_type`; odc-stac reloads it       | pass: same                                                                                                                                      | not measured                                                                                                                            |
+
+### 4.3 Metadata `odc.stac.load()` needs (cross-plan input for `stac-architecture` stages 03 and 04)
+
+- **CDSE S2 L2A (R5): complete.** STAC 1.1 with raster v2: each asset has `proj:code`, `proj:shape`, `proj:transform`, `nodata: 0`, `data_type: uint16` (plus `raster:scale` 0.0001 and `raster:offset` -0.1). odc-stac loads uint16 with nodata 0.
+- **PC S2 L2A (R1): no `nodata` or `data_type`.** `proj:shape` and `proj:transform` are on the assets and `proj:code` on the item, but the raster extension is not used. odc-stac falls back to float32 with no nodata: twice the memory, and the 0 fill value is not masked unless the caller passes `dtype` and `nodata`.
+- **CDSE Landsat C2 L1 (R6 item, TASK-010):** `proj:*`, `raster:scale` and `raster:offset` per asset; no `nodata` or `data_type`.
+- **Sidecar items** (frozen stage 02 contract): odc-stac ignored `proj:*` until the item declared the projection and raster extensions in `stac_extensions` ("Failed to auto-guess CRS/resolution."). A multi-band asset loads as `<key>.1`, `<key>.2`, so keeping the original band keys means one asset per band.
+
+### 4.4 Findings
+
+- **Streaming pays off on COGs**: the PC rows can be read by window or lazily at a fraction of the bytes and time, so a subset product does not need the raw download first.
+- **Not on JP2 in SAFE**: CDSE S2 range reads save bytes but not time. For CDSE, downloading the bands (S3 where egress allows) stays the better path; streaming only helps when bandwidth, not time, is the limit.
+- **NetCDF rows**: files are small; download them (desk).
+- Stage 02 sidecars must declare their extensions and keep one asset per band key; PC items need `nodata` / `data_type` added or passed explicitly before `odc.stac.load()`.
 
 ## 5. Server-side spikes
 

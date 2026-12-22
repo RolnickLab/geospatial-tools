@@ -45,7 +45,7 @@ done
 run "R1 baseline product" "${BASE[@]}" --row R1 --granularity product --out data/spikes/baseline-product
 run "R1 stac-asset product" "${SA[@]}" --row R1 --granularity product --out data/spikes/stac-asset-product
 run "R1 eodag product" "${EO[@]}" --row R1 --granularity product --out data/spikes/eodag-product
-for r in R4 R5 R8; do
+for r in R4 R5 R6 R8; do
   run "$r baseline asset s3" "${BASE[@]}" --row "$r" --out data/spikes/baseline-asset
   run "$r baseline product s3" "${BASE[@]}" --row "$r" --granularity product --out data/spikes/baseline-product
   for t in https s3; do
