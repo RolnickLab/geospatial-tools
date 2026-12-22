@@ -25,11 +25,11 @@
 
 ## 3. Subtasks
 
-- [ ] 1. Recheck the consumer list with `grep`; for each consumer, record what it relies on (return types, file naming, flat layout, per-band GeoTIFFs).
-- [ ] 2. For each option, mark each consumer I1 (works / adapt / breaks) with the reason.
-- [ ] 3. Estimate I2 per option: files and functions touched, tests and notebooks to change, new dependencies, workarounds (e.g. atomic-write wrapper for stac-asset, `from_pystac` adapter for eodag); counted-line range and PR count.
-- [ ] 4. Estimate I3 for the baseline: one line per missing feature (parallel downloads, retries, resume, atomic writes, size or checksum check, sidecar item, CDSE HTTPS alternates, whole-product download, token refresh) with counted-line range, tests needed and risk.
-- [ ] 5. Write I4 per option and a summary table of the three options.
+- [x] 1. Recheck the consumer list with `grep`; for each consumer, record what it relies on (return types, file naming, flat layout, per-band GeoTIFFs).
+- [x] 2. For each option, mark each consumer I1 (works / adapt / breaks) with the reason.
+- [x] 3. Estimate I2 per option: files and functions touched, tests and notebooks to change, new dependencies, workarounds (e.g. atomic-write wrapper for stac-asset, `from_pystac` adapter for eodag); counted-line range and PR count.
+- [x] 4. Estimate I3 for the baseline: one line per missing feature (parallel downloads, retries, resume, atomic writes, size or checksum check, sidecar item, CDSE HTTPS alternates, whole-product download, token refresh) with counted-line range, tests needed and risk.
+- [x] 5. Write I4 per option and a summary table of the three options.
 
 ## 4. Requirements & Constraints
 
@@ -39,11 +39,11 @@
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: §8 lists every consumer found by the Section 6 `grep`, each with what it relies on and a `file:line`.
-- [ ] AC-2: §8 has I1 per consumer per option, and I2 and I4 per option.
-- [ ] AC-3: §8 has an I3 line for every missing feature listed in Subtask 4, each with a counted-line range, tests and risk.
-- [ ] AC-4: §8 ends with a summary table comparing the three options on I1-I4.
-- [ ] AC-5: Pre-commit passes; no em dashes.
+- [x] AC-1: §8 lists every consumer found by the Section 6 `grep`, each with what it relies on and a `file:line`.
+- [x] AC-2: §8 has I1 per consumer per option, and I2 and I4 per option.
+- [x] AC-3: §8 has an I3 line for every missing feature listed in Subtask 4, each with a counted-line range, tests and risk.
+- [x] AC-4: §8 ends with a summary table comparing the three options on I1-I4.
+- [x] AC-5: Pre-commit passes; no em dashes.
 
 ## 6. Testing & Validation
 
@@ -61,8 +61,12 @@ grep -c $'\u2014' "$F"                # expect: 0
 2. Check off subtasks and ACs; note deviations below.
 3. Summarize, propose the commit, and wait for approval:
     ```bash
-    git add docs/agents/planning/product-download/01-research/RESEARCH.md docs/agents/planning/product-download/01-research/tasks/TASK-009-adopt-vs-build.md
+    git add docs/agents/planning/product-download/01-research/RESEARCH.md docs/agents/planning/product-download/01-research/DESIGN.md docs/agents/planning/product-download/01-research/tasks/TASK-009-adopt-vs-build.md
     git commit -m "docs(research): map product consumers and estimate adopt vs build (closes TASK-009)"
     ```
 
-**Deviations:** none yet.
+**Deviations:**
+
+- Added `tests/test_s3_utils.py` to the consumer list: the `grep` does not match it, but it breaks if the S3 helpers are deleted.
+- Line numbers are at commit `7ddfefc`: main changed `stac/core.py` since TASK-001, so they differ from §1, which cites `44b5cad`.
+- Dependency counts re-resolved with Python 3.13: main now requires `>=3.13` (TASK-002 resolved with 3.12).

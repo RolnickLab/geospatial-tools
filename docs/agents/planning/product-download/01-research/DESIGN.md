@@ -132,7 +132,7 @@ Each step becomes one task file in `tasks/`. Step 9 was added later: it runs aft
 6. **Run server-side spikes**: openEO, Sentinel Hub, Earth Engine on the same AOI, each with a README how-to; record V1-V4 in RESEARCH.md §5.
 7. **Score and recommend**: RESEARCH.md §6, comparison table including the §8 adopt-vs-build estimates, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
 8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
-9. **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
+9. ✅ **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
 
 ## 5. ⏭️ Next Step
 

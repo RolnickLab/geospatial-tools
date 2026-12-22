@@ -414,4 +414,97 @@ Inputs, outputs, errors and auth for stage 02. Filled in TASK-008.
 
 ## 8. Integration: consumers and adopt vs build
 
-What in the repo uses downloaded products, and per option the changes to adopt a library against the work to build the missing features (I1-I4). Filled in TASK-009, read before §6.
+Code read at commit `7ddfefc` (2026-12-22). Line numbers below are at that commit. Options compared: **A** keep and extend the baseline, **B** wrap stac-asset behind the current API, **C** wrap eodag behind the current API. Estimates are counted-line ranges (tests included, docs excluded), from the code read here and the behavior measured in §3; they are planning figures, not commitments.
+
+### 8.1 What consumes downloaded products
+
+The downstream contract is narrow: **per item, a map from STAC asset key to one local file path**, held by `Asset` / `AssetSubItem`. Everything after the download (merge, reproject, clip, display) works on those paths.
+
+| Consumer                                                                     | Where                                                                              | Relies on                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Asset`, `AssetSubItem`                                                      | `stac/core.py:175-411`                                                             | `asset[key].filename` per band (`__getitem__`, `core.py:245`); bands as single-file rasters on one grid                                                               |
+| `Asset.merge_asset`, `reproject_merged_asset`                                | `core.py:279`, `core.py:322`                                                       | Band paths readable by rasterio with the same shape and CRS (`raster.merge_raster_bands`, `raster.py:248`, takes metadata from the first file)                        |
+| `StacSearch.download_search_results` and siblings                            | `core.py:846`, `879`, `902`                                                        | Return `list[Asset]`; called by everything below                                                                                                                      |
+| `AbstractStacWrapper.download` and S1 / S3 overrides                         | `core.py:1031`; `planetary_computer/sentinel_1.py:155-167`, `sentinel_3.py:96-107` | Asset keys as in the STAC item (S1 / S3 lowercase them first)                                                                                                         |
+| `download_and_process_sentinel2_asset`                                       | `planetary_computer/sentinel_2.py:550-620`                                         | `list[Asset]` from `download_search_results` (`:606`), then `merge_asset` (`:609`); skips work when `<base>/<id>_merged.tif` or `_reprojected.tif` exist (`:583-600`) |
+| `scripts/sentinel_2_search_and_process/download_and_process.py`              | `:47-49`, `:104`                                                                   | `Asset.asset_id`, `Asset.reprojected_asset_path`; bands `B02`, `B03`, `B04`, `B08`, `visual`                                                                          |
+| Notebook `copernicus_sentinel2_exploration` (+ `tests/test_notebooks/` copy) | cells 10-11                                                                        | `download_search_results`, `downloaded_assets[0][CopernicusS2Band.TCI].filename` (CDSE key names)                                                                     |
+| Notebook `planetary_computer_sentinel2_exploration` (+ test copy)            | cells 43-47                                                                        | `download_and_process_sentinel2_asset`, `Asset(reprojected_asset=...)`                                                                                                |
+| Notebook `stac_api_tools` (+ test copy)                                      | cells 6-10                                                                         | `download_best_cloud_cover_result`, `merge_asset`, `reproject_merged_asset`                                                                                           |
+| `tests/test_copernicus.py` (online)                                          | `:189-196`                                                                         | `asset[CopernicusS2Band.B04_10m].filename` exists and is non-empty                                                                                                    |
+| `tests/test_stac.py`                                                         | `:159-174`                                                                         | Patches `geospatial_tools.stac.core.download_stac_asset`                                                                                                              |
+| `tests/test_planetary_computer_sentinel1.py`, `..._sentinel3.py`             | `:122-152`, `:86-88`                                                               | Mock `download_search_results`, assert lowercased band keys                                                                                                           |
+| `tests/test_s3_utils.py`                                                     | whole file                                                                         | `parse_s3_url`, `get_s3_client`                                                                                                                                       |
+
+No consumer reads whole products: whole-product download is a new feature under every option. File names of downloaded bands are not relied on by any consumer (merge and reproject write their own `<id>_merged.tif` / `<id>_reprojected.tif`).
+
+### 8.2 I1: consumer impact per option
+
+| Consumer                                          | A: extend baseline | B: wrap stac-asset                                                                                | C: wrap eodag                                                                                                               |
+| ------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Asset` and merge / reproject                     | works              | works: build `Asset` from the returned item's local hrefs, same keys                              | adapt: map eodag keys back to STAC keys (§3.5); CDSE over HTTPS returns a whole SAFE, so band paths must be found inside it |
+| `download_*` methods, wrappers, S1 / S3 overrides | works              | works (internals replaced)                                                                        | works (internals replaced), plus a second search per CDSE item                                                              |
+| `download_and_process_sentinel2_asset`, script    | works              | works; band files move from `<base>/<id>_<key>.<ext>` to `<base>/<id>/<original name>` (cosmetic) | works once keys are mapped                                                                                                  |
+| Notebooks and notebook tests                      | works              | works; printed paths change, so nbval outputs may need re-sanitizing                              | works with key maps; CDSE notebook downloads whole products over HTTPS unless forced to S3                                  |
+| `test_copernicus.py` (online)                     | works              | works                                                                                             | adapt (key `B04_10m` vs eodag `B04`)                                                                                        |
+| `test_stac.py` (patches `download_stac_asset`)    | works              | **breaks**: patch target removed, test rewritten at the new boundary                              | **breaks**, same                                                                                                            |
+| S1 / S3 wrapper unit tests                        | works              | works                                                                                             | works                                                                                                                       |
+| `test_s3_utils.py`                                | works              | **breaks** if `parse_s3_url` / `get_s3_client` are deleted                                        | **breaks**, same                                                                                                            |
+
+### 8.3 I2: changes to adopt a library
+
+**B: stac-asset** (adds 14 packages: aiohttp, aiobotocore and their dependencies; resolves cleanly on Python 3.13).
+
+- Replace `download_stac_asset` and the provider branches in `_download_assets` with one `Config` per catalog (PC default; CDSE `alternate_assets=["https"]` with OAuth2 password grant, or S3 with `s3_requester_pays=True`; USGS untested): 60-100 lines.
+- Own workarounds (§3.5): download into a temporary folder and move files only after the call succeeds (truncated files otherwise survive), raise `http_client_timeout` for large files, cap concurrency at 4 for CDSE: 40-70 lines.
+- Build `Asset` from the returned item; write the sidecar it already produces: 20-30 lines.
+- Delete `download_url_s3`, `parse_s3_url`, `get_s3_client` and the eager S3 client: negative lines, plus rewriting `test_stac.py` and dropping `test_s3_utils.py`.
+- Tests at the new boundary (local HTTP server fixture or a patched stac-asset client): 100-150 lines.
+- **Total: about 250-400 counted lines, 1 PR.** Whole-product download is then the `Product` asset (HTTPS only).
+
+**C: eodag** (adds 10 packages, incl. `lxml`, `cryptography`, `pydantic-settings`; resolves cleanly on Python 3.13).
+
+- pystac → `EOProduct`: `from_pystac` for PC, search by id with a STAC-to-eodag collection map for CDSE: 60-90 lines.
+- Asset key maps per collection, both directions (eodag ↔ STAC keys): 40-80 lines, growing with every collection.
+- CDSE asset-level: force `cop_dataspace_s3`, or find band files inside the SAFE / SEN3 product per collection: 50-100 lines.
+- Own skip-if-exists for per-asset downloads (eodag downloads again into a second layout): 20-40 lines.
+- Credential mapping to `EODAG__...` names, `Asset` construction from eodag's layout: 40-60 lines.
+- Same deletions and test rewrites as B; tests: 150-200 lines.
+- **Total: about 400-650 counted lines, 1-2 PRs.** Whole products work on HTTPS and S3 out of the box.
+
+### 8.4 I3: build the missing features in-house (option A)
+
+Each line: feature, counted lines including tests, risk. "Covered by" names what B or C would give for free. Tests per feature: HTTP features against a local HTTP server fixture, S3 features against a patched boto3 client, size and checksum checks on files in `tmp_path`.
+
+| Feature                                                       | Lines             | Risk   | Notes                                                                                                       | Covered by                                   |
+| ------------------------------------------------------------- | ----------------- | ------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| CDSE HTTPS via `alternate.https` + bearer token               | 60-100            | low    | Token is already fetched (§1.3); range requests supported                                                   | B (config), C (OData)                        |
+| CDSE token refresh (10-minute tokens)                         | 40-70             | medium | Needed for long runs and parallel downloads                                                                 | B (OAuth2 middleware; refresh unverified), C |
+| Download retries with backoff                                 | 40-70             | low    | `urllib3` `Retry` on the session; boto3 retry config                                                        | B, C (partly)                                |
+| Parallel downloads with a per-provider cap                    | 80-130            | medium | Thread pool over (item, asset); CDSE cap 4; shared token and error aggregation                              | B, C                                         |
+| Atomic writes on S3                                           | 20-40             | low    | HTTP already writes `.partial` then renames                                                                 | C (products)                                 |
+| Skip existing on S3, size check against `file:size`           | 40-60             | low    | CDSE has `file:size`; PC does not                                                                           | B (existence only), C (products)             |
+| Resume with HTTP `Range` from `.partial`                      | 80-120            | medium | CDSE answered 206 to a range request (TASK-004 setup); PC Azure Blob ranges unverified                      | none                                         |
+| Checksum verification                                         | 50-80             | medium | CDSE `file:checksum` is multihash: MD5 on products (`d510...`), SHA3-256 on assets (`1620...`); PC has none | none                                         |
+| Sidecar item JSON with local hrefs                            | 40-70             | low    | `pystac.Item.clone`, rewrite hrefs, keep remote hrefs as `alternate`                                        | B (drops remote hrefs)                       |
+| Whole-product download (CDSE `Product` zip, optional extract) | 50-90             | low    | Reuses the HTTPS + token path                                                                               | B (HTTPS), C                                 |
+| Consistent error contract (no raise-vs-`None` split)          | 30-60             | low    | Fixes KNOWLEDGE.md "one failed band aborts the batch"                                                       | B, C                                         |
+| Re-sign PC hrefs at download time                             | 20-40             | low    | SAS expiry observed at 45 min (§2.1)                                                                        | B, C                                         |
+| **Total**                                                     | **about 550-930** |        | 3 PRs of about 200-310 lines each if split by feature                                                       |                                              |
+
+### 8.5 I4: what we own afterwards
+
+- **A:** all provider auth and transfer code, as today, but no third-party behavior to work around. Every new provider is our code (about 60-120 lines each). Provider changes (CDSE, PC SAS) hit us directly.
+- **B:** per-catalog `Config`, the atomic-write wrapper, and the requester-pays signing workaround, which depends on a stac-asset internal (`s3_client.py:142-145`). Exposure to a pre-1.0 library with past breaking changes (§2.2). The aiohttp stack enters the project.
+- **C:** two data models (STAC and `EOProduct`), key maps and collection maps that grow with every collection, eodag provider configuration, and per-provider behavior differences (§3.5). Its own search runs a second time for every CDSE item (rate-limit exposure, §2.1).
+
+### 8.6 Summary
+
+|                   | A: extend baseline         | B: wrap stac-asset                                                                                                                    | C: wrap eodag                                                    |
+| ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| I1 consumers      | none change                | `Asset` built from local hrefs; `test_stac.py`, `test_s3_utils.py` rewritten                                                          | key maps, SAFE band discovery for CDSE HTTPS; same test rewrites |
+| I2 adoption       | -                          | about 250-400 lines, 1 PR, +14 packages                                                                                               | about 400-650 lines, 1-2 PRs, +10 packages                       |
+| I3 still to build | about 550-930 lines, 3 PRs | resume (80-120), checksums (50-80); token refresh (40-70) only if stac-asset does not refresh (unverified); safe writes already in I2 | resume (80-120), checksums (50-80); per-asset skip already in I2 |
+| All-in (I2 + I3)  | about 550-930 lines        | about 380-600 lines (+40-70 for token refresh)                                                                                        | about 530-850 lines                                              |
+| I4 ownership      | all transfer and auth code | config + workarounds on a pre-1.0 library                                                                                             | two models, growing maps, second search                          |
+| Whole products    | build (50-90 lines)        | HTTPS only                                                                                                                            | HTTPS and S3                                                     |
