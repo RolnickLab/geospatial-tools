@@ -41,7 +41,7 @@ Downloads today go through `StacSearch._download_assets` → `download_stac_asse
     - M3 HTTPS download path for every in-scope source.
     - M4 Installs with `uv` in our env, no daemon or container; no conflict with numpy 2.4 / xarray / dask pins.
     - M5 Non-interactive auth for PC, CDSE and USGS or Earthdata (env vars or files).
-- Nice-to-haves: retries and resume; concurrency; checksum verification; idempotent skip of existing files; local STAC item sidecar with hrefs rewritten to local paths; per-asset and whole-product granularity; cost of adding a new source; maintenance (release cadence, maintainers); license.
+- Nice-to-haves: retries and resume; concurrency; checksum verification; idempotent skip of existing files; local STAC item sidecar with hrefs rewritten to local paths (promoted to Frozen stage 02 contract requirement on 2026-12-22 for `stac-architecture` stage 04 `odc.stac.load()`; completed TASK-002/004 scores unchanged, factored into TASK-007/008); per-asset and whole-product granularity; cost of adding a new source; maintenance (release cadence, maintainers); license.
 
 **Streaming criteria.** Scored per source format, since the format decides most of it.
 
