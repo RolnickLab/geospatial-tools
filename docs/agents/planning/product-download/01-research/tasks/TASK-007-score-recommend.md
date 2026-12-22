@@ -7,11 +7,12 @@
 ## 2. Context & References
 
 - **Plan section:** DESIGN.md step 7.
-- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006, TASK-009
+- **Upstream tasks:** TASK-002, TASK-004, TASK-005, TASK-006, TASK-009, TASK-010
     - TASK-002: §2 desk scores (M1-M5, nice-to-haves, S1-S5, V1-V4) and the format inventory per row.
     - TASK-004: §3 download spike results per tool × row × granularity × transfer.
     - TASK-005: §4 streaming results per format.
     - TASK-006: §5 server-side results per service.
+    - TASK-010: R6 (Landsat C2 L1) download results on CDSE in §3.3.
     - TASK-009: §8 consumer map and, per option (keep and extend baseline, wrap stac-asset, wrap eodag), I1 consumer impact, I2 adoption changes, I3 build-in-house cost per missing feature, I4 ownership after, as counted-line ranges.
 - **Key files:** `01-research/RESEARCH.md`, `PLAN.md` (Constraints, Stage Contracts 01 → 02).
 - **Relevant skills:** `geospatial`, `software-dev`.

@@ -67,7 +67,7 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 
 ## 8. Open Questions
 
-- [ ] Can CDSE `landsat-c2-l1-oli-tirs` (late-2025 Landsat 8/9 Level-1 scenes found by `stac-architecture` over Alberta and Switzerland) be downloaded over HTTPS/S3? (owner: research spike / agent, blocks: R6 alternative and `stac-architecture` stage 05)
+- [ ] Can CDSE `landsat-c2-l1-oli-tirs` (late-2025 Landsat 8/9 Level-1 scenes found by `stac-architecture` over Alberta and Switzerland) be downloaded over HTTPS/S3? (owner: TASK-010, blocks: R6 alternative and `stac-architecture` stage 05)
 
 ## 9. Decisions & Learnings
 
@@ -87,3 +87,4 @@ Stage 01 is research, not code: it gets `01-research/DESIGN.md` (research protoc
 - 2026-12-21: Download shortlist approved: baseline, stac-asset (tracer bullet), eodag. stackstac desk-only. R7 moved to PC `sentinel-3-olci-wfr-l2-netcdf` (PC has no OLCI L1).
 - 2026-12-18: Streaming access (windowed / lazy remote reads) added to stage 01 research scope; it is evaluated as a second access mode, not a replacement for the raw-files product.
 - 2026-12-22: Cross-plan input from `stac-architecture`: target direction (pending research and stage 03 findings) retires `Asset` / `AssetSubItem` in favor of `pystac.Item` + `odc.stac.load()` outputting COGs and Zarrs with local sidecar `pystac.Item` JSONs (compatible with PyTorch/TorchGeo and future `stac-geoparquet` bulk indexing). Local sidecar `pystac.Item` JSONs with local hrefs, original STAC asset keys, and intact `proj:*` / `raster:bands` metadata are Frozen in §6. Consequence for `StacSearch` (`stac/core.py`): once stage 02 extracts transfer logic and retires `Asset`, `StacSearch` narrows to a pure STAC search client (dropping eager S3 client and download asset caches). Also added CDSE `landsat-c2-l1-oli-tirs` as an untested R6 candidate (§8) and noted that `stac-architecture` stage 03 covers `odc-stac` / `rslearn` cube evaluation.
+- 2026-12-22: CDSE `landsat-c2-l1-oli-tirs` starts 2014-12-14 and has 3 Landsat 8/9 L1TP items over the spike AOI in July 2024, so R6 moves to CDSE (TASK-010, run before TASK-005). TASK-010 and TASK-005 to 008 form the third PR, on branch `stac-download-research-3`.

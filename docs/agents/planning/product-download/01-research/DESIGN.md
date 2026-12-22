@@ -69,16 +69,16 @@ Estimates are counted-line ranges (PLAN.md PR sizing), not hours.
 
 **Spike matrix.** Rows pick one source × processing level each; 3 items per row.
 
-| Row | Source | Collection / level                                               | Auth        | Transfers                                     |
-| --- | ------ | ---------------------------------------------------------------- | ----------- | --------------------------------------------- |
-| R1  | PC     | `sentinel-2-l2a` (L2A)                                           | SAS signing | HTTPS                                         |
-| R2  | PC     | `sentinel-1-grd` (GRD)                                           | SAS signing | HTTPS                                         |
-| R3  | PC     | `landsat-c2-l2` (L2, not wired in our code yet)                  | SAS signing | HTTPS                                         |
-| R4  | CDSE   | `sentinel-2-l1c` (L1C)                                           | OAuth       | HTTPS, S3                                     |
-| R5  | CDSE   | `sentinel-2-l2a` (L2A)                                           | OAuth       | HTTPS, S3                                     |
-| R6  | USGS   | `landsat-c2l1` (L1)                                              | M2M token   | desk only, unless step 2 finds another source |
-| R7  | PC     | `sentinel-3-olci-wfr-l2-netcdf` (OLCI L2 WFR; PC has no OLCI L1) | SAS signing | HTTPS                                         |
-| R8  | CDSE   | `sentinel-3-olci-1-efr-ntc` (OLCI L1 EFR)                        | OAuth       | HTTPS, S3                                     |
+| Row | Source | Collection / level                                               | Auth        | Transfers           |
+| --- | ------ | ---------------------------------------------------------------- | ----------- | ------------------- |
+| R1  | PC     | `sentinel-2-l2a` (L2A)                                           | SAS signing | HTTPS               |
+| R2  | PC     | `sentinel-1-grd` (GRD)                                           | SAS signing | HTTPS               |
+| R3  | PC     | `landsat-c2-l2` (L2, not wired in our code yet)                  | SAS signing | HTTPS               |
+| R4  | CDSE   | `sentinel-2-l1c` (L1C)                                           | OAuth       | HTTPS, S3           |
+| R5  | CDSE   | `sentinel-2-l2a` (L2A)                                           | OAuth       | HTTPS, S3           |
+| R6  | CDSE   | `landsat-c2-l1-oli-tirs` (L1; USGS `landsat-c2l1` desk only)     | OIDC / S3   | HTTPS, S3 (step 10) |
+| R7  | PC     | `sentinel-3-olci-wfr-l2-netcdf` (OLCI L2 WFR; PC has no OLCI L1) | SAS signing | HTTPS               |
+| R8  | CDSE   | `sentinel-3-olci-1-efr-ntc` (OLCI L1 EFR)                        | OAuth       | HTTPS, S3           |
 
 - All spikes run locally.
 - Download spikes: shortlist × all rows. Where a provider offers both, test per-asset download (individual bands / files) and whole-product download (SAFE, SEN3, zip) separately.
@@ -122,7 +122,7 @@ Estimates are counted-line ranges (PLAN.md PR sizing), not hours.
 
 ## 4. 📋 Granular Implementation Steps
 
-Each step becomes one task file in `tasks/`. Step 9 was added later: it runs after step 4 and before step 7 (task order follows the **Upstream tasks** lines).
+Each step becomes one task file in `tasks/`. Steps 9 and 10 were added later: step 9 runs after step 4 and before step 7; step 10 runs after step 4 and before step 5 (task order follows the **Upstream tasks** lines).
 
 1. ✅ **Document baseline**: RESEARCH.md §1, current download flow, per-provider behavior, gaps (no retries, resume, concurrency, checksum; S3-only CDSE path; USGS blocked).
 2. ✅ **Desk-review candidates**: RESEARCH.md §2, one section per candidate scored on its criteria, with version, license, last release, sources. Also: the format each provider serves per row, the CDSE S3 OLCI collection id, and any alternative source for Landsat C2 L1. Ends with a proposed download shortlist of at most 3 including baseline. **STOP for shortlist approval.**
@@ -133,6 +133,7 @@ Each step becomes one task file in `tasks/`. Step 9 was added later: it runs aft
 7. **Score and recommend**: RESEARCH.md §6, comparison table including the §8 adopt-vs-build estimates, recommendation (keep local, wrap a library behind a pystac API, or migrate) with trade-offs, answer to the per-asset vs whole-product question, where streaming and server-side services fit, and which findings need HPC confirmation.
 8. **Draft stage 02 contract**: RESEARCH.md §7, inputs, on-disk layout and naming, sidecar metadata, error behavior, auth configuration. **STOP for user decision**; record it in PLAN.md §9 and close the stage.
 9. ✅ **Map consumers and estimate adopt vs build**: RESEARCH.md §8, I1-I4 per option, using §1 and the verified tool behavior from §3. Feeds step 7.
+10. **Run R6 on CDSE**: Landsat C2 L1 from CDSE `landsat-c2-l1-oli-tirs` with the three download tools, results in RESEARCH.md §3.3; answers the PLAN.md §8 open question. Feeds step 7.
 
 ## 5. ⏭️ Next Step
 
